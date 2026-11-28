@@ -17,10 +17,11 @@ import type { StatementData }  from '@/components/stock/stock-detail-types'
 export type StmtType = 'income' | 'balance' | 'cashflow' | 'fundamentals' | 'shareholders'
 
 function staleHours(type: StmtType | string): number {
-  // Daily sync (financials/fundamentals) refreshes every 24h; weekly (shareholders) every 7 days.
-  // +2h / +6h grace so rows stay valid while the next sync run is still in progress
-  // (otherwise pages would fall back to Capital Stake for a short window each day).
-  return type === 'shareholders' ? 168 + 6 : 24 + 2
+  // Financials/fundamentals sync runs Mon–Sat nights (12:05 AM PKT) and NOT on Sunday,
+  // so Saturday's rows must stay valid until Monday's run (~48h gap) → 72h window.
+  // Shareholders refresh weekly (Sunday) → 7 days + 6h grace for the sync window.
+  // If a row is older than this, the page falls back to Capital Stake for that company.
+  return type === 'shareholders' ? 168 + 6 : 72
 }
 export type Interval = 'annual' | 'quarterly'
 
