@@ -280,15 +280,16 @@ export default function DashboardClient() {
   const pageData   = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const indexData  = (key: string) => indices.find(i => i.key === key)
 
-  const TABLE_COLS: { label: string; col: SortCol; mobileHide?: boolean }[] = [
-    { label: 'Symbol', col: 'symbol'    },
-    { label: 'Company', col: 'name'     },
-    { label: 'Price',  col: 'price'     },
-    { label: 'Change', col: 'change',    mobileHide: true },
-    { label: '% Chg',  col: 'changePct' },
-    { label: 'Volume', col: 'volume',    mobileHide: true },
-    { label: 'High',   col: 'high',      mobileHide: true },
-    { label: 'Low',    col: 'low',       mobileHide: true },
+  const TABLE_COLS: { label: string; col: SortCol; width: string; mobileHide?: boolean }[] = [
+    // Fixed column widths so the table doesn't shift when the list (or a long company name) changes
+    { label: 'Symbol', col: 'symbol',    width: '15%' },
+    { label: 'Company', col: 'name',     width: '29%' },
+    { label: 'Price',  col: 'price',     width: '10%' },
+    { label: 'Change', col: 'change',    width: '10%', mobileHide: true },
+    { label: '% Chg',  col: 'changePct', width: '10%' },
+    { label: 'Volume', col: 'volume',    width: '10%', mobileHide: true },
+    { label: 'High',   col: 'high',      width: '8%',  mobileHide: true },
+    { label: 'Low',    col: 'low',       width: '8%',  mobileHide: true },
   ]
 
   return (
@@ -417,7 +418,12 @@ export default function DashboardClient() {
 
         {/* Table — scrollable on mobile */}
         <div className="overflow-x-auto">
-          <table className="w-full text-xs" style={{ minWidth: 420 }}>
+          <table className="w-full text-xs table-fixed" style={{ minWidth: 420 }}>
+            <colgroup>
+              {TABLE_COLS.map(({ col, width, mobileHide }) => (
+                <col key={col} style={{ width }} className={mobileHide ? 'hidden sm:table-column' : ''} />
+              ))}
+            </colgroup>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
                 {TABLE_COLS.map(({ label, col, mobileHide }) => {
@@ -469,7 +475,7 @@ export default function DashboardClient() {
                       </div>
                     </td>
                     {/* Company */}
-                    <td className="py-2.5 px-2 sm:px-3 min-w-[150px] sm:min-w-[180px] leading-snug">
+                    <td className="py-2.5 px-2 sm:px-3 truncate" title={q.name}>
                       <Link href={`/stocks/${q.symbol}`} prefetch={false} className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
                         {q.name}
                       </Link>
