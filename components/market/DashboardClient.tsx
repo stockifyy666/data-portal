@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import Link                              from 'next/link'
-import { TrendingUp, TrendingDown, Minus, Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Layers, ChevronDown } from 'lucide-react'
 import { formatPrice, formatChange, formatPercent, formatVolume, getChangeColor } from '@/lib/utils/format'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import type { StockQuote } from '@/types/market'
@@ -383,14 +383,28 @@ export default function DashboardClient() {
             ))}
           </div>
 
+          {/* Index picker + search: side by side, also on phones */}
+          <div className="flex gap-2 w-full sm:w-auto sm:ml-auto">
+          {/* Index picker (synced with the index cards above) */}
+          <div className="relative flex-1 min-w-0 sm:flex-none sm:w-44">
+            <Layers size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#FEA500' }} />
+            <select value={selectedIdx} onChange={e => setSelectedIdx(Number(e.target.value))} aria-label="Select index"
+              className="w-full appearance-none rounded-lg pl-8 pr-8 py-1.5 text-xs font-semibold border cursor-pointer focus:outline-none focus:border-[#FEA500]"
+              style={{ backgroundColor: 'var(--bg-hover)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }}>
+              {INDICES.map((ix, i) => <option key={ix.key} value={i}>{ix.label}</option>)}
+            </select>
+            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-secondary)' }} />
+          </div>
+
           {/* Search */}
-          <div className="relative sm:ml-auto w-full sm:w-52">
+          <div className="relative flex-1 min-w-0 sm:flex-none sm:w-52">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--text-secondary)' }} />
             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
               placeholder={`Search ${activeIndex.label}…`}
               className="w-full rounded-lg pl-8 pr-3 py-1.5 text-xs border focus:outline-none"
               style={{ backgroundColor: 'var(--bg-hover)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }} />
+          </div>
           </div>
         </div>
 

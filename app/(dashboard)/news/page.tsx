@@ -169,7 +169,7 @@ export default function NewsPage() {
   return (
     <div className="flex flex-col min-h-screen">
       {/* Page header */}
-      <div className=" py-5 border-b" style={{ borderColor: 'var(--bg-border)' }}>
+      <div className="pb-5 border-b" style={{ borderColor: 'var(--bg-border)' }}>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center"
