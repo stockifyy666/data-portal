@@ -29,7 +29,7 @@ export function StockFinancialsTab({
   const pdfList = filteredPdfs.length ? filteredPdfs : stmtPdfs
 
   // Table / Chart view — remembered per browser
-  const [savedView, setView] = useState<'table' | 'chart'>('table')
+  const [savedView, setView] = useState<'table' | 'chart'>('chart')
   const view = SHOW_STATEMENT_CHART ? savedView : 'table'   // chart hidden while the flag is off
   useEffect(() => { try { const v = localStorage.getItem('stmt-view'); if (v === 'chart' || v === 'table') setView(v) } catch {} }, [])
   const pickView = (v: 'table' | 'chart') => { setView(v); try { localStorage.setItem('stmt-view', v) } catch {} }

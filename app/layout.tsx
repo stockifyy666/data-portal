@@ -37,6 +37,11 @@ export const metadata: Metadata = {
   keywords: ['PSX', 'Pakistan Stock Exchange', 'KSE-100', 'stocks', 'heatmap'],
   authors: [{ name: 'Stockifyy' }],
   robots: { index: false, follow: false },
+  icons: {
+    icon:     [{ url: '/images/google-oauth-logo.ico?v=3', sizes: '32x32', type: 'image/x-icon' }],
+    shortcut: '/images/google-oauth-logo.ico?v=3',
+    apple:    '/images/google-oauth-logo.ico?v=3',
+  },
 }
 
 export default function RootLayout({

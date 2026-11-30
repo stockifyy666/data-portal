@@ -73,8 +73,22 @@ export function secondsUntilOpen(at = Date.now()): number {
  *               API call is made after close (the first request after close
  *               fetches the closing prices once, then they're held overnight).
  */
-function liveTTL(): number {
-  return isPSXOpen() ? 60 : Math.max(60, secondsUntilOpen())
+function liveTTL(at = Date.now()): number {
+  if (isPSXOpen(at)) return 60
+  // PSX settles official closing prices in the minutes after a session ends.
+  // For the first hour after any close, keep refreshing every 5 min so the
+  // final closing prices land in Redis instead of the pre-close snapshot.
+  if (minutesSinceClose(at) <= SETTLE_MIN) return 5 * 60
+  return Math.max(60, secondsUntilOpen(at))
+}
+
+const SETTLE_MIN = 60
+
+/** Minutes since the market was last open (Infinity if not within 2 h). */
+export function minutesSinceClose(at = Date.now()): number {
+  if (isPSXOpen(at)) return 0
+  for (let m = 1; m <= 120; m++) if (isPSXOpen(at - m * 60_000)) return m
+  return Infinity
 }
 
 export const PSX_TTL = {

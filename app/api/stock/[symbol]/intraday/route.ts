@@ -3,7 +3,7 @@ import { csUatGet }                   from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }               from '@/lib/capitalstake/endpoints'
 import { withCache, TTL_SECONDS }     from '@/lib/redis/cache'
 import { trackChartAPICall }          from '@/lib/utils/rateLimit'
-import { isPSXOpen, secondsUntilOpen } from '@/lib/utils/marketHours'
+import { isPSXOpen, secondsUntilOpen, minutesSinceClose } from '@/lib/utils/marketHours'
 
 // Live / per-user data: always run on request, never prerender at build time
 export const dynamic = 'force-dynamic'
@@ -40,7 +40,7 @@ export async function GET(
 
     // Market closed (after hours, Friday break, weekend): hold the chart in
     // Redis until the next PSX open so no Capital Stake call is made.
-    const ttl = isPSXOpen() ? cfg.ttl : Math.max(cfg.ttl, secondsUntilOpen())
+    const ttl = isPSXOpen() ? cfg.ttl : minutesSinceClose() <= 60 ? Math.max(cfg.ttl, 300) : Math.max(cfg.ttl, secondsUntilOpen())
 
     const data = await withCache(
       `stock:intraday:${symbol}:${cfg.key}`,
