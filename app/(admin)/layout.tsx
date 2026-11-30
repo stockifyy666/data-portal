@@ -4,7 +4,7 @@ import Link            from 'next/link'
 import Image           from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useState }    from 'react'
-import { LayoutDashboard, Users, Settings, LogOut, ChevronRight, Menu, X, Activity, Sun, Moon } from 'lucide-react'
+import { LayoutDashboard, Users, Settings, LogOut, ChevronRight, Menu, X, Activity, Sun, Moon, MessageSquareText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme }     from '@/components/providers/ThemeProvider'
 
@@ -12,6 +12,7 @@ const NAV = [
   { href: '/admin',              label: 'Dashboard',       icon: LayoutDashboard },
   { href: '/admin/users',        label: 'User Management', icon: Users },
   { href: '/admin/api-usage',    label: 'API Usage',       icon: Activity },
+  { href: '/admin/feedback',     label: 'Feedback',        icon: MessageSquareText },
   { href: '/admin/settings',     label: 'Settings',        icon: Settings },
 ]
 

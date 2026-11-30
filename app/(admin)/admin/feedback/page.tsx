@@ -1,0 +1,320 @@
+'use client'
+
+// Admin: every client's feedback, newest first — stats, search, filters by status and topic,
+// screenshots, and a status for each item (new / read / resolved).
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  MessageSquareText, RefreshCw, Loader2, X, Search, Inbox,
+  Mail, Eye, CheckCircle2, Layers, MapPin, type LucideIcon,
+} from 'lucide-react'
+import toast from 'react-hot-toast'
+import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
+
+type Item = {
+  id: string; user_email: string | null; category: FeedbackCategory; message: string; page: string | null
+  status: FeedbackStatus; created_at: string; screenshotUrls: string[]
+}
+
+const AVATAR_COLORS = ['#FEA500', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2']
+const avatarColor = (s: string) => AVATAR_COLORS[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLORS.length]
+
+function timeAgo(s: string) {
+  const m = Math.round((Date.now() - new Date(s).getTime()) / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.round(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.round(h / 24)
+  return d < 30 ? `${d}d ago` : fmtFeedbackDate(s)
+}
+
+export default function AdminFeedbackPage() {
+  const [items,   setItems]   = useState<Item[]>([])
+  const [loading, setLoading] = useState(true)
+  const [status,  setStatus]  = useState<'' | FeedbackStatus>('')
+  const [cat,     setCat]     = useState<'' | FeedbackCategory>('')
+  const [q,       setQ]       = useState('')
+  const [preview, setPreview] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res  = await fetch('/api/admin/feedback', { cache: 'no-store' })
+      const json = await res.json()
+      if (res.ok) setItems(json.feedback ?? [])
+      else toast.error(json.error ?? 'Could not load feedback')
+    } catch { toast.error('Could not load feedback') }
+    finally { setLoading(false) }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  async function changeStatus(id: string, next: FeedbackStatus) {
+    const prev = items
+    setItems(list => list.map(i => i.id === id ? { ...i, status: next } : i))
+    const res = await fetch('/api/admin/feedback', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status: next }),
+    })
+    if (!res.ok) { setItems(prev); toast.error('Could not update status') }
+    else toast.success(`Marked as ${STATUS_META[next].admin.toLowerCase()}`)
+  }
+
+  const counts = useMemo(() => ({
+    all: items.length,
+    new: items.filter(i => i.status === 'new').length,
+    read: items.filter(i => i.status === 'read').length,
+    resolved: items.filter(i => i.status === 'resolved').length,
+  }), [items])
+
+  const shown = useMemo(() => {
+    const s = q.trim().toLowerCase()
+    return items.filter(i =>
+      (!status || i.status === status) &&
+      (!cat || i.category === cat) &&
+      (!s || i.message.toLowerCase().includes(s) || (i.user_email ?? '').toLowerCase().includes(s)))
+  }, [items, status, cat, q])
+
+  const STATS: { key: '' | FeedbackStatus; label: string; value: number; color: string; icon: LucideIcon }[] = [
+    { key: '',         label: 'Total',     value: counts.all,      color: '#FEA500', icon: Layers },
+    { key: 'new',      label: 'New',       value: counts.new,      color: STATUS_META.new.color,      icon: Mail },
+    { key: 'read',     label: 'In review', value: counts.read,     color: STATUS_META.read.color,     icon: Eye },
+    { key: 'resolved', label: 'Resolved',  value: counts.resolved, color: STATUS_META.resolved.color, icon: CheckCircle2 },
+  ]
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+            style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff', boxShadow: '0 6px 18px rgba(254,165,0,0.28)' }}>
+            <MessageSquareText size={21} strokeWidth={2.2} />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>Client Feedback</h1>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              Messages and screenshots from users · visible to admins only
+            </p>
+          </div>
+        </div>
+        <button onClick={load} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold"
+          style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)', background: 'var(--bg-card)' }}>
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
+      </div>
+
+      {/* Stats (click to filter) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {STATS.map(({ key, label, value, color, icon: Icon }) => {
+          const on = status === key
+          return (
+            <button key={label} onClick={() => setStatus(key)}
+              className="text-left rounded-xl border p-3 sm:p-4 flex items-center gap-3 transition-all min-w-0"
+              style={{
+                background: 'var(--bg-card)',
+                borderColor: on ? color : 'var(--bg-border)',
+                boxShadow: on ? `0 0 0 3px ${color}22` : 'none',
+              }}>
+              <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${color}1c`, color }}>
+                <Icon size={19} strokeWidth={2.2} />
+              </span>
+              <div>
+                <p className="text-2xl font-bold leading-none font-number" style={{ color: 'var(--text-primary)' }}>{value}</p>
+                <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</p>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Toolbar: search + topic */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search message or email…"
+            className="w-full rounded-xl border pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#FEA500]"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }} />
+        </div>
+        <div className="flex gap-1 p-1 rounded-xl overflow-x-auto max-w-full" style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
+          {([['', 'All topics', '#FEA500'], ...Object.entries(CATEGORY_META).map(([k, v]) => [k, v.label, v.color])] as [string, string, string][])
+            .map(([k, label, color]) => (
+              <button key={k || 'all'} onClick={() => setCat(k as '' | FeedbackCategory)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors"
+                style={cat === k ? { background: color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
+                {label}
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {/* List */}
+      {loading && items.length === 0 ? (
+        <div className="py-20 flex justify-center"><Loader2 size={22} className="animate-spin" style={{ color: '#FEA500' }} /></div>
+      ) : shown.length === 0 ? (
+        <div className="rounded-xl border py-16 text-center" style={{ borderColor: 'var(--bg-border)', background: 'var(--bg-card)' }}>
+          <Inbox size={30} className="mx-auto mb-2" style={{ color: 'var(--text-muted)' }} />
+          <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {items.length === 0 ? 'No feedback yet' : 'Nothing matches these filters'}
+          </p>
+        </div>
+      ) : (
+        <>
+        {/* Phones: one card per item */}
+        <div className="md:hidden space-y-3">
+          {shown.map(it => {
+            const c   = CATEGORY_META[it.category] ?? CATEGORY_META.other
+            const who = it.user_email ?? 'Unknown user'
+            return (
+              <div key={it.id} className="rounded-xl border p-4 space-y-3"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)' }}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white"
+                      style={{ background: avatarColor(who) }}>{who[0]?.toUpperCase()}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{who}</p>
+                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }} title={fmtFeedbackDate(it.created_at)}>
+                        {timeAgo(it.created_at)}{it.page ? ` · ${it.page}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0" style={{ background: `${c.color}1f`, color: c.color }}>
+                    {c.label}
+                  </span>
+                </div>
+                <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                {it.screenshotUrls.length > 0 && (
+                  <div className="flex gap-2 flex-wrap">
+                    {it.screenshotUrls.map((u, i) => (
+                      <button key={u} onClick={() => setPreview(u)} className="w-14 h-14 rounded-lg overflow-hidden border"
+                        style={{ borderColor: 'var(--bg-border)' }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-0.5 p-0.5 rounded-lg pt-0.5" style={{ background: 'var(--bg-hover)' }}>
+                  {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
+                    const on = it.status === s
+                    return (
+                      <button key={s} onClick={() => !on && changeStatus(it.id, s)}
+                        className="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors"
+                        style={on ? { background: STATUS_META[s].color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
+                        {STATUS_META[s].admin}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+          <p className="text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>Showing {shown.length} of {items.length}</p>
+        </div>
+
+        {/* Tablet / desktop: table */}
+        <div className="hidden md:block rounded-xl border overflow-hidden" style={{ borderColor: 'var(--bg-border)', background: 'var(--bg-card)' }}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[900px]">
+              <thead>
+                <tr className="text-left text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--text-secondary)', background: 'var(--bg-hover)' }}>
+                  <th className="px-4 py-3 w-[22%]">User</th>
+                  <th className="px-4 py-3 w-[10%]">Topic</th>
+                  <th className="px-4 py-3">Message</th>
+                  <th className="px-4 py-3 w-[12%]">Screenshots</th>
+                  <th className="px-4 py-3 w-[11%]">Received</th>
+                  <th className="px-4 py-3 w-[190px]">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(it => {
+                  const c  = CATEGORY_META[it.category] ?? CATEGORY_META.other
+                  const who = it.user_email ?? 'Unknown user'
+                  return (
+                    <tr key={it.id} className="align-top border-t transition-colors hover:bg-[var(--bg-hover)]"
+                      style={{ borderColor: 'var(--bg-border)' }}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white"
+                            style={{ background: avatarColor(who) }}>
+                            {who[0]?.toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{who}</p>
+                            {it.page && (
+                              <p className="flex items-center gap-1 text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                                <MapPin size={10} /> {it.page}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap"
+                          style={{ background: `${c.color}1f`, color: c.color }}>
+                          {c.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        {it.screenshotUrls.length > 0 ? (
+                          <div className="flex gap-1.5 flex-wrap">
+                            {it.screenshotUrls.map((u, i) => (
+                              <button key={u} onClick={() => setPreview(u)}
+                                className="w-10 h-10 rounded-md overflow-hidden border hover:opacity-90 transition-opacity"
+                                style={{ borderColor: 'var(--bg-border)' }} title={`Screenshot ${i + 1}`}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={u} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : <span className="text-xs" style={{ color: 'var(--text-muted)' }}>—</span>}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{timeAgo(it.created_at)}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{fmtFeedbackDate(it.created_at)}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="inline-flex gap-0.5 p-0.5 rounded-lg" style={{ background: 'var(--bg-hover)' }}>
+                          {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
+                            const on = it.status === s
+                            return (
+                              <button key={s} onClick={() => !on && changeStatus(it.id, s)}
+                                className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors"
+                                style={on ? { background: STATUS_META[s].color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
+                                {STATUS_META[s].admin}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 py-2.5 text-[11px] border-t" style={{ borderColor: 'var(--bg-border)', color: 'var(--text-muted)' }}>
+            Showing {shown.length} of {items.length}
+          </p>
+        </div>
+        </>
+      )}
+
+      {/* Full-size screenshot */}
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.75)' }} onClick={() => setPreview(null)}>
+          <button className="absolute top-4 right-4 p-2 rounded-full" style={{ background: 'rgba(255,255,255,0.15)', color: '#fff' }}
+            aria-label="Close"><X size={18} /></button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="Screenshot" className="max-w-full max-h-full rounded-lg shadow-2xl" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
+    </div>
+  )
+}

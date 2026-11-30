@@ -93,7 +93,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 Disclaimer
               </p>
               <p style={{ fontSize: 9.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Market data is provided by{' '}
+                Market data on this portal is sourced from{' '}
                 <a
                   href="https://capitalstake.com"
                   target="_blank"
@@ -102,7 +102,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 >
                   Capital Stake
                 </a>
-                {' '}(CS Solutions (Pvt.) Ltd.), a PSX-authorized data redistributor. Stockifyy (Pvt.) Ltd. and its data providers
+                {' '}(CS Solutions (Pvt.) Ltd.), a PSX-authorized data vendor. Stockifyy (Pvt.) Ltd. and its data providers
                 do not guarantee the timeliness, accuracy or completeness of this data, and accept no liability for any direct or
                 indirect loss arising from its use. Nothing on this portal is investment advice or an offer of any financial
                 instrument. Do not rely solely on this data for investment decisions.
