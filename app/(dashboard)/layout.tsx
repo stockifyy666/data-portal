@@ -7,6 +7,7 @@ import Image         from 'next/image'
 import logo          from '@/public/images/logo.svg'
 import Sidebar       from '@/components/layout/Sidebar'
 import StockTicker   from '@/components/layout/StockTicker'
+import PresencePing  from '@/components/layout/PresencePing'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -81,6 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Page content */}
           <div className="flex-1 w-full px-4 py-4">
+            <PresencePing />
             {children}
           </div>
 

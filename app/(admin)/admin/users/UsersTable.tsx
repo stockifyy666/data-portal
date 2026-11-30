@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Search, Users, UserCheck, ShieldCheck, UserPlus, Mail } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, Users, UserCheck, ShieldCheck, UserPlus, Mail, Radio } from 'lucide-react'
 import RoleSelect       from './RoleSelect'
 import DeleteUserButton from './DeleteUserButton'
 
@@ -37,6 +37,19 @@ function relative(iso: string | null) {
   if (d < 30) return `${d} day${d > 1 ? 's' : ''} ago`
   return new Date(iso).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+const ONLINE_MS = 2 * 60_000, AWAY_MS = 15 * 60_000
+type Presence = 'online' | 'away' | 'offline'
+function presenceOf(t: number | undefined, now: number): Presence {
+  if (!t) return 'offline'
+  const d = now - t
+  return d <= ONLINE_MS ? 'online' : d <= AWAY_MS ? 'away' : 'offline'
+}
+const PRESENCE_UI: Record<Presence, { label: string; dot: string; color: string }> = {
+  online:  { label: 'Online now', dot: '#22c55e', color: '#16a34a' },
+  away:    { label: 'Away',       dot: '#f59e0b', color: '#d97706' },
+  offline: { label: 'Offline',    dot: '#9ca3af', color: 'var(--text-muted)' },
+}
+
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
 
 function GoogleMark() {
@@ -74,6 +87,27 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
 }) {
   const [q, setQ]           = useState('')
   const [roleF, setRoleF]   = useState<RoleFilter>('all')
+  const [onlineOnly, setOnlineOnly] = useState(false)
+
+  // Live presence, refreshed every 30 s
+  const [seen, setSeen] = useState<Record<string, number>>({})
+  const [now,  setNow]  = useState(() => Date.now())
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const r = await fetch('/api/admin/presence', { cache: 'no-store' })
+        if (!r.ok) return
+        const j = await r.json()
+        if (alive) { setSeen(j.seen ?? {}); setNow(Date.now()) }
+      } catch {}
+    }
+    load()
+    const t = setInterval(load, 30_000)
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+  const pres = (id: string) => presenceOf(seen[id], now)
+  const onlineCount = users.filter(u => pres(u.id) === 'online').length
 
   const stats = useMemo(() => {
     const monthAgo = Date.now() - 30 * 86_400_000
@@ -96,17 +130,44 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
     const s = q.trim().toLowerCase()
     return users.filter(u =>
       (roleF === 'all' || u.role === roleF) &&
+      (!onlineOnly || pres(u.id) !== 'offline') &&
       (!s || u.full_name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s)))
-  }, [users, q, roleF])
+  }, [users, q, roleF, onlineOnly, seen, now])
+  const rowsShown = onlineOnly ? [...shown].sort((a, b) => (seen[b.id] ?? 0) - (seen[a.id] ?? 0)) : shown
+  const activeCount = users.filter(u => pres(u.id) !== 'offline').length  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex flex-col gap-5">
       {/* Summary */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
         <Stat icon={Users}       label="Total users"     value={stats.total}   sub={`${stats.google} via Google · ${stats.total - stats.google} via email`} accent="#FEA500" />
+        <Stat icon={Radio}       label="Online now"      value={onlineCount}   sub="Active in the last 2 minutes" accent="#22c55e" />
         <Stat icon={UserCheck}   label="Active (30 days)" value={stats.active}  sub="Signed in during the last 30 days" accent="#10b981" />
         <Stat icon={UserPlus}    label="New (30 days)"   value={stats.newbies} sub="Joined in the last 30 days"       accent="#3b82f6" />
         <Stat icon={ShieldCheck} label="Admins"          value={stats.staff}   sub="Admin and superadmin accounts"    accent="#8b5cf6" />
+      </div>
+
+      {/* View tabs */}
+      <div className="flex gap-1 p-1 rounded-xl self-start" style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
+        {([[false, 'All users', users.length], [true, 'Online now', activeCount]] as const).map(([on, label, n]) => {
+          const sel = onlineOnly === on
+          return (
+            <button key={label} onClick={() => setOnlineOnly(on)} aria-pressed={sel}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+              style={sel ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,.15)' }
+                         : { color: 'var(--text-secondary)' }}>
+              {on ? (
+                <span className="relative flex w-2 h-2">
+                  {onlineCount > 0 && <span className="absolute inline-flex w-full h-full rounded-full animate-ping" style={{ background: '#22c55e', opacity: 0.6 }} />}
+                  <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
+                </span>
+              ) : <Users size={14} />}
+              {label}
+              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-md"
+                style={{ background: on ? 'rgba(34,197,94,0.14)' : 'rgba(254,165,0,0.14)', color: on ? '#16a34a' : 'var(--brand)' }}>{n}</span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Table card */}
@@ -127,28 +188,32 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
               )
             })}
           </div>
-          <label className="relative flex items-center w-full sm:w-72">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <label className="relative flex items-center flex-1 sm:flex-none sm:w-72">
             <Search size={14} className="absolute left-3 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or email…"
               className="w-full h-9 pl-9 pr-3 rounded-lg text-[13px] outline-none"
               style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }} />
           </label>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]" style={{ minWidth: 860, borderCollapse: 'collapse' }}>
+          <table className="w-full text-[13px]" style={{ minWidth: 980, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-hover)' }}>
-                {['User', 'Sign-in method', 'Role', 'Status', 'Last sign in', 'Joined', ''].map(h => (
+                {['User', 'Activity', 'Sign-in method', 'Role', 'Status', 'Last sign in', 'Joined', ''].map(h => (
                   <th key={h} className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
                     style={{ color: 'var(--text-secondary)' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {shown.map(u => {
+              {rowsShown.map(u => {
                 const color = colorFor(u.id)
                 const isYou = u.id === viewerId
+                const p     = pres(u.id)
+                const t     = seen[u.id]
                 return (
                   <tr key={u.id} className="transition-colors" style={{ borderTop: '1px solid var(--bg-border)' }}
                     onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
@@ -156,9 +221,13 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
                     {/* User */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        <span className="relative w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                           style={{ background: `${color}22`, color, border: `1px solid ${color}55` }}>
                           {initials(u.full_name, u.email)}
+                          {p !== 'offline' && (
+                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full"
+                              style={{ background: PRESENCE_UI[p].dot, border: '2px solid var(--bg-card)' }} />
+                          )}
                         </span>
                         <div className="min-w-0">
                           <p className="font-semibold truncate flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
@@ -168,6 +237,19 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
                           <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{u.email}</p>
                         </div>
                       </div>
+                    </td>
+                    {/* Activity */}
+                    <td className="px-4 py-3 whitespace-nowrap" title={t ? new Date(t).toLocaleString('en-PK') : 'No activity recorded yet'}>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: PRESENCE_UI[p].color }}>
+                        <span className="relative flex w-2 h-2">
+                          {p === 'online' && <span className="absolute inline-flex w-full h-full rounded-full animate-ping" style={{ background: '#22c55e', opacity: 0.6 }} />}
+                          <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: PRESENCE_UI[p].dot }} />
+                        </span>
+                        {PRESENCE_UI[p].label}
+                      </span>
+                      {p !== 'online' && t && (
+                        <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Last active {relative(new Date(t).toISOString())}</p>
+                      )}
                     </td>
                     {/* Provider */}
                     <td className="px-4 py-3">
@@ -203,8 +285,8 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
                 )
               })}
               {shown.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-12 text-center" style={{ color: 'var(--text-muted)' }}>
-                  {users.length ? 'No users match your search.' : 'No users found.'}
+                <tr><td colSpan={8} className="px-4 py-12 text-center" style={{ color: 'var(--text-muted)' }}>
+                  {onlineOnly ? 'Nobody is online right now.' : users.length ? 'No users match your search.' : 'No users found.'}
                 </td></tr>
               )}
             </tbody>

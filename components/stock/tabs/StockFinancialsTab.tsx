@@ -60,19 +60,6 @@ export function StockFinancialsTab({
             </button>
           ))}
         </div>
-        {SHOW_STATEMENT_CHART && (
-        <div className="flex gap-0.5 p-0.5 rounded-lg" style={{ backgroundColor: 'var(--bg-hover)' }}>
-          {([['table', 'Table', Table2], ['chart', 'Chart', BarChart3]] as const).map(([v, label, Icon]) => (
-            <button key={v} onClick={() => pickView(v)} aria-pressed={view === v}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
-              style={view === v
-                ? { backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,0.12)' }
-                : { backgroundColor: 'transparent', color: 'var(--text-muted)' }}>
-              <Icon size={13} /> {label}
-            </button>
-          ))}
-        </div>
-        )}
       </div>
 
       {/* PDF reports */}
@@ -91,6 +78,22 @@ export function StockFinancialsTab({
             </div>
           ))}
         </div>
+      )}
+
+      {SHOW_STATEMENT_CHART && (
+      <div className="flex justify-end">
+        <div className="flex gap-0.5 p-0.5 rounded-lg" style={{ backgroundColor: 'var(--bg-hover)' }}>
+          {([['table', 'Table', Table2], ['chart', 'Chart', BarChart3]] as const).map(([v, label, Icon]) => (
+            <button key={v} onClick={() => pickView(v)} aria-pressed={view === v}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
+              style={view === v
+                ? { backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,0.12)' }
+                : { backgroundColor: 'transparent', color: 'var(--text-muted)' }}>
+              <Icon size={13} /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
       )}
 
       {stmtLoad

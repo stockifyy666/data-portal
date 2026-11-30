@@ -7,6 +7,7 @@ import { useState }    from 'react'
 import { LayoutDashboard, Users, Settings, LogOut, ChevronRight, Menu, X, Activity, Sun, Moon, MessageSquareText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme }     from '@/components/providers/ThemeProvider'
+import PresencePing  from '@/components/layout/PresencePing'
 
 const NAV = [
   { href: '/admin',              label: 'Dashboard',       icon: LayoutDashboard },
@@ -175,6 +176,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Main content */}
           <main style={{ flex: 1, overflowY: 'auto', backgroundColor: 'var(--bg-page)' }}>
             <div className="admin-main-pad" style={{ width: '100%', padding: '28px 20px 28px 8px' }}>
+              <PresencePing />
               {children}
             </div>
           </main>
