@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   MessageSquareText, RefreshCw, Loader2, X, Search, Inbox,
-  Mail, Eye, CheckCircle2, Layers, MapPin, type LucideIcon,
+  Mail, Eye, CheckCircle2, Layers, MapPin, StickyNote, Trash2, Reply, type LucideIcon,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
@@ -14,6 +14,7 @@ import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, typ
 type Item = {
   id: string; user_email: string | null; category: FeedbackCategory; message: string; page: string | null
   status: FeedbackStatus; created_at: string; screenshotUrls: string[]
+  admin_note: string | null; admin_note_at: string | null
 }
 
 const AVATAR_COLORS = ['#FEA500', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2']
@@ -36,6 +37,10 @@ export default function AdminFeedbackPage() {
   const [cat,     setCat]     = useState<'' | FeedbackCategory>('')
   const [q,       setQ]       = useState('')
   const [preview, setPreview] = useState<string | null>(null)
+  const [noteFor,  setNoteFor]  = useState<Item | null>(null)
+  const [noteText, setNoteText] = useState('')
+  const [delFor,   setDelFor]   = useState<Item | null>(null)
+  const [busy,     setBusy]     = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -49,6 +54,36 @@ export default function AdminFeedbackPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  function openNote(it: Item) { setNoteFor(it); setNoteText(it.admin_note ?? '') }
+
+  async function saveNote(text: string) {
+    if (!noteFor) return
+    setBusy(true)
+    try {
+      const res  = await fetch('/api/admin/feedback', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: noteFor.id, note: text }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(json.error ?? 'Could not save note'); return }
+      setItems(list => list.map(i => i.id === noteFor.id
+        ? { ...i, admin_note: json.item?.admin_note ?? null, admin_note_at: json.item?.admin_note_at ?? null } : i))
+      toast.success(text.trim() ? 'Note sent to the user' : 'Note removed')
+      setNoteFor(null)
+    } finally { setBusy(false) }
+  }
+
+  async function confirmDelete() {
+    if (!delFor) return
+    setBusy(true)
+    try {
+      const res = await fetch(`/api/admin/feedback?id=${encodeURIComponent(delFor.id)}`, { method: 'DELETE' })
+      if (!res.ok) { toast.error('Could not delete feedback'); return }
+      setItems(list => list.filter(i => i.id !== delFor.id))
+      toast.success('Feedback deleted')
+      setDelFor(null)
+    } finally { setBusy(false) }
+  }
 
   async function changeStatus(id: string, next: FeedbackStatus) {
     const prev = items
@@ -184,6 +219,12 @@ export default function AdminFeedbackPage() {
                   </span>
                 </div>
                 <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                {it.admin_note && (
+                          <div className="rounded-lg px-3 py-2 text-xs" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.25)' }}>
+                            <p className="flex items-center gap-1 font-bold mb-0.5" style={{ color: '#d97706' }}><Reply size={11} /> Your note</p>
+                            <p className="whitespace-pre-wrap break-words" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
+                          </div>
+                        )}
                 {it.screenshotUrls.length > 0 && (
                   <div className="flex gap-2 flex-wrap">
                     {it.screenshotUrls.map((u, i) => (
@@ -195,7 +236,8 @@ export default function AdminFeedbackPage() {
                     ))}
                   </div>
                 )}
-                <div className="flex gap-0.5 p-0.5 rounded-lg pt-0.5" style={{ background: 'var(--bg-hover)' }}>
+                <div className="flex items-center gap-2">
+                <div className="flex-1 flex gap-0.5 p-0.5 rounded-lg" style={{ background: 'var(--bg-hover)' }}>
                   {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
                     const on = it.status === s
                     return (
@@ -207,6 +249,19 @@ export default function AdminFeedbackPage() {
                     )
                   })}
                 </div>
+                <div className="flex gap-1.5">
+                          <button onClick={() => openNote(it)} title={it.admin_note ? 'Edit note' : 'Add note'}
+                            className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
+                            style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
+                            <StickyNote size={14} />
+                          </button>
+                          <button onClick={() => setDelFor(it)} title="Delete"
+                            className="p-1.5 rounded-lg border transition-colors hover:border-red-500 hover:text-red-500"
+                            style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                </div>
               </div>
             )
           })}
@@ -216,7 +271,7 @@ export default function AdminFeedbackPage() {
         {/* Tablet / desktop: table */}
         <div className="hidden md:block rounded-xl border overflow-hidden" style={{ borderColor: 'var(--bg-border)', background: 'var(--bg-card)' }}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[900px]">
+            <table className="w-full text-sm min-w-[980px]">
               <thead>
                 <tr className="text-left text-[11px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--text-secondary)', background: 'var(--bg-hover)' }}>
@@ -226,6 +281,7 @@ export default function AdminFeedbackPage() {
                   <th className="px-4 py-3 w-[12%]">Screenshots</th>
                   <th className="px-4 py-3 w-[11%]">Received</th>
                   <th className="px-4 py-3 w-[190px]">Status</th>
+                  <th className="px-4 py-3 w-[90px]">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -259,6 +315,12 @@ export default function AdminFeedbackPage() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                        {it.admin_note && (
+                          <div className="mt-2 rounded-lg px-3 py-2 text-xs" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.25)' }}>
+                            <p className="flex items-center gap-1 font-bold mb-0.5" style={{ color: '#d97706' }}><Reply size={11} /> Your note</p>
+                            <p className="whitespace-pre-wrap break-words" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {it.screenshotUrls.length > 0 ? (
@@ -292,6 +354,20 @@ export default function AdminFeedbackPage() {
                           })}
                         </div>
                       </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1.5">
+                          <button onClick={() => openNote(it)} title={it.admin_note ? 'Edit note' : 'Add note'}
+                            className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
+                            style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
+                            <StickyNote size={14} />
+                          </button>
+                          <button onClick={() => setDelFor(it)} title="Delete"
+                            className="p-1.5 rounded-lg border transition-colors hover:border-red-500 hover:text-red-500"
+                            style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}
@@ -303,6 +379,78 @@ export default function AdminFeedbackPage() {
           </p>
         </div>
         </>
+      )}
+
+      {/* Note editor */}
+      {noteFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}
+          onClick={() => !busy && setNoteFor(null)}>
+          <div className="w-full max-w-lg rounded-2xl shadow-2xl p-5 space-y-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
+            onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+                  <StickyNote size={17} style={{ color: '#FEA500' }} /> Note to user
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                  {noteFor.user_email ?? 'The user'} will see this note on their feedback.
+                </p>
+              </div>
+              <button onClick={() => setNoteFor(null)} className="p-1 rounded" style={{ color: 'var(--text-secondary)' }}><X size={16} /></button>
+            </div>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
+              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Their message: </span>
+              <span className="line-clamp-3">{noteFor.message}</span>
+            </div>
+            <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={5} maxLength={2000} autoFocus
+              placeholder="e.g. Thanks! We have fixed this, please refresh the page."
+              className="w-full rounded-xl border px-3 py-2.5 text-sm resize-none focus:outline-none focus:border-[#FEA500]"
+              style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }} />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{noteText.length} / 2000</span>
+              <div className="flex gap-2">
+                {noteFor.admin_note && (
+                  <button onClick={() => saveNote('')} disabled={busy}
+                    className="px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-50"
+                    style={{ borderColor: 'var(--bg-border)', color: '#dc2626' }}>Remove note</button>
+                )}
+                <button onClick={() => saveNote(noteText)} disabled={busy || !noteText.trim()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
+                  style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' }}>
+                  {busy ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} Send note
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirm */}
+      {delFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}
+          onClick={() => !busy && setDelFor(null)}>
+          <div className="w-full max-w-sm rounded-2xl shadow-2xl p-5 text-center" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
+            onClick={e => e.stopPropagation()}>
+            <span className="mx-auto mb-3 w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(220,38,38,0.12)', color: '#dc2626' }}>
+              <Trash2 size={22} />
+            </span>
+            <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Delete this feedback?</p>
+            <p className="text-xs mt-1 mb-5" style={{ color: 'var(--text-secondary)' }}>
+              The message{delFor.screenshotUrls.length ? ' and its screenshots' : ''} will be permanently removed for everyone, including the user. This cannot be undone.
+            </p>
+            <div className="flex gap-2">
+              <button onClick={() => setDelFor(null)} disabled={busy}
+                className="flex-1 py-2 rounded-lg text-sm font-semibold border" style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
+                Cancel
+              </button>
+              <button onClick={confirmDelete} disabled={busy}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60"
+                style={{ background: '#dc2626' }}>
+                {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Full-size screenshot */}

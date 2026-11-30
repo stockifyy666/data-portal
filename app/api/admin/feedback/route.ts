@@ -45,10 +45,39 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const { id, status } = await req.json().catch(() => ({}))
-  if (!id || !STATUSES.includes(status)) return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
+  // Body: { id, status? , note? }  — note '' clears the admin note
+  const { id, status, note } = await req.json().catch(() => ({}))
+  if (!id) return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
 
-  const { error } = await createServiceClient().from('feedback').update({ status }).eq('id', id)
+  const patch: Record<string, unknown> = {}
+  if (status !== undefined) {
+    if (!STATUSES.includes(status)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    patch.status = status
+  }
+  if (note !== undefined) {
+    const text = String(note ?? '').trim()
+    if (text.length > 2000) return NextResponse.json({ error: 'Note is too long (max 2000 characters)' }, { status: 400 })
+    patch.admin_note    = text || null
+    patch.admin_note_at = text ? new Date().toISOString() : null
+  }
+  if (!Object.keys(patch).length) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+
+  const { data, error } = await createServiceClient().from('feedback').update(patch).eq('id', id)
+    .select('status, admin_note, admin_note_at').single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true, item: data })
+}
+
+// DELETE /api/admin/feedback?id=… — removes the feedback and its screenshots
+export async function DELETE(req: NextRequest) {
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const id = req.nextUrl.searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
+
+  const service = createServiceClient()
+  const { data: row } = await service.from('feedback').select('screenshots').eq('id', id).single()
+  const { error } = await service.from('feedback').delete().eq('id', id)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (row?.screenshots?.length) await service.storage.from('feedback').remove(row.screenshots)
   return NextResponse.json({ success: true })
 }

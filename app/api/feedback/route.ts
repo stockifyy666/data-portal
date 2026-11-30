@@ -20,7 +20,7 @@ export async function GET() {
 
   const service = createServiceClient()
   const { data, error } = await service.from('feedback')
-    .select('id, category, message, screenshots, status, created_at')
+    .select('id, category, message, screenshots, status, created_at, admin_note, admin_note_at')
     .eq('user_id', user.id)                       // never another user's rows
     .order('created_at', { ascending: false })
     .limit(100)

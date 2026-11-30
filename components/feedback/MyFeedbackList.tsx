@@ -3,12 +3,13 @@
 // The logged-in user's own feedback history, with the status of each item.
 
 import { useEffect, useState } from 'react'
-import { Loader2, Inbox, Clock, X, CheckCircle2, Eye, Send } from 'lucide-react'
+import { Loader2, Inbox, Clock, X, CheckCircle2, Eye, Send, MessageCircleReply } from 'lucide-react'
 import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
 
 type Item = {
   id: string; category: FeedbackCategory; message: string
   status: FeedbackStatus; created_at: string; screenshotUrls: string[]
+  admin_note: string | null; admin_note_at: string | null
 }
 
 const STEPS: { key: FeedbackStatus; icon: typeof Send }[] = [
@@ -67,6 +68,15 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                 </span>
               </div>
               <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+{it.admin_note && (
+  <div className="rounded-lg px-3 py-2.5" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.28)' }}>
+    <p className="flex items-center gap-1.5 text-[11px] font-bold mb-1" style={{ color: '#d97706' }}>
+      <MessageCircleReply size={12} /> Reply from Stockifyy team
+      {it.admin_note_at && <span className="font-medium" style={{ color: 'var(--text-muted)' }}>· {fmtFeedbackDate(it.admin_note_at)}</span>}
+    </p>
+    <p className="text-xs whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
+  </div>
+)}
               {it.screenshotUrls.length > 0 && (
                 <div className="flex gap-2 flex-wrap">
                   {it.screenshotUrls.map((u, i) => (
@@ -136,6 +146,15 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                     </td>
                     <td className="px-4 py-3">
                       <p className="whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+{it.admin_note && (
+  <div className="mt-2 rounded-lg px-3 py-2.5" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.28)' }}>
+    <p className="flex items-center gap-1.5 text-[11px] font-bold mb-1" style={{ color: '#d97706' }}>
+      <MessageCircleReply size={12} /> Reply from Stockifyy team
+      {it.admin_note_at && <span className="font-medium" style={{ color: 'var(--text-muted)' }}>· {fmtFeedbackDate(it.admin_note_at)}</span>}
+    </p>
+    <p className="text-xs whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
+  </div>
+)}
                     </td>
                     <td className="px-4 py-3">
                       {it.screenshotUrls.length > 0 ? (
