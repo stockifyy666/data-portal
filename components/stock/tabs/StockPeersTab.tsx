@@ -2,7 +2,8 @@
 
 import React from 'react'
 import SymbolLogo from '@/components/ui/SymbolLogo'
-import { Scale, HandCoins, TrendingUp, Coins } from 'lucide-react'
+import { Scale, HandCoins, TrendingUp, TrendingDown, Coins } from 'lucide-react'
+import { roeFromStatements, liveDividendYield, aggregateRoe } from '@/lib/fundamentals/derived'
 import type { Overview, StatementData } from '../stock-detail-types'
 
 type PeerData = {
@@ -11,6 +12,8 @@ type PeerData = {
   high52: number; low52: number; marketCap: number
   eps: number | null; divYield: number | null
   roe: number | null; de: number | null; pb: number | null
+  pat?: number | null; equity?: number | null   // for aggregate sector ROE
+  epsPrev?: number | null                        // latest full-year EPS, for EPS growth
 }
 
 interface Props {
@@ -125,6 +128,19 @@ function SectionGroup({ title, children }: { title: string; children: React.Reac
 }
 
 export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }: Props) {
+  // ROE for this stock: not in Capital Stake's fundamentals, so calculate from the stored
+  // annual income statement + balance sheet (same formula as the Fundamentals tab).
+  const [ownRoe, setOwnRoe] = React.useState<number | null>(null)
+  React.useEffect(() => {
+    let alive = true
+    const get = (type: 'income' | 'balance') =>
+      fetch(`/api/stock/${symbol}/statement?type=${type}&interval=annual`)
+        .then(r => r.json()).then(j => j?.data ?? null).catch(() => null)
+    Promise.all([get('income'), get('balance')])
+      .then(([inc, bal]) => { if (alive) setOwnRoe(roeFromStatements(inc, bal)) })
+    return () => { alive = false }
+  }, [symbol])
+
   if (peersLoad) {
     return (
       <div className="card space-y-3">
@@ -146,9 +162,10 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
   }
 
   const selfEps  = pickSelf(/\beps\b|earnings per share/i)
-  const selfDivY = pickSelf(/dividend yield/i)
+  // Dividend yield at today's price (DPS ÷ live price); Capital Stake's figure used an older price
+  const selfDivY = liveDividendYield(pickSelf(/dividend per share/i), selfPrice) ?? pickSelf(/dividend yield/i)
   const selfPe   = selfEps != null && selfEps > 0 ? selfPrice / selfEps : null
-  const selfRoe  = pickSelf(/return on equity|roe\b/i)
+  const selfRoe  = pickSelf(/return on equity|roe\b/i) ?? ownRoe
   const selfDe   = pickSelf(/debt.?to.?equity|debt.?equity|de ratio/i)
   const selfPb   = pickSelf(/price.?book|p\/b\b/i)
   const selfMc   = overview?.marketCap ?? 0
@@ -176,8 +193,7 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
     }),
   ]
 
-  const validDivY = allEntries.map(e => e.divY).filter((v): v is number => v != null && v > 0)
-  const validRoe  = allEntries.map(e => e.roe).filter((v): v is number => v != null)
+
   const validEps  = allEntries.map(e => e.eps).filter((v): v is number => v != null)
   const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null
   // Aggregate sector P/E = total market cap ÷ total net profit of the OTHER
@@ -192,9 +208,35 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
     return acc
   }, { mc: 0, profit: 0, n: 0 })
   const sectorPe   = peAgg.n && peAgg.profit > 0 ? peAgg.mc / peAgg.profit : null
-  const sectorDivY = avg(validDivY)
-  const sectorRoe  = avg(validRoe)
-  const sectorEps  = avg(validEps)
+  // Aggregate sector dividend yield = total dividends ÷ total market cap of the OTHER companies
+  // (dividends = yield × market cap), i.e. a market-cap-weighted yield; this stock excluded.
+  const dyAgg = allEntries.reduce((acc, e) => {
+    if (e.isSelf || e.divY == null || !(e.divY >= 0) || !e.mc || !(e.mc > 0)) return acc
+    acc.div += (e.divY / 100) * e.mc; acc.mc += e.mc; acc.n += 1
+    return acc
+  }, { div: 0, mc: 0, n: 0 })
+  const sectorDivY = dyAgg.mc > 0 ? (dyAgg.div / dyAgg.mc) * 100 : null
+  // Aggregate sector ROE = Σ profit ÷ Σ equity of the OTHER companies (this stock excluded),
+  // same idea as sector P/E: bigger companies weigh more, one loss-maker can't swing it.
+  const roeAgg     = aggregateRoe(peers)
+  const sectorRoe  = roeAgg.roe
+  void validEps
+  // EPS growth: TTM EPS vs the latest full year (same as the Fundamentals tab's "Change").
+  // EPS itself isn't comparable across companies (different share counts), growth % is.
+  const growth = (now: number | null, prev: number | null) =>
+    now == null || prev == null || prev === 0 ? null : ((now - prev) / Math.abs(prev)) * 100
+  const selfEpsPrev = snapFunds?.fields.find(f => !f.is_heading && /\beps\b|earnings per share/i.test(f.label))?.values[1] ?? null
+  const selfEpsGrowth = growth(selfEps, selfEpsPrev)
+  // Aggregate sector EPS growth = growth of the peers' combined profit (EPS × shares,
+  // shares = market cap ÷ price), this stock excluded — big companies weigh more.
+  const epsAgg = peers.reduce((acc, p) => {
+    if (p.eps == null || p.epsPrev == null || !(p.price > 0) || !(p.marketCap > 0)) return acc
+    const shares = p.marketCap / p.price
+    acc.now += p.eps * shares; acc.prev += p.epsPrev * shares; acc.n += 1
+    return acc
+  }, { now: 0, prev: 0, n: 0 })
+  const sectorEpsGrowth = epsAgg.n ? growth(epsAgg.now, epsAgg.prev) : null
+  const fmtPct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`
 
   return (
     <div className="space-y-4">
@@ -204,16 +246,19 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
           { label: 'P / E',          icon: Scale,      accent: '#3b82f6', self: selfPe,   sector: sectorPe,   lowerIsBetter: true,
             val: selfPe   != null ? selfPe.toFixed(1)          : '—', sub: sectorPe   ? `Sector ${sectorPe.toFixed(1)} · aggregate of ${peAgg.n} peers`  : peAgg.n ? 'Sector P/E n/a · net loss overall' : 'Sector P/E n/a' },
           { label: 'Dividend Yield', icon: HandCoins,  accent: '#8b5cf6', self: selfDivY, sector: sectorDivY, lowerIsBetter: false,
-            val: selfDivY != null ? `${selfDivY.toFixed(2)}%`  : '—', sub: sectorDivY ? `Sector ${sectorDivY.toFixed(2)}% · ${validDivY.length} payers` : 'Sector avg n/a' },
+            val: selfDivY != null ? `${selfDivY.toFixed(2)}%`  : '—', sub: sectorDivY != null ? `Sector ${sectorDivY.toFixed(2)}% · aggregate of ${dyAgg.n} peers` : 'Sector yield n/a' },
           { label: 'ROE',            icon: TrendingUp, accent: '#10b981', self: selfRoe,  sector: sectorRoe,  lowerIsBetter: false,
-            val: selfRoe  != null ? `${selfRoe.toFixed(2)}%`   : '—', sub: sectorRoe  ? `Sector ${sectorRoe.toFixed(2)}% · ${validRoe.length} companies` : 'Sector avg n/a' },
-          { label: 'EPS',            icon: Coins,      accent: '#FEA500', self: selfEps,  sector: sectorEps,  lowerIsBetter: false,
-            val: selfEps  != null ? `Rs ${selfEps.toFixed(2)}` : '—', sub: sectorEps  ? `Sector avg Rs ${sectorEps.toFixed(2)}`                          : 'Sector avg n/a' },
+            val: selfRoe  != null ? `${selfRoe.toFixed(2)}%`   : '—', sub: sectorRoe != null ? `Sector ${sectorRoe.toFixed(2)}% · aggregate of ${roeAgg.n} peers` : 'Sector ROE n/a' },
+          { label: 'EPS Growth',     icon: Coins,      accent: '#FEA500', self: selfEpsGrowth, sector: sectorEpsGrowth, lowerIsBetter: false, points: true,
+            val: selfEpsGrowth != null ? fmtPct(selfEpsGrowth) : '—',
+            sub: `${selfEps != null ? `EPS Rs ${selfEps.toFixed(2)} TTM` : 'EPS n/a'} · ${sectorEpsGrowth != null ? `Sector ${fmtPct(sectorEpsGrowth)} (${epsAgg.n} peers)` : 'Sector n/a'}` },
         ].map(c => {
-          const has   = c.self != null && c.sector != null && c.sector !== 0
-          const diff  = has ? ((c.self! - c.sector!) / Math.abs(c.sector!)) * 100 : null
+          // Growth rates compare in percentage POINTS (e.g. +7.9% vs +3.0% = +4.9 pts)
+          const pts   = 'points' in c && c.points
+          const has   = c.self != null && c.sector != null && (pts || c.sector !== 0)
+          const diff  = has ? (pts ? c.self! - c.sector! : ((c.self! - c.sector!) / Math.abs(c.sector!)) * 100) : null
           // Within ±10% of the sector counts as in line (neutral colour)
-          const same  = diff != null && Math.abs(diff) < 10
+          const same  = diff != null && Math.abs(diff) < (pts ? 2 : 10)   // ±2 pts for growth, ±10% otherwise
           const good  = diff != null && (c.lowerIsBetter ? diff < 0 : diff > 0)
           const negVal = c.self != null && c.self < 0
           return (
@@ -228,13 +273,18 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
                   <span className="text-[11px] font-bold uppercase tracking-wider leading-tight" style={{ color: 'var(--text-primary)' }}>{c.label}</span>
                 </span>
                 {diff != null && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
                     style={same
                       ? { background: 'var(--bg-hover)', color: 'var(--text-secondary)' }
                       : good
                         ? { background: 'rgba(22,163,74,0.14)', color: '#16a34a' }
                         : { background: 'rgba(220,38,38,0.14)', color: '#dc2626' }}>
-                    {same ? 'In line with sector' : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff) >= 999 ? '999+' : Math.abs(diff).toFixed(0)}% vs sector`}
+                    {!same && (diff > 0
+                      ? <TrendingUp size={12} strokeWidth={2.6} />
+                      : <TrendingDown size={12} strokeWidth={2.6} />)}
+                    {same ? 'In line with sector'
+                      : pts ? `${Math.abs(diff).toFixed(1)} pts vs sector`
+                      : `${Math.abs(diff) >= 999 ? '999+' : Math.abs(diff).toFixed(0)}% vs sector`}
                   </span>
                 )}
               </div>

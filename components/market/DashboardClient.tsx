@@ -8,7 +8,6 @@ import { cachedFetch } from '@/lib/utils/clientCache'
 import type { StockQuote } from '@/types/market'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import SymbolLogo from '@/components/ui/SymbolLogo'
-import { isRightSymbol } from '@/lib/utils/rights'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -19,7 +18,7 @@ type IndexItem = {
 }
 
 type Candle  = { date: string; close: number; open: number; high: number; low: number; volume: number }
-type Tab     = 'gainers' | 'losers' | 'active' | 'all'
+type Tab     = 'gainers' | 'losers' | 'volume' | 'all'
 type SortCol = 'symbol' | 'name' | 'price' | 'change' | 'changePct' | 'volume' | 'high' | 'low'
 type SortDir = 'asc' | 'desc'
 
@@ -167,17 +166,17 @@ function IndexStatCard({ label, data, loading, active, onClick }: {
 
   return (
     <button onClick={onClick} aria-pressed={active}
-      className="text-left w-full min-w-0 rounded-xl px-3 py-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2.5 2xl:gap-3 transition-colors"
+      className="text-left w-full min-w-0 rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 transition-colors"
       style={{
         background: 'var(--bg-card)',
         border: `1px solid ${active ? '#FEA500' : 'var(--bg-border)'}`,
         boxShadow: active ? '0 0 0 3px rgba(254,165,0,0.16)' : 'none',
       }}>
-      <span className="w-10 h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: bg, color: fg }}>
-        {loading ? null : <Icon size={20} strokeWidth={2.2} />}
+      <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: bg, color: fg }}>
+        {loading ? null : <Icon size={18} strokeWidth={2.2} />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] truncate" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{label}</p>
+        <p className="text-[12px] xl:text-[13px] truncate" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{label}</p>
         {loading ? (
           <>
             <div className="h-5 w-28 rounded animate-pulse mt-1" style={{ backgroundColor: 'var(--bg-hover)' }} />
@@ -235,18 +234,31 @@ export default function DashboardClient() {
     else { setSortCol(col); setSortDir('desc') }
   }
 
-  const indexStocks = useMemo(() => quotes.filter(q =>
-    q.price > 0 &&
-    q.indexKeys?.includes(activeIndex.key) &&
-    !/\(R\d*\)|\bRight\b/i.test(q.name) &&
-    !isRightSymbol(q.symbol)
-  ), [quotes, activeIndex.key])
+  // Each tab sets its own default sort (the table's column sort applies after the tab filter)
+  function selectTab(t: Tab) {
+    setTab(t)
+    if (t === 'volume')      { setSortCol('volume');    setSortDir('desc') }
+    else if (t === 'losers') { setSortCol('changePct'); setSortDir('asc')  }
+    else                     { setSortCol('changePct'); setSortDir('desc') }
+  }
+
+  // Every index member is shown. A stock with no trade yet today has no quote (price 0):
+  // show it at its last close with no change, instead of dropping it from the list.
+  const indexStocks = useMemo(() => quotes
+    .filter(q =>
+      q.indexKeys?.includes(activeIndex.key) &&
+      // Right shares are never index members, but keep the guard on the NAME only:
+      // the symbol check (ends in R) wrongly hid real members like HCAR and POWER.
+      !/\(R\d*\)|\bRight\b/i.test(q.name))
+    .map(q => q.price > 0 ? q : { ...q, price: q.lastClose, change: 0, changePct: 0 })
+  , [quotes, activeIndex.key])
 
   const filtered = useMemo(() => {
     let list = [...indexStocks]
-    if (tab === 'gainers') list = list.filter(s => s.changePct > 0).sort((a, b) => b.changePct - a.changePct)
-    else if (tab === 'losers') list = list.filter(s => s.changePct < 0).sort((a, b) => a.changePct - b.changePct)
-    else if (tab === 'active') list = list.filter(s => s.volume > 0).sort((a, b) => b.volume - a.volume)
+    // Gainers / Losers / Volume: only stocks that moved or traded today. All: every index member.
+    if (tab === 'gainers')     list = list.filter(s => s.changePct > 0)
+    else if (tab === 'losers') list = list.filter(s => s.changePct < 0)
+    else if (tab === 'volume') list = list.filter(s => s.volume > 0)
 
     if (search.trim()) {
       const q = search.toUpperCase().trim()
@@ -358,10 +370,10 @@ export default function DashboardClient() {
             {([
               { label: 'Gainers', value: 'gainers' },
               { label: 'Losers',  value: 'losers'  },
-              { label: 'Active',  value: 'active'  },
+              { label: 'Volume',  value: 'volume'  },
               { label: 'All',     value: 'all'     },
             ] as { label: string; value: Tab }[]).map(t => (
-              <button key={t.value} onClick={() => { setTab(t.value); setSearch('') }}
+              <button key={t.value} onClick={() => { selectTab(t.value); setSearch('') }}
                 className="flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors"
                 style={tab === t.value
                   ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: 'white' }

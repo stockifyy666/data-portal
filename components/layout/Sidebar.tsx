@@ -134,12 +134,12 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
           style={{ color: 'var(--text-secondary)' }}
         >
           <div
-            className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+            className="w-6 h-6 rounded-full grid place-items-center shrink-0 leading-none"
             style={{ background: 'linear-gradient(135deg, #FEA500, #986300)' }}
           >
-            <User size={12} className="text-white" />
+            <User size={13} strokeWidth={2.25} className="block text-white" />
           </div>
-          <span className="flex-1 text-sm font-medium truncate">My Account</span>
+          <span className="flex-1 text-sm font-medium truncate">Logout</span>
           <LogOut size={14} />
         </div>
       </div>

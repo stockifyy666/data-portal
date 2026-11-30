@@ -27,12 +27,12 @@ const SNAPS: Snap[] = [
   {
     sym: 'FFC', name: 'Fauji Fertilizer Company Ltd', sector: 'Fertilizer', fyPrev: 'FY2024', fyCur: 'FY2025',
     ratios: [
-      { k: 'P/E (TTM)',    v: '9.70x',  s: 'FY2025 11.43x',   good: true },
-      { k: 'P/B (TTM)',    v: '5.04x',  s: 'FY2025 6.20x',    good: true },
-      { k: 'EPS (TTM)',    v: '55.78',  s: '+7.9% vs FY2025', good: true },
-      { k: 'Net Margin',   v: '16.8%',  s: 'FY2025 17.0%',    good: false },
-      { k: 'Div Yield',    v: '9.24%',  s: 'DPS Rs 50.0',     good: true },
-      { k: 'LT Debt / Eq', v: '0.47x',  s: 'FY2025 0.37x',    good: false },
+      { k: 'P/E (TTM)', v: '10.28x', s: 'FY2025 11.43x', good: true },
+      { k: 'P/B (TTM)', v: '5.34x', s: 'FY2025 6.20x', good: true },
+      { k: 'EPS (TTM)', v: '55.78', s: '+7.9% vs FY2025', good: true },
+      { k: 'Net Margin', v: '16.8%', s: 'FY2025 17.0%', good: false },
+      { k: 'Div Yield', v: '8.72%', s: 'DPS Rs 50.0', good: true },
+      { k: 'LT Debt / Eq', v: '0.47x', s: 'FY2025 0.37x', good: false },
     ],
     rows: [
       { k: 'Revenue',    a: '373,537', b: '432,410', g: '+15.8%', up: true },
@@ -42,12 +42,12 @@ const SNAPS: Snap[] = [
   {
     sym: 'LUCK', name: 'Lucky Cement Ltd', sector: 'Cement', fyPrev: 'FY2025', fyCur: 'FY2026',
     ratios: [
-      { k: 'P/E (TTM)',    v: '12.38x', s: 'FY2026 14.75x',   good: true },
-      { k: 'P/B (TTM)',    v: '2.69x',  s: 'FY2026 3.17x',    good: true },
-      { k: 'EPS (TTM)',    v: '33.54',  s: '+5.4% vs FY2026', good: true },
-      { k: 'Net Margin',   v: '34.2%',  s: 'FY2026 34.2%',    good: true },
-      { k: 'Div Yield',    v: '1.20%',  s: 'DPS Rs 5.0',      good: false },
-      { k: 'LT Debt / Eq', v: '0.03x',  s: 'FY2026 0.03x',    good: true },
+      { k: 'P/E (TTM)', v: '12.38x', s: 'FY2026 14.75x', good: true },
+      { k: 'P/B (TTM)', v: '2.69x', s: 'FY2026 3.17x', good: true },
+      { k: 'EPS (TTM)', v: '33.54', s: '+5.4% vs FY2026', good: true },
+      { k: 'Net Margin', v: '34.2%', s: 'FY2026 34.2%', good: true },
+      { k: 'Div Yield', v: '1.20%', s: 'DPS Rs 5.0', good: false },
+      { k: 'LT Debt / Eq', v: '0.03x', s: 'FY2026 0.03x', good: true },
     ],
     rows: [
       { k: 'Revenue',    a: '124,512', b: '136,527', g: '+9.6%',  up: true },
@@ -57,12 +57,12 @@ const SNAPS: Snap[] = [
   {
     sym: 'MARI', name: 'Mari Energies Ltd', sector: 'Oil & Gas Exploration', fyPrev: 'FY2025', fyCur: 'FY2026',
     ratios: [
-      { k: 'P/E (TTM)',    v: '8.16x',  s: 'FY2026 9.30x',    good: true },
-      { k: 'P/B (TTM)',    v: '2.36x',  s: 'FY2026 2.51x',    good: true },
-      { k: 'EPS (TTM)',    v: '77.62',  s: '+7.0% vs FY2026', good: true },
-      { k: 'Net Margin',   v: '46.0%',  s: 'FY2026 45.4%',    good: true },
-      { k: 'Div Yield',    v: '4.26%',  s: 'DPS Rs 27.0',     good: true },
-      { k: 'LT Debt / Eq', v: '0.00x',  s: 'Debt-free',       good: true },
+      { k: 'P/E (TTM)', v: '8.16x', s: 'FY2026 9.30x', good: true },
+      { k: 'P/B (TTM)', v: '2.36x', s: 'FY2026 2.51x', good: true },
+      { k: 'EPS (TTM)', v: '77.62', s: '+7.0% vs FY2026', good: true },
+      { k: 'Net Margin', v: '46.0%', s: 'FY2026 45.4%', good: true },
+      { k: 'Div Yield', v: '4.26%', s: 'DPS Rs 27.0', good: true },
+      { k: 'LT Debt / Eq', v: '0.00x', s: 'Debt-free', good: true },
     ],
     rows: [
       { k: 'Revenue',    a: '177,097', b: '191,663', g: '+8.2%',  up: true },
@@ -72,12 +72,12 @@ const SNAPS: Snap[] = [
   {
     sym: 'MEBL', name: 'Meezan Bank Ltd', sector: 'Commercial Banks', fyPrev: 'FY2024', fyCur: 'FY2025',
     ratios: [
-      { k: 'P/E (TTM)',    v: '10.40x', s: 'FY2025 8.97x',    good: false },
-      { k: 'P/B (TTM)',    v: '3.37x',  s: 'FY2025 2.86x',    good: false },
-      { k: 'EPS (TTM)',    v: '53.35',  s: '+7.7% vs FY2025', good: true },
-      { k: 'Net Margin',   v: '20.9%',  s: 'FY2025 21.2%',    good: false },
-      { k: 'Div Yield',    v: '5.50%',  s: 'DPS Rs 30.5',     good: true },
-      { k: 'LT Debt / Eq', v: '—',      s: 'N/A for banks',   good: false },
+      { k: 'P/E (TTM)', v: '10.40x', s: 'FY2025 8.97x', good: false },
+      { k: 'P/B (TTM)', v: '3.37x', s: 'FY2025 2.86x', good: false },
+      { k: 'EPS (TTM)', v: '53.35', s: '+7.7% vs FY2025', good: true },
+      { k: 'Net Margin', v: '20.9%', s: 'FY2025 21.2%', good: false },
+      { k: 'Div Yield', v: '5.50%', s: 'DPS Rs 30.5', good: true },
+      { k: 'LT Debt / Eq', v: '—', s: 'N/A for banks', good: false },
     ],
     rows: [
       { k: 'Revenue',    a: '494,297', b: '420,462', g: '−14.9%', up: false },
@@ -89,13 +89,28 @@ const SNAPS: Snap[] = [
 function FundamentalsCard() {
   const [idx, setIdx] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Live figures from Supabase (via /api/public/snapshot); the built-in SNAPS show until they
+  // arrive, and stay if the request fails. Names/sectors come from SNAPS.
+  const [snaps, setSnaps] = useState<Snap[]>(SNAPS)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/public/snapshot')
+      .then(r => r.json())
+      .then((j: { snapshots?: Pick<Snap, 'sym' | 'fyPrev' | 'fyCur' | 'ratios' | 'rows'>[] }) => {
+        if (!alive || !Array.isArray(j.snapshots) || !j.snapshots.length) return
+        const live = new Map(j.snapshots.map(s => [s.sym, s]))
+        setSnaps(SNAPS.map(s => { const l = live.get(s.sym); return l ? { ...s, ...l } : s }))
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
   // Auto-rotate through the companies every 5 s (pauses on hover)
   useEffect(() => {
     if (paused) return
-    const t = setInterval(() => setIdx(i => (i + 1) % SNAPS.length), 5000)
+    const t = setInterval(() => setIdx(i => (i + 1) % snaps.length), 5000)
     return () => clearInterval(t)
-  }, [paused])
-  const c = SNAPS[idx]
+  }, [paused, snaps.length])
+  const c = snaps[idx]
 
   return (
     <div className="auth-glass-wrap mt-5" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
@@ -121,7 +136,7 @@ function FundamentalsCard() {
 
         {/* Company switcher */}
         <div className="flex items-center gap-1.5 px-5 pt-3">
-          {SNAPS.map((s, i) => (
+          {snaps.map((s, i) => (
             <button key={s.sym} type="button" onClick={() => setIdx(i)}
               className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[10.5px] font-bold transition-colors"
               style={i === idx

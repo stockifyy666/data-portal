@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Star, TrendingUp, TrendingDown, Trash2, Loader2, LayoutGrid, List, BookmarkPlus, BookMarked, Search, ArrowRight } from 'lucide-react'
+import { Star, TrendingUp, TrendingDown, Trash2, Loader2, LayoutGrid, List, BookmarkPlus, BookMarked, Search, ArrowRight, Plus } from 'lucide-react'
+import AddToWatchlistModal from '@/components/market/AddToWatchlistModal'
 import toast from 'react-hot-toast'
 import { formatPrice, formatChange, getChangeColor } from '@/lib/utils/format'
 import { cachedFetch } from '@/lib/utils/clientCache'
@@ -64,12 +65,26 @@ function fmtVolume(v: number) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 type View = 'list' | 'sector'
+const VIEW_KEY = 'stockifyy:watchlist-view'
 
 export default function WatchlistPage() {
   const [items,    setItems]    = useState<EnrichedItem[]>([])
   const [loading,  setLoading]  = useState(true)
   const [removing, setRemoving] = useState<string | null>(null)
-  const [view,     setView]     = useState<View>('sector')
+  const [view,     setViewState] = useState<View>('sector')
+  // Remember the chosen view (list / sector) in this browser, across logout and login
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(VIEW_KEY)
+      if (v === 'list' || v === 'sector') setViewState(v)
+    } catch {}
+  }, [])
+  const setView = (v: View) => {
+    setViewState(v)
+    try { localStorage.setItem(VIEW_KEY, v) } catch {}
+  }
+  const [addOpen,  setAddOpen]  = useState(false)
+  const closeAdd = useCallback(() => setAddOpen(false), [])
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -221,6 +236,8 @@ export default function WatchlistPage() {
 
   return (
     <div className="space-y-5 animate-data">
+      <AddToWatchlistModal open={addOpen} onClose={closeAdd}
+        existing={items.map(i => i.symbol)} onAdded={loadData} />
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -249,6 +266,12 @@ export default function WatchlistPage() {
               </button>
             </div>
           )}
+          <button onClick={() => setAddOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
+            style={{ background: '#FEA500', color: '#fff' }}>
+            <Plus size={14} strokeWidth={2.5} />
+            Add stock
+          </button>
           <div className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full"
             style={{ color: 'var(--text-secondary)', background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
             <BookMarked size={13} strokeWidth={2.3} style={{ color: '#FEA500' }} />

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Clock } from 'lucide-react'
+import StockSearch from '@/components/market/StockSearchModal'
 import { useTheme } from '@/components/providers/ThemeProvider'
 
 type Status = {
@@ -61,7 +62,7 @@ export default function MarketStatusBanner() {
   const style = status ? (CODE_STYLES[status.code] ?? CODE_STYLES.after_hours) : null
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-x-3 gap-y-3 flex-wrap lg:flex-nowrap">
       <div className="min-w-0">
         <h1 className="text-base sm:text-xl font-bold truncate" style={{ color: 'var(--text-primary)' }}>
           Market Overview
@@ -69,6 +70,10 @@ export default function MarketStatusBanner() {
         <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
           Pakistan Stock Exchange · Live Data
         </p>
+      </div>
+
+      <div className="order-last w-full flex lg:order-none lg:w-auto lg:flex-1 lg:min-w-0 lg:justify-center lg:px-3 xl:px-4">
+        <StockSearch />
       </div>
 
       {status && style ? (

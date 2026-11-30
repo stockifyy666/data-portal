@@ -184,7 +184,7 @@ export default function StockBrowser() {
   const sectorOptions = useMemo(() => {
     const codes = new Set(stocks.map(s => s.sector).filter(Boolean))
     return [
-      { value: '', label: 'All Industries' },
+      { value: '', label: 'All Sectors' },
       ...Array.from(codes)
         .sort((a, b) => {
           const hasA = !!SECTOR_NAMES[a]
@@ -252,7 +252,7 @@ export default function StockBrowser() {
         <div className="flex flex-col gap-1 min-w-[190px]">
           <label className="text-[10px] font-semibold uppercase tracking-wider"
                  style={{ color: 'var(--text-secondary)' }}>
-            Industry
+            Sector
           </label>
           <FilterSelect
             value={sectorCode}

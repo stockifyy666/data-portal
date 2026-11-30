@@ -87,36 +87,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Footer — attribution + disclaimer */}
           <div className="w-full px-4 pt-3 pb-4" style={{ borderTop: '1px solid var(--bg-border)' }}>
 
-            {/* Attribution row */}
-            <p style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: '0.01em', marginBottom: 8 }}>
-              Market data provided by{' '}
-              <a
-                href="https://capitalstake.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: '#FEA500', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 }}
-              >
-                Capital Stake
-              </a>
-              . Data is for informational purposes only.
-            </p>
-
-            {/* Disclaimer */}
-            <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 10 }}>
+            {/* Disclaimer (includes the Capital Stake attribution the data contract requires) */}
+            <div>
               <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>
                 Disclaimer
               </p>
               <p style={{ fontSize: 9.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Stockifyy (Pvt.) Ltd. reserves the right to determine the criteria under which users may access its platform and services.
-                Stockifyy and its owners/affiliates shall not be liable for any damages arising from performance failures, errors, omissions,
-                interruptions, delays, computer viruses, communication failures, or unauthorized access to user accounts.
-                Users are solely responsible for maintaining the confidentiality of their credentials; Stockifyy is not responsible for any
-                loss or misuse resulting from compromised passwords. All content, data, and analysis presented on this platform represent
-                informational views only and should not be construed as investment advice. Users are advised to exercise independent judgment
-                when making investment decisions — investments discussed may not be suitable for all investors. Stockifyy does not warrant the
-                timeliness, accuracy, or completeness of data, nor does it guarantee any specific investment outcome, profit, or protection from loss.
-                Stockifyy reserves the right to suspend or terminate accounts of users who violate its terms of service or proprietary rights,
-                in addition to pursuing any necessary legal remedies.
+                Market data is provided by{' '}
+                <a
+                  href="https://capitalstake.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#FEA500', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 }}
+                >
+                  Capital Stake
+                </a>
+                {' '}(CS Solutions (Pvt.) Ltd.), a PSX-authorized data redistributor. Stockifyy (Pvt.) Ltd. and its data providers
+                do not guarantee the timeliness, accuracy or completeness of this data, and accept no liability for any direct or
+                indirect loss arising from its use. Nothing on this portal is investment advice or an offer of any financial
+                instrument. Do not rely solely on this data for investment decisions.
               </p>
             </div>
           </div>

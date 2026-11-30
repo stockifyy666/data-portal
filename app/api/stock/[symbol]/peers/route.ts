@@ -1,5 +1,6 @@
 import { NextResponse }                               from 'next/server'
 import { getStatement } from '@/lib/supabase/financials'
+import { patAndEquity, liveDividendYield } from '@/lib/fundamentals/derived'
 import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS } from '@/lib/redis/cache'
 import { csUatGet }                                     from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                                 from '@/lib/capitalstake/endpoints'
@@ -24,8 +25,11 @@ export type PeerData = {
   low52:     number
   marketCap: number
   eps:       number | null
+  epsPrev:   number | null   // EPS of the latest full year (TTM vs this = EPS growth)
   divYield:  number | null
   roe:       number | null
+  pat:       number | null   // profit after tax (TTM, Rs '000) — for aggregate sector ROE
+  equity:    number | null   // total equity (latest balance sheet, Rs '000)
   de:        number | null
   pb:        number | null
 }
@@ -53,6 +57,15 @@ function pickFund(
   return fields.find(f => pattern.test(f.name.toLowerCase()))?.values[0] ?? null
 }
 
+/** Same as pickFund but for column `idx` (1 = latest full year, after TTM). */
+function pickFundAt(
+  fields: Array<{ name: string; values: (number | null)[] }>,
+  pattern: RegExp,
+  idx: number,
+): number | null {
+  return fields.find(f => pattern.test(f.name.toLowerCase()))?.values[idx] ?? null
+}
+
 async function fetchSingleQuote(symbol: string): Promise<RawSingleQuote | null> {
   const cacheKey = `market:quote:uat:${symbol}`
   const cached = await cacheGet<RawSingleQuote>(cacheKey)
@@ -67,9 +80,19 @@ async function fetchSingleQuote(symbol: string): Promise<RawSingleQuote | null> 
   } catch { return null }
 }
 
+/** Profit after tax (TTM) + total equity from stored statements — no Capital Stake call. */
+async function storedPatEquity(symbol: string): Promise<{ pat: number | null; equity: number | null }> {
+  const [inc, bal] = await Promise.all([
+    getStatement(symbol, 'income', 'annual').catch(() => null),
+    getStatement(symbol, 'balance', 'annual').catch(() => null),
+  ])
+  return patAndEquity(inc, bal)
+}
+
 async function fetchFundamentals(symbol: string, allowApi = false): Promise<{
-  eps: number | null; divYield: number | null
+  eps: number | null; epsPrev: number | null; divYield: number | null; dps: number | null
   roe: number | null; de: number | null; pb: number | null
+  pat: number | null; equity: number | null
 }> {
   const cacheKey = `stock:statement:uat:${symbol}:fundamentals`
   type FundRaw = { periods: string[]; fundamentals: Array<{ name: string; values: (number | null)[] }> }
@@ -110,10 +133,17 @@ async function fetchFundamentals(symbol: string, allowApi = false): Promise<{
     } catch { /* return nulls below */ }
   }
 
+  const pe = await storedPatEquity(symbol)
   return {
     eps:      pickFund(fields, /\beps\b|earnings per share/i),
+    epsPrev:  pickFundAt(fields, /\beps\b|earnings per share/i, 1),   // latest full year, for EPS growth
     divYield: pickFund(fields, /dividend yield/i),
-    roe:      pickFund(fields, /return on equity|roe\b/i),
+    dps:      pickFund(fields, /dividend per share/i),
+    // ROE isn't in Capital Stake's fundamentals: calculate from stored statements (no API call)
+    roe:      pickFund(fields, /return on equity|roe\b/i)
+                ?? (pe.pat != null && pe.equity != null && pe.equity > 0 ? (pe.pat / pe.equity) * 100 : null),
+    pat:      pe.pat,
+    equity:   pe.equity,
     de:       pickFund(fields, /debt.?to.?equity|debt.?equity|de ratio/i),
     pb:       pickFund(fields, /price.?book|p\/b\b/i),
   }
@@ -184,6 +214,8 @@ export async function GET(
           low52:     s.low52,
           marketCap,
           ...funds,
+          // Dividend yield at today's price (matches the Fundamentals and Payout tabs)
+          divYield: liveDividendYield(funds.dps, price) ?? funds.divYield,
         }
       })
     )

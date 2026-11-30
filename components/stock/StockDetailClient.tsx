@@ -46,6 +46,8 @@ type PeerData = {
   high52: number; low52: number; marketCap: number
   eps: number | null; divYield: number | null
   roe: number | null; de: number | null; pb: number | null
+  pat?: number | null; equity?: number | null   // for aggregate sector ROE
+  epsPrev?: number | null                        // latest full-year EPS, for EPS growth
 }
 
 export default function StockDetailClient({
@@ -254,7 +256,7 @@ export default function StockDetailClient({
      Quotes carry no EPS / P/B / ROE / dividend, so those ratios come from
      /peers (read from Supabase fundamentals) and are merged in by symbol as
      soon as they arrive — no page refresh needed. */
-  type PeerRatios = { eps: number | null; roe: number | null; pb: number | null; divYield: number | null; de: number | null }
+  type PeerRatios = { eps: number | null; roe: number | null; pb: number | null; divYield: number | null; de: number | null; pat?: number | null; equity?: number | null; epsPrev?: number | null }
   const [peerRatios, setPeerRatios] = useState<Record<string, PeerRatios> | null>(null)
   const ratiosFetching = useRef(false)
 
@@ -268,7 +270,7 @@ export default function StockDetailClient({
       .then(j => {
         const list: (PeerRatios & { symbol: string })[] = Array.isArray(j.peers) ? j.peers : []
         const map: Record<string, PeerRatios> = {}
-        for (const p of list) map[p.symbol] = { eps: p.eps, roe: p.roe, pb: p.pb, divYield: p.divYield, de: p.de }
+        for (const p of list) map[p.symbol] = { eps: p.eps, roe: p.roe, pb: p.pb, divYield: p.divYield, de: p.de, pat: p.pat ?? null, equity: p.equity ?? null, epsPrev: p.epsPrev ?? null }
         setPeerRatios(map)
         // Quotes not ready yet: show the server list meanwhile
         setPeers(prev => prev.length ? prev : (j.peers ?? []))
@@ -301,6 +303,9 @@ export default function StockDetailClient({
           pb:       pick(q.bvps > 0 && q.price > 0 ? q.price / q.bvps : null, r?.pb),
           divYield: pick(q.dps > 0 && q.price > 0 ? (q.dps / q.price) * 100 : null, r?.divYield),
           de:       r?.de ?? null,
+          pat:      r?.pat ?? null,
+          equity:   r?.equity ?? null,
+          epsPrev:  r?.epsPrev ?? null,
         }
       })
     setPeers(peerList)

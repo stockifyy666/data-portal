@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { useState, useEffect, Fragment } from 'react'
+import { TrendingUp, TrendingDown } from 'lucide-react'
 import type { Overview } from './stock-detail-types'
 
 type StatementData = {
@@ -134,6 +135,10 @@ function quarterlyMetric(label: string, inc: QStmt, bal: QStmt):
   if (/profit after tax/.test(l))            return inc_(pat)
   if (/gross profit margin/.test(l))         return sales && gross ? inc_(ratio(gross, sales, ni, 100)) : null
   if (/net profit margin/.test(l))           return sales && pat ? inc_(ratio(pat, sales, ni, 100)) : null
+  if (/operating profit margin/.test(l)) {
+    const op = pickLine(fromIncome, [/^profit from operations$/i, /^operating profit$/i])
+    return sales && op ? inc_(ratio(op, sales, ni, 100)) : null
+  }
   if (/interest cover/.test(l)) {
     if (!pbt || !fin) return null
     return inc_(Array.from({ length: ni }, (_, i) => {
@@ -502,7 +507,8 @@ function MetricModal({
                       ) : (
                         <span className="inline-flex items-center gap-0.5 text-[12px] font-bold font-number tabular-nums px-2 py-0.5 rounded-full"
                           style={{ color: up ? '#16a34a' : '#dc2626', background: up ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)' }}>
-                          {up ? '▲' : '▼'} {up ? '+' : ''}{fmtFundVal(row.label, change)}
+                          {up ? <TrendingUp size={12} strokeWidth={2.6} className="inline -mt-0.5" /> : <TrendingDown size={12} strokeWidth={2.6} className="inline -mt-0.5" />}{' '}
+                          {up ? '+' : ''}{fmtFundVal(row.label, change)}
                         </span>
                       )}
                     </td>
@@ -590,7 +596,7 @@ function MetricModal({
 const FUND_SECTIONS: { heading: string; match: (lbl: string) => boolean }[] = [
   { heading: 'Earnings',        match: l => /\beps\b|earnings per share|latest eps|eps last quarter|last annual eps|price.?to.?earn|price earning|p\/e|exp.*earn|exp.*p\/e|earning growth|peg ratio|\bpeg\b/i.test(l) },
   { heading: 'Important Ratios',match: l => /market price per share|book value per share|price.?book ratio|price to book|price to sales|sales per share|capital employed|number of shares|xprice|price date|p\/b/i.test(l) },
-  { heading: 'Profitability',   match: l => /gross profit margin|operating profit margin|profit before tax margin|net profit margin|other operating income|profit.*margin|gross (profit|spread)|operating.*margin|ebitda.*margin|markup per share|mark.?up per share/i.test(l) },
+  { heading: 'Profitability',   match: l => /return on equity|return on assets|gross profit margin|operating profit margin|profit before tax margin|net profit margin|other operating income|profit.*margin|gross (profit|spread)|operating.*margin|ebitda.*margin|markup per share|mark.?up per share/i.test(l) },
   { heading: 'Dividends',       match: l => /dividend per share|dividend yield|dividend cover|payout ratio|exp.*payout|exp.*dividend|dividend/i.test(l) },
   { heading: 'Equity Ratios',   match: l => /return on capital employed|return on equity|return on assets|retention ratio|equity to assets|equity multiplier|book value(?! per share)|book value growth|roce|roa\b|roe\b/i.test(l) },
   { heading: 'Debt',            match: l => /debt.?to.?equity|long.?term debt.?to.?equity|short.?term debt.?to.?equity|long.?term debt.?to.?assets|short.?term debt.?to.?assets|debt to equity|debt\/equity|\bde ratio\b|leverage|gearing|total debt|long.?term debt|asset coverage/i.test(l) },
@@ -608,6 +614,108 @@ function assignFundSection(label: string): string {
   return 'Other'
 }
 
+/**
+ * Our own ratios (not in Capital Stake's fundamentals), from the stored annual statements:
+ *   Operating Profit Margin = Profit from operations ÷ Sales × 100
+ *   Return on Equity (ROE)  = Profit after tax ÷ Total equity × 100   (year-end equity)
+ *   Return on Assets (ROA)  = Profit after tax ÷ Total assets × 100   (year-end assets)
+ * Aligned to the fundamentals' periods by year; the TTM column uses TTM profit with the
+ * latest balance sheet (MRQ). Skipped if Capital Stake already provides the metric.
+ */
+function derivedRatios(inc: QStmt, bal: QStmt, periods: MetricPeriod[], existing: { label: string }[]) {
+  if (!inc && !bal) return []
+  const has = (re: RegExp) => existing.some(r => re.test(r.label))
+  const idxIn = (stmt: QStmt, year: string) => {
+    if (!stmt) return -1
+    const want = year.toUpperCase() === 'TTM' ? ['TTM', 'MRQ'] : [year]
+    return stmt.periods.findIndex(p => want.includes(String(p.year).toUpperCase()))
+  }
+  const line = (stmt: QStmt, pats: RegExp[]) => pickLine(stmt, pats)
+  const sales  = line(inc, [/^(net )?sales$/i, /^(net )?revenue/i, /^turnover/i, /mark-?up.*earned/i, /^total income$/i])
+  const opProf = line(inc, [/^profit from operations$/i, /^operating profit$/i])
+  const pat    = line(inc, [/^profit.*after tax/i, /^net profit/i])
+  const equity = line(bal, [/^total equity$/i, /^total shareholders'? equity/i])
+  const assets = line(bal, [/^total assets$/i])
+
+  const build = (label: string, num: (number | null)[] | null, numStmt: QStmt, den: (number | null)[] | null, denStmt: QStmt) => {
+    if (!num || !den) return null
+    const values = periods.map(p => {
+      const a = num[idxIn(numStmt, String(p.year))], b = den[idxIn(denStmt, String(p.year))]
+      return a == null || b == null || b === 0 ? null : (a / Math.abs(b)) * 100
+    })
+    return values.some(v => v != null) ? { label, values } : null
+  }
+
+  const out: { label: string; values: (number | null)[] }[] = []
+  const push = (r: { label: string; values: (number | null)[] } | null) => { if (r) out.push(r) }
+  if (!has(/operating (profit )?margin/i))       push(build('Operating Profit Margin (%)', opProf, inc, sales, inc))
+  if (!has(/return on equity|\broe\b/i))         push(build('Return on Equity - ROE (%)', pat, inc, equity, bal))
+  if (!has(/return on assets|\broa\b/i))         push(build('Return on Assets - ROA (%)', pat, inc, assets, bal))
+
+  // Total Debt to Equity = all interest-bearing borrowings ÷ Total equity (times).
+  // Debt = long-term loans/financing + short-term borrowings + current portion of long-term
+  // + lease liabilities. Exact liability-side names only ("loans and advances" are assets).
+  if (!has(/total debt.?to.?equity/i) && bal && equity) {
+    const parts = [
+      [/^long[\s-]+term (loan|financing|borrowings?)\s*$/i, /^(sukuk|term finance certificates)/i],
+      [/^short[\s-]+term (borrowings?|financing|running finance)\s*$/i, /^running finance/i],
+      [/^current portion of long[\s-]+term (loans?|financing|borrowings?)\s*$/i],
+      [/^lease liabilit(y|ies)\s*$/i, /liability against assets subject to finance lease/i],
+      [/^current portion of lease liabilit/i],
+    ].map(p => line(bal, p))
+    if (parts.some(Boolean)) {
+      const values = periods.map(p => {
+        const i = idxIn(bal, String(p.year)); if (i < 0) return null
+        const eq = equity[i]; if (eq == null || eq <= 0) return null
+        const vals = parts.map(arr => arr?.[i]).filter((v): v is number => v != null)
+        return vals.length ? vals.reduce((a, b) => a + Math.abs(b), 0) / eq : null
+      })
+      if (values.some(v => v != null)) out.push({ label: 'Total Debt to Equity (Times)', values })
+    }
+  }
+  return out
+}
+
+/**
+ * Price-based ratios in the TTM column, recalculated at the CURRENT share price.
+ * Capital Stake computes them at the price on its last update; earnings, book value,
+ * dividends and sales don't depend on price, so only these rows change:
+ *   P/E = price ÷ EPS · P/B = price ÷ BVPS · Dividend yield = DPS ÷ price
+ *   Earnings yield = EPS ÷ price · Price/Sales & Market cap scale with the price.
+ * Yearly columns stay as reported (historical). Returns replaced value arrays by label.
+ */
+function liveTtm(rows: { label: string; values: (number | null)[] }[], periods: MetricPeriod[], price: number) {
+  const values = new Map<string, (number | null)[]>()
+  if (!(price > 0) || String(periods[0]?.year).toUpperCase() !== 'TTM') return { values, asOf: null as number | null }
+
+  const find = (re: RegExp) => rows.find(r => re.test(r.label))
+  const ttm  = (re: RegExp) => { const v = find(re)?.values[0]; return v == null ? null : Number(v) }
+  const eps  = ttm(/^earnings per share|^eps\b/i)
+  const bvps = ttm(/book value per share/i)
+  const dps  = ttm(/dividend per share/i)
+  const pe   = ttm(/price.?earnings|^p\/e/i)
+  const pb   = ttm(/price.?\/?.?book|^p\/b/i)
+
+  // Price Capital Stake used, to rescale ratios we can't rebuild from parts (e.g. Price/Sales)
+  const oldPrice = pe != null && eps != null && eps > 0 ? pe * eps
+                 : pb != null && bvps != null && bvps > 0 ? pb * bvps : null
+  const factor   = oldPrice && oldPrice > 0 ? price / oldPrice : null
+
+  const set = (re: RegExp, fn: (old: number | null) => number | null) => {
+    const r = find(re); if (!r) return
+    const next = fn(r.values[0] == null ? null : Number(r.values[0]))
+    if (next == null || !Number.isFinite(next)) return
+    values.set(r.label, [next, ...r.values.slice(1)])
+  }
+  set(/price.?earnings|^p\/e/i,        () => eps != null && eps > 0 ? price / eps : null)
+  set(/price.?\/?.?book|^p\/b/i,       () => bvps != null && bvps > 0 ? price / bvps : null)
+  set(/dividend yield/i,               () => dps != null ? (dps / price) * 100 : null)
+  set(/earnings yield/i,               () => eps != null ? (eps / price) * 100 : null)
+  set(/price to sales|price.?\/.?sales/i, old => old != null && factor ? old * factor : null)
+  set(/market cap/i,                   old => old != null && factor ? old * factor : null)
+  return { values, asOf: price }
+}
+
 export function FundamentalsView({ data, overview, symbol }: {
   data: StatementData; overview: Overview | null; symbol: string
 }) {
@@ -615,11 +723,27 @@ export function FundamentalsView({ data, overview, symbol }: {
   const ttmIdx  = 0
   const [activeRow, setActiveRow] = useState<MetricRow | null>(null)
 
-  const allRows = data.fields.filter(f => !f.is_heading && f.label.trim())
+  // Annual income + balance sheet (Supabase-first, same as the Financials tab) for our own ratios
+  const [stmts, setStmts] = useState<{ inc: QStmt; bal: QStmt }>({ inc: null, bal: null })
+  useEffect(() => {
+    let alive = true
+    const get = (type: 'income' | 'balance') =>
+      fetch(`/api/stock/${symbol}/statement?type=${type}&interval=annual`)
+        .then(r => r.json()).then(j => (j?.data ?? null) as StatementData | null).catch(() => null)
+    Promise.all([get('income'), get('balance')]).then(([inc, bal]) => { if (alive) setStmts({ inc, bal }) })
+    return () => { alive = false }
+  }, [symbol])
+
+  const baseRows = data.fields.filter(f => !f.is_heading && f.label.trim())
+  const allRows  = [...baseRows, ...derivedRatios(stmts.inc, stmts.bal, periods, baseRows)]
+  const live     = liveTtm(allRows, periods, overview?.price ?? 0)
   const sectionOrder = [...FUND_SECTIONS.map(s => s.heading), 'Other']
   const buckets: Record<string, FundGroup> = {}
   for (const heading of sectionOrder) buckets[heading] = { heading, rows: [] }
-  for (const f of allRows) buckets[assignFundSection(f.label)].rows.push({ label: f.label, values: f.values })
+  for (const f of allRows) {
+    const v = live.values.get(f.label)
+    buckets[assignFundSection(f.label)].rows.push({ label: f.label, values: v ?? f.values })
+  }
   const groups = sectionOrder.map(h => buckets[h]).filter(g => g.rows.length > 0)
 
   return (
@@ -634,6 +758,13 @@ export function FundamentalsView({ data, overview, symbol }: {
       )}
 
       <div className="space-y-4">
+        {live.values.size > 0 && (
+          <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: '#16a34a' }} />
+            TTM price ratios (P/E, P/B, Price/Sales, Dividend Yield) use the current price
+            {live.asOf ? ` Rs ${live.asOf.toFixed(2)}` : ''}. Yearly columns are as reported.
+          </p>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {groups.map(group => (
             <div key={group.heading}
@@ -648,7 +779,15 @@ export function FundamentalsView({ data, overview, symbol }: {
               </div>
               {/* Table: Metric · Trend · Latest · Previous · Change — row opens history */}
               <div className="overflow-x-auto">
-                <table className="w-full" style={{ minWidth: 440 }}>
+                <table className="w-full" style={{ minWidth: 440, tableLayout: 'fixed' }}>
+                  {/* Same column widths in every card so Trend / TTM / Year / Change line up */}
+                  <colgroup>
+                    <col style={{ width: '40%' }} />
+                    <col style={{ width: '18%' }} />
+                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '13%' }} />
+                    <col style={{ width: '14%' }} />
+                  </colgroup>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
                       <th className="text-left py-2 pl-4 pr-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Metric</th>
@@ -675,7 +814,13 @@ export function FundamentalsView({ data, overview, symbol }: {
                           <td className="py-2.5 pl-4 pr-2 text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>{row.label}</td>
                           <td className="py-2.5 px-2"><div className="flex justify-center"><TrendBar values={row.values} /></div></td>
                           <td className="py-2.5 px-2 text-right text-sm font-black font-number tabular-nums whitespace-nowrap"
-                            style={{ color: (ttm ?? 0) < 0 ? '#dc2626' : 'var(--text-primary)' }}>{fmtFundVal(row.label, ttm)}</td>
+                            style={{ color: (ttm ?? 0) < 0 ? '#dc2626' : 'var(--text-primary)' }}
+                            title={live.values.has(row.label) ? `At current price Rs ${live.asOf?.toFixed(2)}` : undefined}>
+                            {live.values.has(row.label) && (
+                              <span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: '#16a34a' }} />
+                            )}
+                            {fmtFundVal(row.label, ttm)}
+                          </td>
                           <td className="py-2.5 px-2 text-right text-[12px] font-number tabular-nums whitespace-nowrap"
                             style={{ color: 'var(--text-secondary)' }}>{fmtFundVal(row.label, prev)}</td>
                           <td className="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
@@ -685,7 +830,8 @@ export function FundamentalsView({ data, overview, symbol }: {
                               <span className="inline-flex items-center gap-0.5 text-[11px] font-bold font-number tabular-nums px-2 py-0.5 rounded-full"
                                 style={{ color: flat ? 'var(--text-secondary)' : up ? '#16a34a' : '#dc2626',
                                          background: flat ? 'var(--bg-hover)' : up ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)' }}>
-                                {flat ? '' : up ? '▲' : '▼'} {Math.abs(chg) >= 1000 ? '999+' : Math.abs(chg).toFixed(1)}%
+                                {!flat && (up ? <TrendingUp size={12} strokeWidth={2.6} /> : <TrendingDown size={12} strokeWidth={2.6} />)}
+                                {Math.abs(chg) >= 1000 ? '999+' : Math.abs(chg).toFixed(1)}%
                               </span>
                             )}
                           </td>
