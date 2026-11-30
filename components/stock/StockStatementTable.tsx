@@ -13,10 +13,12 @@ type StatementData = {
 }
 
 function fmtStmt(label: string, val: number | null): string {
-  if (val == null) return '—'
+  // Missing and zero values both show as a dash, so empty cells look the same in every column
+  if (val == null || val === 0) return '—'
   const isEps = /\beps\b/i.test(label)
   if (isEps) return val.toFixed(2)
   const abs = Math.abs(Math.round(val))
+  if (abs === 0) return '—'                    // tiny values that round to 0
   const str = abs.toLocaleString('en-US')
   return val < 0 ? `(${str})` : str
 }

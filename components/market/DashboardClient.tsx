@@ -46,7 +46,7 @@ function IndexChart({ symbol }: { symbol: string }) {
   useEffect(() => {
     setLoading(true)
     setCandles([])
-    cachedFetch<{ data: Candle[] }>(`/api/stock/${symbol}/intraday?period=1D`, 15 * 60_000)
+    cachedFetch<{ data: Candle[] }>(`/api/stock/${symbol}/intraday?period=1D`, 5 * 60_000)
       .then(j => { if (j.data) setCandles([...j.data].reverse()) })
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -54,6 +54,12 @@ function IndexChart({ symbol }: { symbol: string }) {
 
   if (loading) return <div className="h-full w-full rounded animate-pulse" style={{ backgroundColor: 'var(--bg-hover)' }} />
   if (!candles.length) return <p className="text-xs text-center py-8" style={{ color: 'var(--text-secondary)' }}>No chart data</p>
+  // Right after the open there can be a single candle: a line needs two points (else x = 0/0 = NaN)
+  if (candles.length < 2) return (
+    <p className="text-xs text-center py-8" style={{ color: 'var(--text-secondary)' }}>
+      Market just opened. The chart appears after the first few minutes of trading.
+    </p>
+  )
 
   const prices = candles.map(c => c.close)
   const min    = Math.min(...prices)

@@ -12,7 +12,9 @@ const SYMBOL_RE = /^[A-Z0-9]{2,10}$/
 
 // Map request period to UAT endpoint + cache key
 const PERIOD_MAP = {
-  '1D':  { endpoint: (s: string) => CS_ENDPOINTS.CHART_1MIN(s),  key: '1min',  ttl: TTL_SECONDS.INTRADAY_CHART },
+  // Today's 1-minute chart: 5 min while open. A 1h cache froze the chart right after the
+  // 9:30 open with only one candle (the dashboard then showed no line until it expired).
+  '1D':  { endpoint: (s: string) => CS_ENDPOINTS.CHART_1MIN(s),  key: '1min',  ttl: 5 * 60 },
   '2D':  { endpoint: (s: string) => CS_ENDPOINTS.CHART_5MIN(s),  key: '5min',  ttl: TTL_SECONDS.INTRADAY_CHART },
   '1W':  { endpoint: (s: string) => CS_ENDPOINTS.CHART_30MIN(s), key: '30min', ttl: TTL_SECONDS.INTRADAY_CHART },
   '1M':  { endpoint: (s: string) => CS_ENDPOINTS.CHART_1H(s),    key: '1h',    ttl: TTL_SECONDS.INTRADAY_CHART },

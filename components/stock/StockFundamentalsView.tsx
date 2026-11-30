@@ -22,6 +22,13 @@ type FundGroup = { heading: string; rows: Array<{ label: string; values: (number
 type MetricRow = { label: string; values: (number | null)[] }
 type MetricPeriod = { period_end: string; year: string | number; quarter?: string | null }
 
+/** Rows whose values are rupee AMOUNTS in thousands (Sales, Profit, …), not ratios/per-share. */
+function isAmountLabel(label: string): boolean {
+  const lbl = label.toLowerCase()
+  return !/per share|ratio|margin|yield|\(rs\.?\)|cover|times|%| to /.test(lbl) &&
+    /sales|revenue|turnover|profit|income|earnings$|assets|equity$|liabilit|cash|expense|cost|capital$/.test(lbl)
+}
+
 function fmtFundVal(label: string, val: number | null): string {
   if (val == null) return '—'
   const lbl = label.toLowerCase()
@@ -34,6 +41,15 @@ function fmtFundVal(label: string, val: number | null): string {
   const isFracPct = lbl.includes('margin') || lbl.includes('yield') ||
     lbl.includes('return on') || lbl.includes('retention') || lbl.includes('payout')
   if (isFracPct && Math.abs(val) <= 1) return `${(val * 100).toFixed(2)}%`
+  // Amount fields (Sales, Profit After Taxation, …) come from Capital Stake in THOUSANDS
+  // of rupees → convert to rupees, then show Tn / Bn / Mn. Per-share values stay as-is.
+  if (isAmountLabel(label)) {
+    const rs = val * 1_000, a = Math.abs(rs)
+    if (a >= 1e12) return `${(rs / 1e12).toFixed(2)} Tn`
+    if (a >= 1e9)  return `${(rs / 1e9).toFixed(2)} Bn`
+    if (a >= 1e6)  return `${(rs / 1e6).toFixed(2)} Mn`
+    return rs.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  }
   if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(2)}M`
   if (Math.abs(val) >= 1_000)     return `${(val / 1_000).toFixed(1)}K`
   return val.toFixed(2)
@@ -131,6 +147,34 @@ function quarterlyMetric(label: string, inc: QStmt, bal: QStmt):
   return null
 }
 
+type PayoutRow = { quarter?: string; period_ended?: string; date?: string; payouts?: { dividend?: number | string } }
+
+/**
+ * Dividend per share per quarter, from stored payouts. Each payout belongs to the result
+ * it was announced with (Q1/Q2/Q3, or YEAR = Q4/annual), dated by its period end.
+ */
+function dpsFromPayouts(pays: PayoutRow[]): { periods: MetricPeriod[]; values: (number | null)[] } | null {
+  const byKey = new Map<string, { year: number; q: number; end: string; dps: number }>()
+  for (const p of pays) {
+    const dps = Number(p.payouts?.dividend ?? 0)
+    if (!(dps > 0)) continue
+    const end = String(p.period_ended || p.date || '')
+    const year = Number(end.slice(0, 4))
+    const qs = String(p.quarter ?? '').toUpperCase()
+    const q = qs === 'Q1' ? 1 : qs === 'Q2' ? 2 : qs === 'Q3' ? 3 : (qs === 'YEAR' || qs === 'Q4') ? 4 : 0
+    if (!year || !q) continue
+    const key = `${year}-${q}`
+    const cur = byKey.get(key)
+    byKey.set(key, { year, q, end, dps: (cur?.dps ?? 0) + dps })
+  }
+  if (!byKey.size) return null
+  const rows = Array.from(byKey.values()).sort((a, b) => b.year - a.year || b.q - a.q)   // newest first, like statements
+  return {
+    periods: rows.map(r => ({ period_end: r.end, year: r.year, quarter: `Q${r.q}` })),
+    values:  rows.map(r => r.dps),
+  }
+}
+
 const PRICE_BASED = /price|dividend|payout|book value/i
 
 function MetricModal({
@@ -144,6 +188,7 @@ function MetricModal({
   const [qInc,     setQInc]     = useState<StatementData | null>(null)
   const [qBal,     setQBal]     = useState<StatementData | null>(null)
   const [qLoading, setQLoading] = useState(true)
+  const [qPay,     setQPay]     = useState<PayoutRow[]>([])
 
   // Quarterly income + balance sheet: same cached statements the Financials tab uses
   useEffect(() => {
@@ -151,10 +196,14 @@ function MetricModal({
     const get = (type: 'income' | 'balance') =>
       fetch(`/api/stock/${symbol}/statement?type=${type}&interval=quarterly`)
         .then(r => r.json()).then(j => (j?.data ?? null) as StatementData | null).catch(() => null)
-    Promise.all([get('income'), get('balance')])
-      .then(([inc, bal]) => { setQInc(inc); setQBal(bal) })
+    // Dividends per quarter come from the stored payouts (no Capital Stake call)
+    const getPayouts = () => /dividend per share|payout/i.test(row.label)
+      ? fetch(`/api/stock/${symbol}/payouts`).then(r => r.json()).then(j => (Array.isArray(j?.data) ? j.data : []) as PayoutRow[]).catch(() => [])
+      : Promise.resolve([] as PayoutRow[])
+    Promise.all([get('income'), get('balance'), getPayouts()])
+      .then(([inc, bal, pay]) => { setQInc(inc); setQBal(bal); setQPay(pay) })
       .finally(() => setQLoading(false))
-  }, [symbol])
+  }, [symbol, row.label])
 
   const onBackdrop = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) onClose()
@@ -186,7 +235,9 @@ function MetricModal({
       if (!byYear.has(y)) byYear.set(y, [null, null, null, null])
       byYear.get(y)![q] = vals[i] ?? null
     })
-    const years = Array.from(byYear.keys()).sort()
+    // Quarterly view starts from 2022 (keeps four bars per year readable)
+    const QUARTERLY_FROM = 2022
+    const years = Array.from(byYear.keys()).filter(y => Number(y) >= QUARTERLY_FROM).sort()
     const all   = years.flatMap(y => byYear.get(y)!).filter((v): v is number => v != null)
     if (!all.length) return null
 
@@ -199,15 +250,26 @@ function MetricModal({
     }
 
     const top = Math.max(0, ...all), bottom = Math.min(0, ...all), span = top - bottom || 1
-    const PLOT = 150, LABEL = 20, AXIS_W = 44
+    const PLOT = 150, LABEL = 20, AXIS_W = 58
     const BELOW = bottom < 0 ? 18 : 0   // room under negative bars for their value
     const yOf  = (v: number) => LABEL + ((top - v) / span) * PLOT
     const zeroY = yOf(0)
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => bottom + t * span)
-    const MIN_GROUP = 140          // min px per year; groups stretch to fill the width
+    const MIN_GROUP = 170          // min px per year; groups stretch to fill the width
+
+    // Compact labels: amounts show one shared unit (Tn/Bn/Mn) in the header and plain numbers
+    // on bars and axis, so 4 bars per year never overlap; other metrics keep their own format.
+    const amount = isAmountLabel(row.label)
+    const maxRs  = Math.max(Math.abs(top), Math.abs(bottom)) * 1_000
+    const unit   = maxRs >= 1e12 ? { d: 1e12, l: 'Tn' } : maxRs >= 1e9 ? { d: 1e9, l: 'Bn' } : { d: 1e6, l: 'Mn' }
+    const short  = (v: number) => {
+      if (!amount) return fmtFundVal(row.label, v)
+      const n = (v * 1_000) / unit.d
+      return n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 })
+    }
 
     // Year total (sum) for flow metrics, average for ratios
-    const isFlow = /^sales$|earnings per share|profit after tax/i.test(row.label)
+    const isFlow = /^sales$|earnings per share|profit after tax|dividend per share/i.test(row.label)
     const yearAgg = (arr: (number | null)[]) => {
       const n = arr.filter((v): v is number => v != null)
       if (!n.length) return null
@@ -217,7 +279,7 @@ function MetricModal({
     return (
       <div>
         <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>Quarterly — by year</p>
+          <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>Quarterly — by year{amount ? ` · Rs ${unit.l}` : ''}</p>
           <div className="flex items-center gap-3">
             {QS.map((q, i) => (
               <span key={q} className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
@@ -233,7 +295,7 @@ function MetricModal({
               <div key={i} style={{ position: 'absolute', left: AXIS_W, right: 0, top: yOf(v),
                 borderTop: v === 0 ? '1px solid rgba(148,163,184,0.45)' : '1px dashed var(--bg-border)',  }}>
                 <span style={{ position: 'absolute', right: '100%', marginRight: 6, top: -6, fontSize: 10, fontWeight: 600,
-                  color: 'var(--text-secondary)', whiteSpace: 'nowrap', lineHeight: 1 }}>{fmtFundVal(row.label, v)}</span>
+                  color: 'var(--text-secondary)', whiteSpace: 'nowrap', lineHeight: 1 }}>{short(v)}</span>
               </div>
             ))}
             <div style={{ position: 'absolute', left: AXIS_W, right: 0, top: 0, bottom: 0, display: 'flex', gap: 8 }}>
@@ -259,7 +321,7 @@ function MetricModal({
                         display: 'flex', justifyContent: 'center', pointerEvents: 'none',
                         fontSize: 9, fontWeight: latest ? 800 : 600, fontVariantNumeric: 'tabular-nums',
                         color: latest ? c : 'var(--text-secondary)' }}>
-                        {fmtFundVal(row.label, v)}
+                        {short(v)}
                       </span>
                       <div title={`${y} ${QS[qi]}: ${fmtFundVal(row.label, v)}`}
                         style={{ position: 'absolute', left, width, maxWidth: 72, top: y1, height: h,
@@ -346,7 +408,7 @@ function MetricModal({
     const PLOT   = 150                 // bar area height (px)
     const LABEL  = 18                  // room above the tallest bar for its value
     const BELOW  = bottom < 0 ? 18 : 0   // room under negative bars for their value
-    const AXIS_W = 44
+    const AXIS_W = 64   // room for labels like "477.01 Bn"
     const colW   = Math.max(paired.length > 8 ? 42 : 56, Math.min(84, Math.floor(520 / paired.length)))
     const yOf    = (v: number) => LABEL + ((top - v) / span) * PLOT   // px from top of the chart box
     const zeroY  = yOf(0)
@@ -456,7 +518,9 @@ function MetricModal({
 
   // Quarterly history from 2021 onwards
   const QUARTERLY_FROM = 2021
-  const qAll    = qLoading ? null : quarterlyMetric(row.label, qInc, qBal)
+  const qAll    = qLoading ? null
+    : /dividend per share/i.test(row.label) ? dpsFromPayouts(qPay)
+    : quarterlyMetric(row.label, qInc, qBal)
   const qKeep   = qAll ? qAll.periods.map(p => Number(p.year) >= QUARTERLY_FROM) : []
   const qSeries = qAll ? {
     periods: qAll.periods.filter((_, i) => qKeep[i]),
