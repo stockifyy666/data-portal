@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { cachedFetch } from '@/lib/utils/clientCache'
+import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
 
 type TickerItem = {
   symbol:    string
@@ -61,9 +62,11 @@ export default function StockTicker() {
       } catch { /* silently ignore */ }
     }
     load()
-    const id = setInterval(() => load(true), 5 * 60_000)
-    return () => clearInterval(id)
   }, [])
+  // Every minute while PSX is open (and the first hour after close)
+  useMarketPoll(() => {
+    fetch('/api/market/tickers').then(r => r.json()).then(j => { if (j?.tickers?.length) setItems(j.tickers) }).catch(() => {})
+  })
 
   /* CSS animation — pause on hover */
   const animStyle: React.CSSProperties = {
@@ -92,7 +95,7 @@ export default function StockTicker() {
       onMouseLeave={() => setPaused(false)}
     >
       {/* Live badge */}
-      <div className="flex items-center gap-1.5 px-3 shrink-0 h-full"
+      <div className="flex items-center justify-center gap-1.5 w-[84px] shrink-0 h-full"
         style={{ borderRight: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-sidebar)' }}>
         <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
         <span className="text-[9px] font-black tracking-widest uppercase" style={{ color: '#16a34a' }}>

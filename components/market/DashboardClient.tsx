@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import Link                              from 'next/link'
 import { TrendingUp, TrendingDown, Minus, Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Layers, ChevronDown } from 'lucide-react'
 import { formatPrice, formatChange, formatPercent, formatVolume, getChangeColor } from '@/lib/utils/format'
 import { cachedFetch } from '@/lib/utils/clientCache'
+import SelectDropdown from '@/components/ui/SelectDropdown'
+import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
 import type { StockQuote } from '@/types/market'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import SymbolLogo from '@/components/ui/SymbolLogo'
@@ -40,16 +42,24 @@ const SMOOTH = 'left 140ms ease-out, top 140ms ease-out, transform 220ms ease-ou
 function IndexChart({ symbol }: { symbol: string }) {
   const [candles, setCandles] = useState<Candle[]>([])
   const [hover, setHover]     = useState<number | null>(null)   // index of hovered candle
+  const boxRef = useRef<HTMLDivElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     setLoading(true)
     setCandles([])
-    cachedFetch<{ data: Candle[] }>(`/api/stock/${symbol}/intraday?period=1D`, 5 * 60_000)
+    cachedFetch<{ data: Candle[] }>(`/api/stock/${symbol}/intraday?period=1D`, 55_000)
       .then(j => { if (j.data) setCandles([...j.data].reverse()) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [symbol])
+  // Quiet refresh every minute during market hours (no loading flash)
+  useMarketPoll(() => {
+    cachedFetch<{ data: Candle[] }>(`/api/stock/${symbol}/intraday?period=1D`, 55_000)
+      .then(j => { if (j.data?.length) setCandles([...j.data].reverse()) })
+      .catch(() => {})
+  })
 
   if (loading) return <div className="h-full w-full rounded animate-pulse" style={{ backgroundColor: 'var(--bg-hover)' }} />
   if (!candles.length) return <p className="text-xs text-center py-8" style={{ color: 'var(--text-secondary)' }}>No chart data</p>
@@ -82,6 +92,17 @@ function IndexChart({ symbol }: { symbol: string }) {
   const hc    = hover != null ? candles[hover] : null
   const hx    = hover != null ? (hover / (candles.length - 1)) * 100 : 0                  // % across
   const hy    = hc ? ((H - ((hc.close - min) / range) * (H - 8) - 4) / H) * 100 : 0      // % down
+  // Tooltip placement: right of the cursor, flip left if it would overflow,
+  // and if neither side fits (narrow cards) centre it on the cursor, clamped inside the card.
+  const tipPos = (() => {
+    const cw = boxRef.current?.clientWidth ?? 0
+    const tw = tipRef.current?.offsetWidth ?? 220
+    if (!cw) return hx > 70 ? { right: `calc(${100 - hx}% + 10px)` } : { left: `calc(${hx}% + 10px)` }
+    const px = (hx / 100) * cw
+    if (px + 10 + tw <= cw) return { left: px + 10 }
+    if (px - 10 - tw >= 0)  return { left: px - 10 - tw }
+    return { left: Math.max(0, Math.min(cw - tw, px - tw / 2)) }
+  })()
   const open  = prices[0]
   const diff  = hc ? hc.close - open : 0
   const pct   = hc && open ? (diff / open) * 100 : 0
@@ -94,14 +115,13 @@ function IndexChart({ symbol }: { symbol: string }) {
     return c.date ? Date.parse(c.date) : NaN
   })()
   const time  = Number.isFinite(rawT)
-    ? new Date(rawT).toLocaleString('en-PK', {
-        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi',
-      })
+    ? new Date(rawT).toLocaleString('en-PK', (boxRef.current?.clientWidth ?? 999) < 420
+        ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' }   // narrow card: short date
+        : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' })
     : ''
 
   return (
-    <div className="relative w-full h-full select-none" style={{ cursor: 'crosshair' }}
+    <div ref={boxRef} className="relative w-full h-full select-none" style={{ cursor: 'crosshair' }}
       onMouseMove={e => pick(e.clientX, e.currentTarget)}
       onMouseLeave={() => setHover(null)}
       onTouchStart={e => pick(e.touches[0].clientX, e.currentTarget)}
@@ -122,11 +142,9 @@ function IndexChart({ symbol }: { symbol: string }) {
           {/* tooltip, flips side near the right edge */}
           {/* No transform / will-change: those put the box on a GPU layer at
               sub-pixel offsets, which made the text look blurry. */}
-          <div className="absolute top-1 pointer-events-none rounded-xl px-3.5 py-2.5 whitespace-nowrap"
+          <div ref={tipRef} className="absolute top-1 pointer-events-none rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 whitespace-nowrap max-w-full"
             style={{
-              ...(hx > 70
-                ? { right: `calc(${100 - hx}% + 10px)` }
-                : { left:  `calc(${hx}% + 10px)` }),
+              ...tipPos,
               transition: SMOOTH,
               background: 'color-mix(in srgb, var(--bg-card) 52%, transparent)',
               backdropFilter: 'blur(10px) saturate(180%)',
@@ -213,19 +231,15 @@ export default function DashboardClient() {
 
   const activeIndex = INDICES[selectedIdx]
 
-  useEffect(() => {
-    cachedFetch<{ indices: IndexItem[] }>('/api/market/indices', 15 * 60_000)
-      .then(j => { if (j.indices) setIndices(j.indices) })
-      .catch(() => {})
-      .finally(() => setIndLoading(false))
-  }, [])
+  const loadIndices = () => cachedFetch<{ indices: IndexItem[] }>('/api/market/indices', 55_000)
+    .then(j => { if (j.indices) setIndices(j.indices) }).catch(() => {})
+  const loadQuotes  = () => cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 55_000)
+    .then(j => { if (j.quotes?.length) setQuotes(j.quotes) }).catch(() => {})
 
-  useEffect(() => {
-    cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 5 * 60_000)
-      .then(j => { if (j.quotes) setQuotes(j.quotes) })
-      .catch(() => {})
-      .finally(() => setQtLoading(false))
-  }, [])
+  useEffect(() => { loadIndices().finally(() => setIndLoading(false)) }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadQuotes().finally(() => setQtLoading(false)) }, [])    // eslint-disable-line react-hooks/exhaustive-deps
+  // Refresh index cards + stock table every minute while the market is live
+  useMarketPoll(() => { loadIndices(); loadQuotes() })
 
   useEffect(() => { setPage(1) }, [tab, search, selectedIdx, sortCol, sortDir])
 
@@ -285,11 +299,11 @@ export default function DashboardClient() {
     { label: 'Symbol', col: 'symbol',    width: '15%' },
     { label: 'Company', col: 'name',     width: '29%' },
     { label: 'Price',  col: 'price',     width: '10%' },
-    { label: 'Change', col: 'change',    width: '10%', mobileHide: true },
+    { label: 'Change', col: 'change',    width: '10%' },
     { label: '% Chg',  col: 'changePct', width: '10%' },
-    { label: 'Volume', col: 'volume',    width: '10%', mobileHide: true },
-    { label: 'High',   col: 'high',      width: '8%',  mobileHide: true },
-    { label: 'Low',    col: 'low',       width: '8%',  mobileHide: true },
+    { label: 'Volume', col: 'volume',    width: '10%' },
+    { label: 'High',   col: 'high',      width: '8%' },
+    { label: 'Low',    col: 'low',       width: '8%' },
   ]
 
   return (
@@ -371,7 +385,7 @@ export default function DashboardClient() {
             {([
               { label: 'Gainers', value: 'gainers' },
               { label: 'Losers',  value: 'losers'  },
-              { label: 'Volume',  value: 'volume'  },
+              { label: 'Volume Leaders', value: 'volume' },
               { label: 'All',     value: 'all'     },
             ] as { label: string; value: Tab }[]).map(t => (
               <button key={t.value} onClick={() => { selectTab(t.value); setSearch('') }}
@@ -387,15 +401,9 @@ export default function DashboardClient() {
           {/* Index picker + search: side by side, also on phones */}
           <div className="flex gap-2 w-full sm:w-auto sm:ml-auto">
           {/* Index picker (synced with the index cards above) */}
-          <div className="relative flex-1 min-w-0 sm:flex-none sm:w-44">
-            <Layers size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#FEA500' }} />
-            <select value={selectedIdx} onChange={e => setSelectedIdx(Number(e.target.value))} aria-label="Select index"
-              className="w-full appearance-none rounded-lg pl-8 pr-8 py-1.5 text-xs font-semibold border cursor-pointer focus:outline-none focus:border-[#FEA500]"
-              style={{ backgroundColor: 'var(--bg-hover)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }}>
-              {INDICES.map((ix, i) => <option key={ix.key} value={i}>{ix.label}</option>)}
-            </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-secondary)' }} />
-          </div>
+          <SelectDropdown size="sm" icon={Layers} ariaLabel="Select index" className="flex-1 sm:flex-none sm:w-44"
+            value={String(selectedIdx)} onChange={v => setSelectedIdx(Number(v))}
+            options={INDICES.map((ix, i) => ({ value: String(i), label: ix.label }))} />
 
           {/* Search */}
           <div className="relative flex-1 min-w-0 sm:flex-none sm:w-52">
@@ -418,7 +426,7 @@ export default function DashboardClient() {
 
         {/* Table — scrollable on mobile */}
         <div className="overflow-x-auto">
-          <table className="w-full text-xs table-fixed" style={{ minWidth: 420 }}>
+          <table className="w-full text-xs table-fixed" style={{ minWidth: 760 }}>
             <colgroup>
               {TABLE_COLS.map(({ col, width, mobileHide }) => (
                 <col key={col} style={{ width }} className={mobileHide ? 'hidden sm:table-column' : ''} />
@@ -485,7 +493,7 @@ export default function DashboardClient() {
                       {formatPrice(q.price)}
                     </td>
                     {/* Change — desktop only */}
-                    <td className={`hidden sm:table-cell py-2.5 px-3 font-number whitespace-nowrap ${color}`}>
+                    <td className={`py-2.5 px-2 sm:px-3 font-number whitespace-nowrap ${color}`}>
                       {formatChange(q.change)}
                     </td>
                     {/* % Change */}
@@ -493,15 +501,15 @@ export default function DashboardClient() {
                       {formatPercent(q.changePct)}
                     </td>
                     {/* Volume — desktop only */}
-                    <td className="hidden sm:table-cell py-2.5 px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-2.5 px-2 sm:px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {formatVolume(q.volume)}
                     </td>
                     {/* High — desktop only */}
-                    <td className="hidden sm:table-cell py-2.5 px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-2.5 px-2 sm:px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {formatPrice(q.high)}
                     </td>
                     {/* Low — desktop only */}
-                    <td className="hidden sm:table-cell py-2.5 px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-2.5 px-2 sm:px-3 font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {formatPrice(q.low)}
                     </td>
                   </tr>

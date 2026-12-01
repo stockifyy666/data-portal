@@ -8,6 +8,7 @@ import logo          from '@/public/images/logo.svg'
 import Sidebar       from '@/components/layout/Sidebar'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
+import GlobalTicker  from '@/components/layout/GlobalTicker'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -29,8 +30,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <header
-        className="flex shrink-0 sticky top-0 z-40 border-b"
-        style={{ borderColor: 'var(--bg-border)', height: 56 }}
+        className="flex shrink-0 sticky top-0 z-40 border-b h-14 md:h-12"
+        style={{ borderColor: 'var(--bg-border)' }}
       >
         {/* Logo cell — desktop sidebar width */}
         <div
@@ -38,8 +39,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--bg-border)' }}
         >
           <Link href="/dashboard" tabIndex={collapsed ? -1 : 0}
-            className={`shrink-0 overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[110px] opacity-100'}`}>
-            <Image src={logo} alt="Stockifyy" width={100} height={100} className="max-w-none" />
+            className={`shrink-0 overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[140px] opacity-100'}`}>
+            <Image src={logo} alt="Stockifyy" width={132} height={37} className="max-w-none" />
           </Link>
           <button onClick={toggleSidebar} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} title={collapsed ? 'Open sidebar' : 'Close sidebar'}
             className="group relative shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all duration-200
@@ -75,7 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Mobile ticker bar — below navbar */}
       <div
         className="md:hidden shrink-0 overflow-hidden"
-        style={{ height: 44, borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-sidebar)' }}
+        style={{ height: 38, borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-sidebar)' }}
       >
         <StockTicker />
       </div>
@@ -97,6 +98,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </div>
         )}
+
+        {/* Right column: international ticker (beside the sidebar, not under it) + page */}
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+        <div className="shrink-0 overflow-hidden"
+          style={{ height: 34, borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-card)' }}>
+          <GlobalTicker />
+        </div>
 
         {/* Main scroll area */}
         <main className="flex-1 overflow-y-auto flex flex-col" style={{ backgroundColor: 'var(--bg-page)' }}>
@@ -133,6 +141,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </div>
         </main>
+        </div>
       </div>
     </div>
   )

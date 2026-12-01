@@ -122,6 +122,7 @@ export type StockQuote = {
   xr:         boolean  // ex-rights
   mc:         number   // market cap (Rs)
   sharesOut:  number   // shares outstanding
+  freeFloat?: number   // free-float shares (used for index weights)
   bvps:       number   // book value per share (s.as)
   roe:        number   // return on equity % as decimal (s.pr or derived)
   pat:        number   // profit after tax / net income

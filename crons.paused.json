@@ -22,6 +22,11 @@
       "_pkt": "Hourly at :30 — general news + announcements"
     },
     {
+      "path": "/api/sync/announcements-live",
+      "schedule": "*/15 4-13 * * 1-5",
+      "_pkt": "Mon-Fri every 15 min, 9:00 AM-6:45 PM — announcements only (~1 CS call/run)"
+    },
+    {
       "path": "/api/sync/sector-news",
       "schedule": "0 */2 * * *",
       "_pkt": "Every 2 hours — sector news"

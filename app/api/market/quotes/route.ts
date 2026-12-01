@@ -61,6 +61,7 @@ export async function GET() {
         xr:        false,
         mc:        q?.close && s.shares ? q.close * s.shares : s.market_cap ?? 0,
         sharesOut: s.shares ?? 0,
+        freeFloat: s.free_float ?? 0,
         bvps:      0,
         roe:       0,
         pat:       0,

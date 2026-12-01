@@ -160,9 +160,9 @@ function SectorWheel({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr] xl:grid-cols-[minmax(0,340px)_1fr] items-center">
+    <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
       {/* Donut */}
-      <div className="relative mx-auto w-full" style={{ maxWidth: 340, containerType: 'inline-size' }}>
+      <div className="relative mx-auto w-full" style={{ maxWidth: 420, containerType: 'inline-size' }}>
         <svg key={selected ?? 'all'} viewBox={`0 0 ${S} ${S}`} className="w-full h-auto block wheel-spin" role="img"
           aria-label={drill ? `${selected} companies` : 'Sector allocation'}>
           <circle cx={cx} cy={cy} r={(R0 + R1) / 2} fill="none" stroke="var(--bg-border)" strokeWidth={R1 - R0} opacity={0.5} />
@@ -429,21 +429,22 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
       const fs = Math.min(10, Math.max(8, gW / 4.2))
       const sf = Math.max(8, fs - 1)
       ctx.textAlign = 'center'
+      const GAP = 6, LINE = 3   // space between bar and label, and between the two label lines
       const ptsStr = `${b.pts >= 0 ? '+' : ''}${b.pts.toFixed(2)}`
       const pctStr = fmtPct(b.pct)
 
       if (up) {
         // Green bars: symbol just above bar top, pts above symbol
         ctx.fillStyle = textPri; ctx.font = `700 ${sf}px system-ui`
-        ctx.textBaseline = 'bottom'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop - 1)
+        ctx.textBaseline = 'bottom'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop - GAP)
         ctx.fillStyle = '#16a34a'; ctx.font = `700 ${fs}px system-ui`
-        ctx.textBaseline = 'bottom'; ctx.fillText(ptsStr, cx2, barTop - 1 - sf - 1)
+        ctx.textBaseline = 'bottom'; ctx.fillText(ptsStr, cx2, barTop - GAP - sf - LINE)
       } else {
-        // Red bars: pts just below bar (1px gap), symbol below pts
+        // Red bars: pts just below bar, symbol below pts
         ctx.fillStyle = '#dc2626'; ctx.font = `700 ${fs}px system-ui`
-        ctx.textBaseline = 'top'; ctx.fillText(ptsStr, cx2, barTop + bh + 1)
+        ctx.textBaseline = 'top'; ctx.fillText(ptsStr, cx2, barTop + bh + GAP)
         ctx.fillStyle = textPri; ctx.font = `700 ${sf}px system-ui`
-        ctx.textBaseline = 'top'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop + bh + 1 + fs + 2)
+        ctx.textBaseline = 'top'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop + bh + GAP + fs + LINE)
       }
 
       hitRef.current.push({ x: bx - 4, w: bW + 8, yTop: barTop, yBot: barTop + bh, bar: b })
@@ -508,6 +509,123 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+
+/* ── Today's Summary card (index level, change, volume, value, OHLC) ───────────
+   Index level/change: /api/market/indices. Open/high/low/volume: the index's own
+   1-minute candles (/api/stock/{index}/intraday, cached 5 min and shared with the
+   dashboard chart). Value traded: Σ price × volume of the index's member stocks. */
+type SumCandle = { open: number; high: number; low: number; close: number; volume: number }
+function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
+  indexKey: string; label: string; bare?: boolean
+  level: { prevClose: number; change: number } | undefined
+  stocks: StockQuote[]
+}) {
+  const [candles, setCandles] = useState<SumCandle[]>([])
+  useEffect(() => {
+    let alive = true
+    setCandles([])
+    cachedFetch<{ data: SumCandle[] }>(`/api/stock/${indexKey}/intraday?period=1D`, 55_000)
+      .then(j => { if (alive) setCandles(Array.isArray(j?.data) ? j.data : []) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [indexKey])
+
+  if (!level) return null
+  const prev    = level.prevClose
+  const current = prev + level.change
+  const pct     = prev ? (level.change / prev) * 100 : 0
+  const valid   = candles.filter(c => c && c.high > 0)
+  // Capital Stake returns newest first → the opening candle is the last one
+  const open    = valid.length ? valid[valid.length - 1].open : null
+  const high    = valid.length ? Math.max(...valid.map(c => c.high)) : null
+  const low     = valid.length ? Math.min(...valid.map(c => c.low))  : null
+  const idxVol  = valid.reduce((s, c) => s + (c.volume || 0), 0)
+  const volume  = idxVol > 0 ? idxVol : stocks.reduce((s, q) => s + (q.volume || 0), 0)
+  const value   = stocks.reduce((s, q) => s + (q.price || 0) * (q.volume || 0), 0) / 1000   // in 000's
+
+  const n2  = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const sgn = (v: number) => (v >= 0 ? '+' : '')
+  const compact = (v: number) => v >= 1e9 ? `${(v / 1e9).toFixed(2)} Bn` : v >= 1e6 ? `${(v / 1e6).toFixed(2)} Mn` : v.toLocaleString('en-US')
+  const up = level.change >= 0
+  const UP = '#16a34a', DN = '#dc2626'
+  const Pill = ({ d }: { d: number }) => {
+    const p = prev ? (d / prev) * 100 : 0
+    const u = d >= 0
+    return (
+      <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-bold tabular-nums font-number"
+        style={{ background: u ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)', color: u ? UP : DN }}>
+        {u ? <TrendingUp size={10} /> : <TrendingDown size={10} />}{sgn(d)}{n2(d)} ({sgn(p)}{p.toFixed(2)}%)
+      </span>
+    )
+  }
+  const Stat = ({ k, v, title, pill }: { k: string; v: string; title?: string; pill?: number | null }) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{k}</p>
+      <p className="text-[15px] sm:text-[17px] font-number tabular-nums leading-tight mt-1.5 truncate tracking-[0.02em]" title={title ?? v} style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{v}</p>
+      {pill != null && <Pill d={pill} />}
+    </div>
+  )
+  // Where today's level sits in the day's range (0 = low, 100 = high)
+  const rangePos = high != null && low != null && high > low ? Math.min(100, Math.max(0, ((current - low) / (high - low)) * 100)) : null
+  const Divider = () => <div className="lg:hidden xl:block h-px" style={{ background: 'var(--bg-border)' }} />
+
+  return (
+    <div className={bare ? 'h-full flex flex-col' : 'card'} style={bare ? undefined : { padding: 16 }}>
+      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
+        TODAY&apos;S SUMMARY — {label}
+      </p>
+
+      {/* Hero: index level + change */}
+      <div className="mt-3 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5"
+        style={{ background: up ? 'linear-gradient(135deg, rgba(22,163,74,0.10), rgba(22,163,74,0.02))' : 'linear-gradient(135deg, rgba(220,38,38,0.10), rgba(220,38,38,0.02))', border: `1px solid ${up ? 'rgba(22,163,74,0.22)' : 'rgba(220,38,38,0.22)'}` }}>
+        <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Index</p>
+        <div className="flex items-end justify-between gap-3 flex-wrap mt-0.5">
+          <p className="text-[22px] sm:text-[26px] font-number tabular-nums leading-none" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{n2(current)}</p>
+          <span className="inline-flex items-center gap-1 text-[13px] font-bold font-number tabular-nums" style={{ color: up ? UP : DN }}>
+            {up ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+            {sgn(level.change)}{n2(level.change)} ({sgn(pct)}{pct.toFixed(2)}%)
+          </span>
+        </div>
+      </div>
+
+      <div className={`mt-4 grid gap-4 lg:grid-cols-3 ${bare ? 'xl:grid-cols-1' : ''}`}>
+        {/* Activity */}
+        <div className="grid grid-cols-2 gap-x-4">
+          <Stat k="Volume" v={compact(volume)} title={Math.round(volume).toLocaleString('en-US')} />
+          <Stat k="Value traded" v={`PKR ${compact(value * 1000)}`} title={`PKR ${n2(value)} (000's)`} />
+        </div>
+        {<Divider />}
+        {/* Open / prev close */}
+        <div className="grid grid-cols-2 gap-x-4">
+          <Stat k="Open" v={open != null ? n2(open) : '—'} />
+          <Stat k="Prev. close" v={n2(prev)} />
+        </div>
+        {<Divider />}
+        {/* Day range */}
+        <div>
+          <div className="grid grid-cols-2 gap-x-4">
+            <Stat k="Low"  v={low  != null ? n2(low)  : '—'} pill={low  != null ? low  - prev : null} />
+            <div className="text-right"><Stat k="High" v={high != null ? n2(high) : '—'} pill={high != null ? high - prev : null} /></div>
+          </div>
+          {rangePos != null && (
+            <div className="mt-3">
+              <div className="relative h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${DN}, #f59e0b, ${UP})`, opacity: 0.85 }}>
+                <span className="absolute top-1/2 w-3 h-3 rounded-full -translate-y-1/2 -translate-x-1/2"
+                  style={{ left: `${rangePos}%`, background: 'var(--bg-card)', border: '2px solid var(--text-primary)' }} />
+              </div>
+              <p className="mt-1.5 text-[10.5px] font-medium text-center" style={{ color: 'var(--text-secondary)' }}>Today&apos;s range · current {n2(current)}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p className="mt-auto pt-4 text-[10px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+        Value traded = Σ price × volume of member stocks. Hover a figure for the exact value.
+      </p>
     </div>
   )
 }
@@ -605,14 +723,18 @@ export default function IndicesPage() {
   // Top contributors: top 15 gainers + top 15 losers by absolute index point impact
   const topContribsSplit = useMemo(() => {
     const prevIndexLevel = indexLevels[indexKey]?.prevClose ?? 0
-    // Total market cap of all index stocks (using API-provided mc)
-    const totalPrevMC = indexStocks.reduce((s, q) => s + (q.mc > 0 ? q.mc : 0), 0)
+    // Free-float market cap (free-float shares × price) — same basis as PSX / StockIntel.
+    // Falls back to full market cap when a stock has no free-float figure.
+    const ffMC = (q: typeof indexStocks[number]) => {
+      const px = q.price > 0 ? q.price : q.lastClose
+      return q.freeFloat && q.freeFloat > 0 && px > 0 ? q.freeFloat * px : (q.mc > 0 ? q.mc : 0)
+    }
+    const totalPrevMC = indexStocks.reduce((s, q) => s + ffMC(q), 0)
 
     return indexStocks
       .filter(q => (q.changePct ?? 0) !== 0)
       .map(q => {
-        // Use API-provided market cap directly — same source as reference platform
-        const pmc = q.mc > 0 ? q.mc : 0
+        const pmc = ffMC(q)
         // Index points contribution = weight × index prevClose × pctChange/100
         const pts = totalPrevMC > 0 && prevIndexLevel > 0
           ? (pmc / totalPrevMC) * prevIndexLevel * (q.changePct ?? 0)   // changePct is already a fraction
@@ -665,8 +787,8 @@ export default function IndicesPage() {
     <div className="space-y-5 animate-data" style={{ overflowX: 'hidden' }}>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 w-full sm:w-auto sm:flex-1 sm:basis-[240px]">
           <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <Activity size={20} style={{ color: '#FEA500' }} />
             Indices
@@ -675,7 +797,7 @@ export default function IndicesPage() {
             PSX index breakdown — sector wheel &amp; top contributors
           </p>
         </div>
-        <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
+        <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-none justify-end">
           {/* Index selector — dropdown below xl (phones, tablets, small laptops with sidebar), segmented buttons on desktop */}
           <IndexDropdown value={indexKey} onChange={setIndexKey} options={INDEX_OPTIONS} />
           <div className="hidden xl:flex rounded-lg border overflow-hidden" style={{ borderColor: 'var(--bg-border)' }}>
@@ -726,7 +848,7 @@ export default function IndicesPage() {
         <>
           {/* KPI Row */}
           {kse && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-2.5">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-2.5">
               {[
                 {
                   label: `${kse.label} Change`,
@@ -792,8 +914,12 @@ export default function IndicesPage() {
             </div>
           )}
 
-          {/* Sector Wheel — full width */}
-          <div className="card" style={{ padding: 16 }}>
+          {/* Summary (left) · Sector wheel (middle) · Top sectors by weight (right) */}
+          <div className="card grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]" style={{ padding: 16 }}>
+            <div className="xl:pr-6 xl:border-r pb-5 xl:pb-0 border-b xl:border-b-0" style={{ borderColor: 'var(--bg-border)' }}>
+              <TodaySummary bare indexKey={indexKey} label={kse?.label ?? indexKey} level={indexLevels[indexKey]} stocks={indexStocks} />
+            </div>
+            <div className="min-w-0">
             <div style={{ marginBottom: 8 }}>
               <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
                 SECTOR ALLOCATION — {kse?.label}
@@ -808,6 +934,7 @@ export default function IndicesPage() {
               selected={selected}
               onSelect={setSelected}
             />
+            </div>
           </div>
 
           {/* Drill-down panel — full width below wheel */}
