@@ -7,6 +7,9 @@
 
 /** @type {import('next').NextConfig} */
 const isDev = process.env.NODE_ENV === 'development'
+// Vercel preview deployments inject the comment toolbar from vercel.live — allow it there only
+const isPreview = process.env.VERCEL_ENV === 'preview'
+const live = isPreview ? ' https://vercel.live' : ''
 
 const nextConfig = {
 
@@ -46,11 +49,12 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://va.vercel-scripts.com" : "script-src 'self' 'unsafe-inline' blob:",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https://d1ehrfgrja6bld.cloudfront.net https://csapis.com https://*.supabase.co https://i.brecorder.com https://*.brecorder.com https://*.dawn.com https://arynews.tv https://*.arynews.tv https://*.geo.tv https://*.tribune.com.pk https://i.ytimg.com https://*.ytimg.com",
-              "connect-src 'self' https://*.supabase.co https://csapis.com wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io",
+              isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://va.vercel-scripts.com" : `script-src 'self' 'unsafe-inline' blob:${live}`,
+              `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${live}`,
+              `font-src 'self' https://fonts.gstatic.com${isPreview ? ' https://vercel.live https://assets.vercel.com' : ''}`,
+              `img-src 'self' data: blob:${isPreview ? ' https://vercel.live https://vercel.com' : ''} https://d1ehrfgrja6bld.cloudfront.net https://csapis.com https://*.supabase.co https://i.brecorder.com https://*.brecorder.com https://*.dawn.com https://arynews.tv https://*.arynews.tv https://*.geo.tv https://*.tribune.com.pk https://i.ytimg.com https://*.ytimg.com`,
+              `connect-src 'self' https://*.supabase.co https://csapis.com wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io${isPreview ? ' https://vercel.live wss://ws-us3.pusher.com' : ''}`,
+              ...(isPreview ? ["frame-src https://vercel.live"] : []),
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
