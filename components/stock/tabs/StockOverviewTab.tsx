@@ -236,7 +236,9 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
   const capacity     = ov?.capacity     ?? []
   const capacityUtil = ov?.capacity_util ?? []
   const yearEnd      = ov?.year_end     ?? null
-  const parValue     = ov?.par_value    ?? null
+  // Capital Stake sends 0 / null when face value is unknown → show the standard PSX Rs 10 with a note
+  const parIsDefault = !ov?.par_value
+  const parValue     = parIsDefault ? 10 : ov!.par_value
   const people: Array<{ name: string; position: string }> =
     ov?.people?.length
       ? ov.people
@@ -358,7 +360,11 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
             sectorName       && { icon: Layers,    label: 'Sector',     value: <span className="capitalize">{String(sectorName).toLowerCase()}</span> },
             employees !== null && { icon: Users,   label: 'Employees',  value: employees.toLocaleString() },
             yearEnd          && { icon: CalendarDays, label: 'Financial year end', value: yearEnd },
-            parValue !== null && { icon: BadgeDollarSign, label: 'Face value', value: `Rs. ${parValue}` },
+            { icon: BadgeDollarSign, label: 'Face value', value: parIsDefault
+                ? <span title="Face value not provided by the data source; Rs 10 is the standard face value for PSX-listed shares.">
+                    Rs. {parValue}<span className="block sm:inline sm:ml-1 text-[11px] font-normal leading-snug" style={{ color: 'var(--text-muted)' }}>(standard PSX face value)</span>
+                  </span>
+                : `Rs. ${parValue}` },
             auditor          && { icon: ShieldCheck, label: 'Auditor',  value: auditor },
             registrar        && { icon: FileText,  label: 'Registrar',  value: registrar },
             address          && { icon: MapPin,    label: 'Head office', value: address },
