@@ -37,7 +37,7 @@ function StockifyySVGLogo() {
   )
 }
 
-export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; noHeader?: boolean }) {
+export default function Sidebar({ onClose, noHeader, collapsed = false }: { onClose?: () => void; noHeader?: boolean; collapsed?: boolean }) {
   const pathname = usePathname()
   const router   = useRouter()
   const supabase = createClient()
@@ -51,7 +51,7 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
 
   return (
     <aside
-      className="flex flex-col h-full w-56 shrink-0 border-r"
+      className={`flex flex-col h-full shrink-0 border-r overflow-hidden transition-[width] duration-300 ease-in-out ${collapsed ? 'w-16' : 'w-56'}`}
       style={{
         backgroundColor: 'var(--bg-sidebar)',
         borderColor:     'var(--bg-border)',
@@ -80,8 +80,9 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
               key={item.href}
               href={item.href}
               onClick={onClose}
+              title={collapsed ? item.label : undefined}
               className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-[gap] duration-300 ${collapsed ? 'gap-0' : 'gap-3'}
                 transition-colors duration-150
                 ${isActive ? 'text-white' : 'hover:bg-[var(--bg-hover)]'}
               `}
@@ -92,8 +93,8 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
                 color: 'var(--text-secondary)',
               }}
             >
-              <item.icon size={16} className="shrink-0" />
-              {item.label}
+              <item.icon size={18} className="shrink-0" />
+              <span className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100'}`}>{item.label}</span>
             </Link>
           )
         })}
@@ -104,16 +105,17 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
 
         <button
           onClick={toggle}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     transition-colors duration-150 w-full text-left
-                     hover:bg-[var(--bg-hover)]"
+          title={collapsed ? (theme === 'dark' ? 'Light Mode' : 'Dark Mode') : undefined}
+          className={`flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
+                     transition-[gap,background-color] duration-300 w-full text-left
+                     hover:bg-[var(--bg-hover)] ${collapsed ? 'gap-0' : 'gap-3'}`}
           style={{ color: 'var(--text-secondary)' }}
         >
           {theme === 'dark'
             ? <Sun  size={16} className="shrink-0 text-amber-400" />
             : <Moon size={16} className="shrink-0" />
           }
-          {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          <span className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100'}`}>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
         </button>
 
         {SHOW_USER_SETTINGS && <Link
@@ -128,8 +130,8 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
         </Link>}
 
         <div
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer
-                     hover:bg-[var(--bg-hover)] transition-colors"
+          className={`flex items-center px-3 py-2.5 rounded-lg cursor-pointer
+                     hover:bg-[var(--bg-hover)] transition-[gap,background-color] duration-300 ${collapsed ? 'gap-0' : 'gap-3'}`}
           onClick={handleLogout}
           title="Sign out"
           style={{ color: 'var(--text-secondary)' }}
@@ -140,8 +142,10 @@ export default function Sidebar({ onClose, noHeader }: { onClose?: () => void; n
           >
             <User size={13} strokeWidth={2.25} className="block text-white" />
           </div>
-          <span className="flex-1 text-sm font-medium truncate">Logout</span>
-          <LogOut size={14} />
+          <span className={`flex-1 flex items-center gap-2 text-sm font-medium overflow-hidden whitespace-nowrap transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100'}`}>
+            <span className="flex-1 truncate">Logout</span>
+            <LogOut size={14} className="shrink-0" />
+          </span>
         </div>
       </div>
     </aside>

@@ -1,7 +1,7 @@
 'use client'
 
-import { useState }  from 'react'
-import { Menu }      from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Menu, ChevronsLeft } from 'lucide-react'
 import Link          from 'next/link'
 import Image         from 'next/image'
 import logo          from '@/public/images/logo.svg'
@@ -11,6 +11,18 @@ import PresencePing  from '@/components/layout/PresencePing'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
+  // Desktop: collapse the sidebar to an icon rail — remembered per browser
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => {
+    // Saved choice wins; otherwise start collapsed on tablets / small laptops (< 1024px)
+    let saved: string | null = null
+    try { saved = localStorage.getItem('stockifyy:sidebar') } catch {}
+    setCollapsed(saved ? saved === 'collapsed' : window.innerWidth < 1024)
+  }, [])
+  const toggleSidebar = () => setCollapsed(c => {
+    try { localStorage.setItem('stockifyy:sidebar', c ? 'open' : 'collapsed') } catch {}
+    return !c
+  })
 
   return (
     <div className="flex flex-col h-screen overflow-hidden" style={{ backgroundColor: 'var(--bg-page)' }}>
@@ -22,12 +34,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         {/* Logo cell — desktop sidebar width */}
         <div
-          className="hidden md:flex w-56 shrink-0 items-center px-4 border-r"
+          className={`hidden md:flex shrink-0 items-center justify-between border-r overflow-hidden transition-[width,padding] duration-300 ease-in-out ${collapsed ? 'w-16 px-4' : 'w-56 px-4'}`}
           style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--bg-border)' }}
         >
-          <Link href="/dashboard">
-            <Image src={logo} alt="Stockifyy" width={100} height={100} />
+          <Link href="/dashboard" tabIndex={collapsed ? -1 : 0}
+            className={`shrink-0 overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[110px] opacity-100'}`}>
+            <Image src={logo} alt="Stockifyy" width={100} height={100} className="max-w-none" />
           </Link>
+          <button onClick={toggleSidebar} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} title={collapsed ? 'Open sidebar' : 'Close sidebar'}
+            className="group relative shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all duration-200
+                       border-[var(--bg-border)] text-[var(--text-secondary)] bg-[var(--bg-hover)]
+                       hover:border-[#FEA500] hover:text-[#FEA500] hover:bg-[#FEA500]/10 hover:shadow-[0_0_0_3px_rgba(254,165,0,0.15)]
+                       active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEA500]/50">
+            <ChevronsLeft size={17} strokeWidth={2.4}
+              className={`transition-transform duration-300 ease-out ${collapsed ? 'rotate-180 group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5'}`} />
+          </button>
         </div>
 
         {/* Mobile: hamburger + centered logo */}
@@ -64,14 +85,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Desktop sidebar — no logo header (it's in the top bar above) */}
         <div className="hidden md:flex h-full">
-          <Sidebar noHeader />
+          <Sidebar noHeader collapsed={collapsed} />
         </div>
 
         {/* Mobile sidebar overlay */}
         {open && (
           <div className="fixed inset-0 z-[60] flex md:hidden">
             <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-            <div className="relative z-10 flex h-full">
+            <div className="relative z-10 flex h-full max-w-[85vw] animate-[slideIn_.25s_ease-out]">
               <Sidebar onClose={() => setOpen(false)} />
             </div>
           </div>
