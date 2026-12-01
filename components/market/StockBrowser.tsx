@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link                             from 'next/link'
-import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check } from 'lucide-react'
+import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Plus, Minus, Loader2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { formatPrice, formatVolume }    from '@/lib/utils/format'
 import { cachedFetch }                  from '@/lib/utils/clientCache'
 import KMIBadge                         from '@/components/ui/KMIBadge'
@@ -144,6 +145,37 @@ function formatMcap(v: number) {
 export default function StockBrowser() {
   const [stocks,     setStocks]     = useState<UATStock[]>([])
   const [loading,    setLoading]    = useState(true)
+
+  // Watchlist: which symbols the user already follows, and the + button
+  const [inWl,   setInWl]   = useState<Set<string>>(new Set())
+  const [wlBusy, setWlBusy] = useState<string | null>(null)
+  useEffect(() => {
+    fetch('/api/watchlist').then(r => r.json()).then(j => {
+      const syms = (j.data ?? []).flatMap((w: any) => (w.watchlist_items ?? []).map((i: any) => i.symbol))
+      setInWl(new Set(syms))
+    }).catch(() => {})
+  }, [])
+  async function addToWl(sym: string, price: number | null) {
+    setWlBusy(sym)
+    try {
+      const res = await fetch('/api/watchlist', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol: sym, addedPrice: price ?? 0 }),
+      })
+      if (res.ok) { setInWl(w => new Set(w).add(sym)); toast.success(`${sym} added to watchlist`) }
+      else toast.error('Failed to add to watchlist')
+    } catch { toast.error('Something went wrong') }
+    setWlBusy(null)
+  }
+  async function removeFromWl(sym: string) {
+    setWlBusy(sym)
+    try {
+      const res = await fetch(`/api/watchlist?symbol=${encodeURIComponent(sym)}`, { method: 'DELETE' })
+      if (res.ok) { setInWl(w => { const n = new Set(w); n.delete(sym); return n }); toast.success(`${sym} removed from watchlist`) }
+      else toast.error('Failed to remove from watchlist')
+    } catch { toast.error('Something went wrong') }
+    setWlBusy(null)
+  }
   const [indexKey,   setIndexKey]   = useState('')
   const [sectorCode, setSectorCode] = useState('')
   const [search,     setSearch]     = useState('')
@@ -229,7 +261,7 @@ export default function StockBrowser() {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const pageItems  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% Chg', 'Volume', '52W High', '52W Low', 'Upper Cap']
+  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% Chg', 'Volume', '52W High', '52W Low', 'Upper Cap', 'Watchlist']
 
   return (
     <div className="card">
@@ -369,10 +401,10 @@ export default function StockBrowser() {
             <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
               {COLS.map(col => (
                 <th key={col}
-                    className="text-left py-2 px-2 text-[11px] font-bold uppercase
-                               tracking-wider whitespace-nowrap"
+                    className={`text-left py-2 px-2 text-[11px] font-bold uppercase
+                               tracking-wider whitespace-nowrap ${col === 'Watchlist' ? 'sticky right-0 z-[1] md:static bg-[var(--bg-card)] md:bg-transparent shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.25)] md:shadow-none text-center' : ''}`}
                     style={{ color: 'var(--text-primary)' }}>
-                  {col}
+                  {col === 'Watchlist' ? <><span className="md:hidden">+</span><span className="hidden md:inline">Watchlist</span></> : col}
                 </th>
               ))}
             </tr>
@@ -461,6 +493,21 @@ export default function StockBrowser() {
                   <td className="py-2 px-2 font-number font-semibold"
                       style={{ color: '#16a34a' }}>
                     {formatPrice(s.ucap)}
+                  </td>
+                  <td className="py-2 px-2 text-center sticky right-0 z-[1] md:static bg-[var(--bg-card)] md:bg-transparent shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.25)] md:shadow-none">
+                    {inWl.has(s.symbol) ? (
+                      <button type="button" onClick={() => removeFromWl(s.symbol)} disabled={wlBusy === s.symbol}
+                        aria-label={`Remove ${s.symbol} from watchlist`}
+                        className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border transition-colors border-[#dc2626]/40 text-[#dc2626] bg-[#dc2626]/10 hover:bg-[#dc2626] hover:border-[#dc2626] hover:text-white disabled:opacity-60">
+                        {wlBusy === s.symbol ? <Loader2 size={14} className="animate-spin" /> : <Minus size={15} strokeWidth={2.6} />}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => addToWl(s.symbol, s.price ?? s.ldcp)} disabled={wlBusy === s.symbol}
+                        aria-label={`Add ${s.symbol} to watchlist`}
+                        className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border transition-colors border-[#FEA500]/45 text-[#FEA500] hover:bg-[#FEA500] hover:border-[#FEA500] hover:text-white disabled:opacity-60">
+                        {wlBusy === s.symbol ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} strokeWidth={2.6} />}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))

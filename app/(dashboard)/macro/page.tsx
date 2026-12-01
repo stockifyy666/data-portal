@@ -143,9 +143,9 @@ const LIVE_IDS = new Set(['usdPkr', 'oilBrent', 'gold', 'wti', 'sbpRate', 'infla
 // ── KPI skeleton ──────────────────────────────────────────────────────────────
 function KpiSkeleton() {
   return (
-    <div className="rounded-xl px-4 py-3.5 flex items-center gap-3 animate-pulse"
+    <div className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 animate-pulse"
       style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-      <div className="w-12 h-12 rounded-xl shrink-0" style={{ background: 'var(--bg-hover)' }} />
+      <div className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl shrink-0" style={{ background: 'var(--bg-hover)' }} />
       <div className="flex-1 space-y-2">
         <div className="h-3 w-20 rounded" style={{ background: 'var(--bg-hover)' }} />
         <div className="h-6 w-28 rounded" style={{ background: 'var(--bg-hover)' }} />
@@ -176,29 +176,29 @@ function KpiCard({ id, d, loading }: { id: string; d: { value: number; change: n
   const isLive = LIVE_IDS.has(id)
 
   return (
-    <div className="rounded-xl px-4 py-3.5 flex items-center gap-3 min-w-0"
+    <div className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-pointer transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20 active:scale-[0.98]"
       style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', opacity: loading ? 0.7 : 1 }}
       title={d.note}>
-      <span className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: bg, color: fg }}>
-        <Icon size={24} strokeWidth={2.2} />
+      <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: bg, color: fg }}>
+        <Icon size={18} strokeWidth={2.2} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 min-w-0">
-          <p className="text-[13px] truncate" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{d.label}</p>
+          <p className="text-[12px] xl:text-[13px] truncate" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{d.label}</p>
           {isLive && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#22c55e' }} title="Live data" />}
         </div>
-        <p className="text-[24px] leading-tight tabular-nums truncate" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
+        <p className="text-[clamp(16px,1.15vw,22px)] leading-tight font-number tabular-nums truncate" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
           {formatVal(id, d.value)}
         </p>
         {moving ? (
-          <p className="text-[13px] tabular-nums mt-0.5" style={{ color: fg, fontWeight: 700 }}>
+          <p className="text-[11px] 2xl:text-[12.5px] font-number tabular-nums mt-0.5 whitespace-nowrap" style={{ color: fg, fontWeight: 700 }}>
             {up ? '+' : ''}{d.change.toFixed(2)}% today
             {id === 'gold' && d.note.startsWith('≈') && (
               <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}> · {d.note}</span>
             )}
           </p>
         ) : (
-          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{d.note}</p>
+          <p className="text-[11px] 2xl:text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{d.note}</p>
         )}
       </div>
     </div>
@@ -367,16 +367,7 @@ export default function MacroDashboard() {
         setLiveData({
           usdPkr:      pick('usdPkr',      'usdPkr',      'USD / PKR',       'Live — open.er-api.com'),
           oilBrent:    pick('brent',        'oilBrent',    'Brent Crude',     'Live — Yahoo Finance (BZ=F)'),
-          gold:        (() => {
-            // Gold per troy ounce (USD) + local equivalent per tola (11.6638 g) in PKR
-            const g = pick('gold', 'gold', 'Gold (per oz)', 'Live — COMEX gold futures')
-            const fx = j.usdPkr?.value
-            if (g.value > 0 && fx > 0) {
-              const tola = (g.value * fx * 11.6638) / 31.1035
-              g.note = `≈ Rs ${Math.round(tola).toLocaleString('en-US')} per tola`
-            }
-            return g
-          })(),
+          gold:        { ...pick('gold', 'gold', 'Gold (per oz)', 'Live — COMEX gold futures'), note: '' },
           wti:         pick('wti',          'wti',         'WTI Crude',       'Live — Yahoo Finance (CL=F)'),
           sbpRate:     sbpEntry,
           inflation:   inflationEntry,
@@ -444,7 +435,7 @@ export default function MacroDashboard() {
       </div>
 
       {/* KPI grid — 5 per row on laptop+, 1 col on mobile */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
         <KpiCard id="kse100"      d={MACRO_DATA.kse100}      loading={liveLoading} />
         <KpiCard id="usdPkr"      d={MACRO_DATA.usdPkr}      loading={liveLoading} />
         <KpiCard id="sbpRate"     d={MACRO_DATA.sbpRate}     loading={liveLoading} />

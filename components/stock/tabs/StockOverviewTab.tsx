@@ -362,7 +362,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
             yearEnd          && { icon: CalendarDays, label: 'Financial year end', value: yearEnd },
             { icon: BadgeDollarSign, label: 'Face value', value: parIsDefault
                 ? <span title="Face value not provided by the data source; Rs 10 is the standard face value for PSX-listed shares.">
-                    Rs. {parValue}<span className="block sm:inline sm:ml-1 text-[11px] font-normal leading-snug" style={{ color: 'var(--text-muted)' }}>(standard PSX face value)</span>
+                    Rs. {parValue}<span className="block sm:inline sm:ml-1 text-xs font-medium leading-snug" style={{ color: 'var(--text-secondary)' }}>(standard PSX face value)</span>
                   </span>
                 : `Rs. ${parValue}` },
             auditor          && { icon: ShieldCheck, label: 'Auditor',  value: auditor },

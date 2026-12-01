@@ -166,7 +166,7 @@ function IndexStatCard({ label, data, loading, active, onClick }: {
 
   return (
     <button onClick={onClick} aria-pressed={active}
-      className="text-left w-full min-w-0 rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 transition-colors"
+      className="text-left w-full min-w-0 rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 cursor-pointer transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20 active:scale-[0.98]"
       style={{
         background: 'var(--bg-card)',
         border: `1px solid ${active ? '#FEA500' : 'var(--bg-border)'}`,

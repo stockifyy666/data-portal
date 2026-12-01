@@ -771,21 +771,21 @@ export default function IndicesPage() {
                   Icon: BarChart3,
                 },
               ].map(({ label, value, sub, color, Icon }) => (
-                <div key={label} className="rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5 flex items-center gap-3 min-w-0"
+                <div key={label} className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-pointer transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20 active:scale-[0.98]"
                   style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
                   {/* Arrow-badge tile — same style as the dashboard index cards */}
-                  <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
+                  <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0"
                     style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
-                    <Icon size={20} strokeWidth={2.2} />
+                    <Icon size={18} strokeWidth={2.2} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs sm:text-[13px]" title={label} style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
+                    <p className="truncate text-[12px] xl:text-[13px]" title={label} style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
                       {label}
                     </p>
-                    <p className="truncate text-lg sm:text-[22px] leading-tight tabular-nums" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
+                    <p className="truncate text-[clamp(16px,1.15vw,22px)] leading-tight font-number tabular-nums" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
                       {value}
                     </p>
-                    {sub && <p className="truncate text-[11px] sm:text-xs" style={{ color, fontWeight: 700 }}>{sub}</p>}
+                    {sub && <p className="truncate text-[11px] 2xl:text-[12.5px] mt-0.5" style={{ color, fontWeight: 700 }}>{sub}</p>}
                   </div>
                 </div>
               ))}
