@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { Loader2, Inbox, Clock, X, CheckCircle2, Eye, Send, MessageCircleReply } from 'lucide-react'
+import FeedbackThread from './FeedbackThread'
 import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
 
 type Item = {
@@ -19,6 +20,7 @@ const STEPS: { key: FeedbackStatus; icon: typeof Send }[] = [
 export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; onCount?: (n: number) => void }) {
   const [items,   setItems]   = useState<Item[] | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [thread,  setThread]  = useState<Item | null>(null)
 
   useEffect(() => {
     fetch('/api/feedback', { cache: 'no-store' })
@@ -67,16 +69,11 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: st.color }} /> {st.client}
                 </span>
               </div>
-              <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-{it.admin_note && (
-  <div className="rounded-lg px-3 py-2.5" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.28)' }}>
-    <p className="flex items-center gap-1.5 text-[11px] font-bold mb-1" style={{ color: '#d97706' }}>
-      <MessageCircleReply size={12} /> Reply from Stockifyy team
-      {it.admin_note_at && <span className="font-medium" style={{ color: 'var(--text-muted)' }}>· {fmtFeedbackDate(it.admin_note_at)}</span>}
-    </p>
-    <p className="text-xs whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
-  </div>
-)}
+              <p className="text-sm break-words leading-relaxed line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+<button onClick={() => setThread(it)}
+    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
+    <MessageCircleReply size={12} /> View conversation
+  </button>
               {it.screenshotUrls.length > 0 && (
                 <div className="flex gap-2 flex-wrap">
                   {it.screenshotUrls.map((u, i) => (
@@ -145,16 +142,11 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-{it.admin_note && (
-  <div className="mt-2 rounded-lg px-3 py-2.5" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.28)' }}>
-    <p className="flex items-center gap-1.5 text-[11px] font-bold mb-1" style={{ color: '#d97706' }}>
-      <MessageCircleReply size={12} /> Reply from Stockifyy team
-      {it.admin_note_at && <span className="font-medium" style={{ color: 'var(--text-muted)' }}>· {fmtFeedbackDate(it.admin_note_at)}</span>}
-    </p>
-    <p className="text-xs whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
-  </div>
-)}
+                      <p className="break-words leading-relaxed line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+<button onClick={() => setThread(it)}
+    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
+    <MessageCircleReply size={12} /> View conversation
+  </button>
                     </td>
                     <td className="px-4 py-3">
                       {it.screenshotUrls.length > 0 ? (
@@ -206,6 +198,12 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
           </table>
         </div>
       </div>
+
+      {thread && (
+        <FeedbackThread id={thread.id} as="user" onClose={() => setThread(null)}
+          title="Your feedback" subtitle={(CATEGORY_META[thread.category] ?? CATEGORY_META.other).label}
+          message={thread.message} sentAt={thread.created_at} />
+      )}
 
       {preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}

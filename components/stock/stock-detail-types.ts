@@ -34,6 +34,7 @@ export type Candle = {
 }
 
 export type StatementData = {
+  consolidated?: boolean   // Capital Stake flag: true = consolidated (group), false = unconsolidated (standalone)
   periods:  Array<{ year: string; quarter?: string; period_end: string }>
   fields:   Array<{ label: string; values: (number | null)[]; is_heading?: boolean }>
 }

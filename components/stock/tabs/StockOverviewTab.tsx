@@ -205,6 +205,28 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
     peg:          pick(/peg/i),
   }
 
+  // PEG = P/E ÷ EPS growth (%). Growth = yearly compound EPS growth over the last
+  // full years available (up to 3 years; TTM excluded). Only meaningful when both P/E and
+  // growth are positive — otherwise PEG is left blank.
+  if (snap.peg == null && snapFunds && snap.pe != null && snap.pe > 0) {
+    const epsRow = snapFunds.fields.find(f => !f.is_heading && /^(eps|earnings per share)$/i.test(f.label.trim()))
+    if (epsRow) {
+      const full = snapFunds.periods
+        .map((p, i) => ({ year: Number(p.year), eps: epsRow.values[i] }))
+        .filter(x => Number.isFinite(x.year) && x.year > 1900 && x.eps != null)
+        .sort((a, b) => b.year - a.year)
+        .slice(0, 4)                                            // latest year + up to 3 years back
+      if (full.length >= 2) {
+        const last = full[0], first = full[full.length - 1]
+        const years = last.year - first.year
+        if (years > 0 && (first.eps as number) > 0 && (last.eps as number) > 0) {
+          const g = (Math.pow((last.eps as number) / (first.eps as number), 1 / years) - 1) * 100
+          if (g > 0) snap.peg = snap.pe / g
+        }
+      }
+    }
+  }
+
   const fundRows = [
     { label: 'Market Cap',         key: 'mktCap',       value: fmtSnap('mktCap',       snap.mktCap)       },
     { label: 'Shares Outstanding', key: 'sharesOut',    value: fmtSnap('sharesOut',    snap.sharesOut)    },

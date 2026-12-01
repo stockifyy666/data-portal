@@ -8,6 +8,7 @@ import logo          from '@/public/images/logo.svg'
 import Sidebar       from '@/components/layout/Sidebar'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
+import WhatsNewToast from '@/components/layout/WhatsNewToast'
 import GlobalTicker  from '@/components/layout/GlobalTicker'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -102,7 +103,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Right column: international ticker (beside the sidebar, not under it) + page */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <div className="shrink-0 overflow-hidden"
-          style={{ height: 34, borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-card)' }}>
+          style={{ height: 34, marginTop: 6, borderTop: '1px solid var(--bg-border)', borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-card)' }}>
           <GlobalTicker />
         </div>
 
@@ -112,6 +113,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Page content */}
           <div className="flex-1 w-full px-4 py-4">
             <PresencePing />
+            <WhatsNewToast />
             {children}
           </div>
 

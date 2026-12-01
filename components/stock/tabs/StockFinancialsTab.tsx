@@ -80,6 +80,22 @@ export function StockFinancialsTab({
         </div>
       )}
 
+      {/* Basis + units, then the Table / Chart switch */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+          {stmtData && typeof stmtData.consolidated === 'boolean' && (
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold"
+              style={{ background: 'rgba(254,165,0,0.13)', color: '#d97706' }}
+              title={stmtData.consolidated ? 'Group figures: the company together with its subsidiaries' : 'Standalone figures: the listed company only'}>
+              {stmtData.consolidated ? 'Consolidated' : 'Unconsolidated'}
+            </span>
+          )}
+          <span>
+            {view === 'chart' && SHOW_STATEMENT_CHART
+              ? <>Values in Rs Mn / Bn — the scale is shown on each chart</>
+              : <>All figures in Rs <b className="font-number">&apos;000</b> (thousands) unless stated</>}
+          </span>
+        </div>
       {SHOW_STATEMENT_CHART && (
       <div className="flex justify-end">
         <div className="flex gap-0.5 p-0.5 rounded-lg" style={{ backgroundColor: 'var(--bg-hover)' }}>
@@ -95,6 +111,7 @@ export function StockFinancialsTab({
         </div>
       </div>
       )}
+      </div>
 
       {stmtLoad
         ? <LoadingRows />

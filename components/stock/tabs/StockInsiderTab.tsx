@@ -6,6 +6,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, ArrowDownRight, Repeat, Gift, Inbox, Users } from 'lucide-react'
 import { SectionHeading, LoadingRows } from '../stock-detail-helpers'
+import Pagination from '@/components/ui/Pagination'
+
+const PER = 50
 
 type Txn = {
   id: string; date: string; type: string; noticeDate: string
@@ -51,6 +54,8 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState(false)
   const [filter,  setFilter]  = useState<Filter>('all')
+  const [page,    setPage]    = useState(0)
+  useEffect(() => { setPage(0) }, [filter, symbol])
 
   useEffect(() => {
     let alive = true
@@ -81,6 +86,8 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
     filter === 'buy'  ? r.type === 'buy' :
     filter === 'sell' ? r.type === 'sell' :
     r.type !== 'buy' && r.type !== 'sell'), [rows, filter])
+
+  const pageRows = shown.slice(page * PER, page * PER + PER)
 
   const signed = (v: number) => `${v >= 0 ? '+' : '−'}${fmtValue(Math.abs(v))}`
 
@@ -142,6 +149,7 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
         <table className="w-full text-xs">
           <thead>
             <tr style={{ color: 'var(--text-secondary)', borderBottom: '1px solid var(--bg-border)' }}>
+              <th className="pl-3 pr-1 py-2.5 font-semibold text-right w-10">#</th>
               {['Date', 'Insider', 'Type', 'Shares', 'Price', 'Value (PKR)', 'Market', 'Notice'].map((h, i) => (
                 <th key={h} className={`px-3 py-2.5 font-semibold whitespace-nowrap ${i >= 3 && i <= 5 ? 'text-right' : 'text-left'}`}>{h}</th>
               ))}
@@ -149,9 +157,10 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
           </thead>
           <tbody>
             {shown.length === 0 ? (
-              <tr><td colSpan={8} className="px-3 py-10 text-center" style={{ color: 'var(--text-secondary)' }}>No transactions of this type.</td></tr>
-            ) : shown.map(r => (
+              <tr><td colSpan={9} className="px-3 py-10 text-center" style={{ color: 'var(--text-secondary)' }}>No transactions of this type.</td></tr>
+            ) : pageRows.map((r, i) => (
               <tr key={r.id} className="transition-colors hover:bg-[var(--bg-hover)]" style={{ borderBottom: '1px solid var(--bg-border)' }}>
+                <td className="pl-3 pr-1 py-2.5 text-right tabular-nums font-number" style={{ color: 'var(--text-muted)' }}>{page * PER + i + 1}</td>
                 <td className="px-3 py-2.5 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{fmtDate(r.date)}</td>
                 <td className="px-3 py-2.5">
                   <div className="font-medium truncate max-w-[240px]" style={{ color: 'var(--text-primary)' }} title={r.name}>{r.name}</div>
@@ -167,6 +176,7 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
             ))}
           </tbody>
         </table>
+        <Pagination page={page} total={shown.length} per={PER} onPage={setPage} />
       </div>
       <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Updated every working day at 5:00 PM PKT.</p>
     </div>

@@ -1,6 +1,6 @@
 // Rolling news archive (Supabase `news_items`, migration 006).
 //   archiveNews()  — store articles once (keyed by link)
-//   getArchived()  — read stored articles for "today" (PKT) or the last 7 days
+//   getArchived()  — read stored articles for "today" (PKT), the last 7 days, or everything kept ("all")
 //   purgeOldNews() — delete anything published more than 14 days ago
 
 import { createServiceClient } from '@/lib/supabase/service'
@@ -45,15 +45,16 @@ function startOfTodayPKT(): string {
   return new Date(pkt.getTime() - PKT_MS).toISOString()
 }
 
-export async function getArchived(scope: NewsScope, range: 'today' | 'week'): Promise<ArchivedNews[]> {
-  const since = range === 'today' ? startOfTodayPKT() : new Date(Date.now() - 7 * 86_400e3).toISOString()
+export async function getArchived(scope: NewsScope, range: 'today' | 'week' | 'all'): Promise<ArchivedNews[]> {
+  const since = range === 'today' ? startOfTodayPKT()
+    : new Date(Date.now() - (range === 'week' ? 7 : KEEP_DAYS) * 86_400e3).toISOString()
   const { data, error } = await createServiceClient()
     .from('news_items')
     .select('title, description, link, image, source, published_at')
     .eq('scope', scope)
     .gte('published_at', since)
     .order('published_at', { ascending: false })
-    .limit(300)
+    .limit(range === 'all' ? 1000 : 300)
   if (error) throw new Error(error.message)
   return (data ?? []).map(r => ({
     title: r.title, description: r.description, link: r.link, image: r.image, source: r.source, date: r.published_at,

@@ -55,11 +55,11 @@ const SECTOR_NAMES: Record<string, string> = {
   '0824': 'Power Generation & Distribution', '0825': 'Refinery',
   '0826': 'Sugar & Allied Industries',   '0827': 'Synthetic & Rayon',
   '0828': 'Technology & Communication',  '0829': 'Textile Composite',
-  '0830': 'Textile Spinning',            '0831': 'Woollen',
+  '0830': 'Textile Spinning',            '0831': 'Textile Weaving',
   '0832': 'Tobacco',                     '0833': 'Transport',
-  '0834': 'Vanaspati & Allied Industries','0835': 'Steel - Alloy',
+  '0834': 'Vanaspati & Allied Industries','0835': 'Woollen',
   '0836': 'Real Estate Investment Trust', '0837': 'ETFs',
-  '0838': 'Real Estate',
+  '0838': 'Real Estate',                 '0839': 'Textile (Other)',
 }
 
 function normSector(code: string): string {
@@ -758,6 +758,29 @@ export default function IndicesPage() {
       }, { g: [], l: [] })
   }, [indexStocks, indexLevels, indexKey])
 
+  // Sector contribution = sum of its stocks' index points (same free-float formula)
+  const sectorContribs = useMemo(() => {
+    const prevIndexLevel = indexLevels[indexKey]?.prevClose ?? 0
+    const ffMC = (q: typeof indexStocks[number]) => {
+      const px = q.price > 0 ? q.price : q.lastClose
+      return q.freeFloat && q.freeFloat > 0 && px > 0 ? q.freeFloat * px : (q.mc > 0 ? q.mc : 0)
+    }
+    const total = indexStocks.reduce((t, q) => t + ffMC(q), 0)
+    if (!(total > 0) || !(prevIndexLevel > 0)) return []
+    const by = new Map<string, { sector: string; pts: number; weight: number; n: number; up: number; down: number; top: { symbol: string; pts: number } | null }>()
+    for (const q of indexStocks) {
+      const sector = normSector(q.sector ?? '')
+      const w = ffMC(q) / total
+      const pts = w * prevIndexLevel * (q.changePct ?? 0)
+      const e = by.get(sector) ?? { sector, pts: 0, weight: 0, n: 0, up: 0, down: 0, top: null }
+      e.pts += pts; e.weight += w * 100; e.n++
+      if ((q.changePct ?? 0) > 0) e.up++; else if ((q.changePct ?? 0) < 0) e.down++
+      if (!e.top || Math.abs(pts) > Math.abs(e.top.pts)) e.top = { symbol: q.symbol, pts }
+      by.set(sector, e)
+    }
+    return [...by.values()].filter(e => Math.abs(e.pts) >= 0.005).sort((a, b) => b.pts - a.pts)
+  }, [indexStocks, indexLevels, indexKey])
+
   // Flatten for histogram — top 15 gainers + top 15 losers
   const topContribs = useMemo(
     () => [...(topContribsSplit?.g ?? []), ...(topContribsSplit?.l ?? [])],
@@ -893,7 +916,7 @@ export default function IndicesPage() {
                   Icon: BarChart3,
                 },
               ].map(({ label, value, sub, color, Icon }) => (
-                <div key={label} className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-pointer transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20 active:scale-[0.98]"
+                <div key={label} className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-default transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20"
                   style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
                   {/* Arrow-badge tile — same style as the dashboard index cards */}
                   <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0"
@@ -1070,6 +1093,77 @@ export default function IndicesPage() {
               <ContribHistogram bars={topContribs} />
             </div>
           </div>
+
+          {/* Sector Points Contributors */}
+          {sectorContribs.length > 0 && (() => {
+            const max = Math.max(...sectorContribs.map(e => Math.abs(e.pts)), 0.01)
+            const net = sectorContribs.reduce((t, e) => t + e.pts, 0)
+            return (
+              <div className="card" style={{ padding: 16 }}>
+                <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
+                  <div>
+                    <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
+                      SECTOR POINTS CONTRIBUTORS — {kse?.label}
+                    </p>
+                    <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      Index points added or taken away by each sector today
+                    </p>
+                  </div>
+                  <p className="text-[12px] font-semibold font-number" style={{ color: 'var(--text-secondary)' }}>
+                    Net <span className="font-bold" style={{ color: net >= 0 ? '#16a34a' : '#ef4444' }}>{net >= 0 ? '+' : ''}{net.toFixed(2)} pts</span>
+                  </p>
+                </div>
+
+                {/* Gainers (left) · Losers (right) */}
+                <div className="space-y-6">
+                  {([
+                    { key: 'g', title: 'Sector gainers', color: '#22c55e', bar: '#22c55e', Icon: TrendingUp,   list: sectorContribs.filter(e => e.pts > 0) },
+                    { key: 'l', title: 'Sector losers',  color: '#ef4444', bar: '#ef4444', Icon: TrendingDown, list: sectorContribs.filter(e => e.pts < 0).reverse() },
+                  ] as const).map(col => {
+                    const sum = col.list.reduce((t, e) => t + e.pts, 0)
+                    return (
+                      <div key={col.key} className="rounded-xl overflow-hidden"
+                        style={{ border: `1px solid color-mix(in srgb, ${col.color} 35%, var(--bg-border))` }}>
+                        <div className="flex items-center justify-between gap-2 px-4 py-3"
+                          style={{ background: `color-mix(in srgb, ${col.color} 10%, var(--bg-card))` }}>
+                          <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider" style={{ color: col.color }}>
+                            <col.Icon size={16} /> {col.title}
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold font-number" style={{ background: `color-mix(in srgb, ${col.color} 18%, transparent)` }}>{col.list.length} sectors</span>
+                          </p>
+                          <p className="text-[15px] font-extrabold font-number" style={{ color: col.color }}>{sum >= 0 ? '+' : ''}{sum.toFixed(2)} pts</p>
+                        </div>
+                        {col.list.length === 0
+                          ? <p className="px-3 py-6 text-center text-[12px]" style={{ color: 'var(--text-secondary)' }}>No sectors</p>
+                          : <div className="grid grid-cols-1 lg:grid-cols-2">{col.list.map((e, i) => (
+                            <div key={e.sector} className="px-4 py-2.5 lg:even:border-l lg:even:border-l-[var(--bg-border)]" style={{ borderTop: '1px solid var(--bg-border)' }}>
+                              <div className="flex items-center gap-3">
+                                <p className="w-[42%] min-w-0 flex items-center gap-2 text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }} title={e.sector}>
+                                  <span className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold font-number" style={{ background: `color-mix(in srgb, ${col.color} 15%, transparent)`, color: col.color }}>{i + 1}</span>
+                                  <span className="truncate">{e.sector}</span>
+                                </p>
+                                <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-hover)' }}>
+                                  <div className="h-full rounded-full" style={{ width: `${(Math.abs(e.pts) / max) * 100}%`, background: col.bar }} />
+                                </div>
+                                <span className="w-[70px] text-right text-[14.5px] font-extrabold font-number" style={{ color: col.color }}>
+                                  {e.pts >= 0 ? '+' : ''}{e.pts.toFixed(2)}
+                                </span>
+                              </div>
+                              <p className="mt-1 pl-8 text-[12px] font-medium font-number truncate" style={{ color: 'var(--text-primary)', opacity: 0.8 }}>
+                                {e.weight.toFixed(2)}% weight · {e.n} stocks <span style={{ color: '#16a34a' }}>{e.up}▲</span> <span style={{ color: '#ef4444' }}>{e.down}▼</span>
+                                {e.top && <> · top{' '}
+                                  <Link href={`/stocks/${e.top.symbol}`} className="font-bold hover:underline" style={{ color: '#FEA500' }}>{e.top.symbol}</Link>{' '}
+                                  <span style={{ color: e.top.pts >= 0 ? '#16a34a' : '#ef4444' }}>{e.top.pts >= 0 ? '+' : ''}{e.top.pts.toFixed(2)}</span>
+                                </>}
+                              </p>
+                            </div>
+                          ))}</div>}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
 
         </>
       )}

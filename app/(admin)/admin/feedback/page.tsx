@@ -9,6 +9,7 @@ import {
   Mail, Eye, CheckCircle2, Layers, MapPin, StickyNote, Trash2, Reply, type LucideIcon,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import FeedbackThread from '@/components/feedback/FeedbackThread'
 import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
 
 type Item = {
@@ -41,6 +42,7 @@ export default function AdminFeedbackPage() {
   const [noteText, setNoteText] = useState('')
   const [delFor,   setDelFor]   = useState<Item | null>(null)
   const [busy,     setBusy]     = useState(false)
+  const [viewFor,  setViewFor]  = useState<Item | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -218,13 +220,14 @@ export default function AdminFeedbackPage() {
                     {c.label}
                   </span>
                 </div>
-                <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-                {it.admin_note && (
-                          <div className="rounded-lg px-3 py-2 text-xs" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.25)' }}>
-                            <p className="flex items-center gap-1 font-bold mb-0.5" style={{ color: '#d97706' }}><Reply size={11} /> Your note</p>
-                            <p className="whitespace-pre-wrap break-words" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
-                          </div>
-                        )}
+                <p className="text-sm break-words leading-relaxed line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                {(
+
+                  <button onClick={() => setViewFor(it)}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
+                    <Eye size={12} /> View conversation
+                  </button>
+                )}
                 {it.screenshotUrls.length > 0 && (
                   <div className="flex gap-2 flex-wrap">
                     {it.screenshotUrls.map((u, i) => (
@@ -250,7 +253,7 @@ export default function AdminFeedbackPage() {
                   })}
                 </div>
                 <div className="flex gap-1.5">
-                          <button onClick={() => openNote(it)} title={it.admin_note ? 'Edit note' : 'Add note'}
+                          <button onClick={() => setViewFor(it)} title="Conversation"
                             className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
                             style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
                             <StickyNote size={14} />
@@ -314,13 +317,14 @@ export default function AdminFeedbackPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-                        {it.admin_note && (
-                          <div className="mt-2 rounded-lg px-3 py-2 text-xs" style={{ background: 'rgba(254,165,0,0.08)', border: '1px solid rgba(254,165,0,0.25)' }}>
-                            <p className="flex items-center gap-1 font-bold mb-0.5" style={{ color: '#d97706' }}><Reply size={11} /> Your note</p>
-                            <p className="whitespace-pre-wrap break-words" style={{ color: 'var(--text-primary)' }}>{it.admin_note}</p>
-                          </div>
-                        )}
+                        <p className="break-words leading-relaxed line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                        {(
+
+                  <button onClick={() => setViewFor(it)}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
+                    <Eye size={12} /> View conversation
+                  </button>
+                )}
                       </td>
                       <td className="px-4 py-3">
                         {it.screenshotUrls.length > 0 ? (
@@ -356,7 +360,7 @@ export default function AdminFeedbackPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1.5">
-                          <button onClick={() => openNote(it)} title={it.admin_note ? 'Edit note' : 'Add note'}
+                          <button onClick={() => setViewFor(it)} title="Conversation"
                             className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
                             style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
                             <StickyNote size={14} />
@@ -451,6 +455,14 @@ export default function AdminFeedbackPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Conversation */}
+      {viewFor && (
+        <FeedbackThread id={viewFor.id} as="admin" onClose={() => setViewFor(null)}
+          title={viewFor.user_email ?? 'Anonymous'}
+          subtitle={`${CATEGORY_META[viewFor.category]?.label ?? viewFor.category}${viewFor.page ? ` · ${viewFor.page}` : ''}`}
+          message={viewFor.message} sentAt={viewFor.created_at} />
       )}
 
       {/* Full-size screenshot */}

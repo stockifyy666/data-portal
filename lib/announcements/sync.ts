@@ -7,6 +7,7 @@ import { csUatGet }                from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }            from '@/lib/capitalstake/endpoints'
 import { getContent, saveContent } from '@/lib/supabase/content'
 import { trackChartAPICall }       from '@/lib/utils/rateLimit'
+import { redis }                   from '@/lib/redis/client'
 
 export type Announcement = {
   id: string; symbol: string; date: string; title: string
@@ -43,6 +44,12 @@ export async function syncAllAnnouncements(): Promise<{ fetched: number; symbols
   }
 
   for (const [sym, fresh] of Array.from(bySymbol)) await mergeAnnouncements(sym, fresh)
+
+  // New items stored → drop the cached Announcements page list so it rebuilds on next visit
+  if (bySymbol.size) {
+    const today = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)
+    await redis.del(`upcoming:v1:${today}`, `results:v3:${today}`, `recentann:v2:${today}`).catch(() => {})
+  }
 
   return { fetched: items.length, symbols: bySymbol.size, pages }
 }

@@ -83,7 +83,6 @@
     padding: 1rem;
     box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-    cursor: pointer;
   }
   .card:hover {
     transform: translateY(-4px);
@@ -143,7 +142,6 @@
 
   .macro-card {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-    cursor: pointer;
   }
   .macro-card:hover {
     transform: translateY(-4px);
@@ -158,7 +156,7 @@
 
 /* ── Index stat cards (dashboard) — gradient glass ───────────────── */
 .idx-card {
-  position: relative; overflow: hidden; width: 100%; min-height: 112px; text-align: left; cursor: pointer;
+  position: relative; overflow: hidden; width: 100%; min-height: 112px; text-align: left;
   border-radius: 16px; border: 1px solid rgba(255,255,255,.18); color: #fff;
   transition: filter .2s ease, outline-color .2s ease;
   outline: 2px solid transparent; outline-offset: 2px;
@@ -203,3 +201,7 @@
 
 /* Mobile sidebar drawer slide-in */
 @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+/* Pointer only on things that actually do something when clicked */
+button:not(:disabled), [role="button"], a[href], summary, select, label[for], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }

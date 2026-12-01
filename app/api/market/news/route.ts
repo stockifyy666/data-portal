@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { archiveNews, getArchived } from '@/lib/news/archive'
+import { mergeNews } from '@/lib/news/merge'
 import { csUatGet }                  from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }              from '@/lib/capitalstake/endpoints'
 import { withCache, TTL_SECONDS }    from '@/lib/redis/cache'
@@ -57,7 +58,9 @@ export async function GET(req: NextRequest) {
       const stored = await getArchived('market', range).catch(() => null)
       if (stored) return NextResponse.json({ data: dedupeNews(stored), range })
     }
-    return NextResponse.json({ data: dedupeNews(news), range: 'all' })
+    // All time = live feed + everything in the archive (newest first), so it is never smaller than "week"
+    const all = await getArchived('market', 'all').catch(() => [])
+    return NextResponse.json({ data: dedupeNews(mergeNews(news, all)), range: 'all' })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     console.error('[API /market/news]', msg)

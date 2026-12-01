@@ -9,7 +9,7 @@
 
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { withCache, cacheGet, CACHE_KEYS } from '@/lib/redis/cache'
+import { withCache, cacheGet, cacheSet, CACHE_KEYS } from '@/lib/redis/cache'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -133,9 +133,14 @@ async function build() {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const data = await withCache(`upcoming:v1:${todayPKT()}`, 30 * 60, build)
+    const key = `upcoming:v1:${todayPKT()}`
+    // ?fresh=1 (Refresh button) rebuilds from Supabase instead of serving the Redis copy
+    const fresh = new URL(req.url).searchParams.get('fresh') === '1'
+    const data = fresh
+      ? await build().then(async d => { await cacheSet(key, d, 30 * 60); return d })
+      : await withCache(key, 30 * 60, build)
     return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) {
     console.error('[API /market/upcoming]', e instanceof Error ? e.message : e)

@@ -10,6 +10,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState } from 'react'
+import TickerSkeleton from './TickerSkeleton'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
@@ -79,7 +80,12 @@ export default function StockTicker() {
     animationPlayState: paused ? 'paused' : 'running',
   }
 
-  if (!items.length) return null
+  if (!items.length) return (
+    <TickerSkeleton badge={<>
+      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+      <span className="text-[9px] font-black tracking-widest uppercase" style={{ color: '#16a34a' }}>Live</span>
+    </>} />
+  )
 
   /* duplicate list so scroll loops seamlessly */
   const doubled = [...items, ...items]

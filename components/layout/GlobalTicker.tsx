@@ -4,6 +4,7 @@
 // Data: /api/market/global (Yahoo Finance, cached 60 s in Redis). Refreshes every minute.
 
 import { useEffect, useState } from 'react'
+import TickerSkeleton from './TickerSkeleton'
 import { TrendingUp, TrendingDown, Globe } from 'lucide-react'
 
 type Item = { key: string; label: string; price: number; change: number; changePct: number; prefix: string; dp: number }
@@ -45,7 +46,12 @@ export default function GlobalTicker() {
     return () => { alive = false; clearInterval(id) }
   }, [])
 
-  if (!items.length) return null
+  if (!items.length) return (
+    <TickerSkeleton badge={<>
+      <Globe size={11} style={{ color: '#3b82f6' }} />
+      <span className="text-[9px] font-black tracking-widest uppercase" style={{ color: '#3b82f6' }}>Global</span>
+    </>} />
+  )
   // repeat enough times to fill wide screens, then double for a seamless loop
   const base    = items.length < 12 ? [...items, ...items] : items
   const doubled = [...base, ...base]

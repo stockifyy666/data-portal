@@ -64,6 +64,7 @@ export default function FeedbackPage() {
   const [sent,     setSent]     = useState(false)
   const [drag,     setDrag]     = useState(false)
   const [tab,      setTab]      = useState<'new' | 'mine'>('new')
+  useEffect(() => { if (new URLSearchParams(location.search).get('tab') === 'mine') setTab('mine') }, [])
   const [myCount,  setMyCount]  = useState<number | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 

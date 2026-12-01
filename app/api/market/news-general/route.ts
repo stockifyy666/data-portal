@@ -5,6 +5,7 @@ import { CS_ENDPOINTS }         from '@/lib/capitalstake/endpoints'
 import { trackChartAPICall }    from '@/lib/utils/rateLimit'
 import { getContent, saveContent } from '@/lib/supabase/content'
 import { dedupeNews }              from '@/lib/news/dedupe'
+import { mergeNews }               from '@/lib/news/merge'
 
 // Live / per-user data: always run on request, never prerender at build time
 export const dynamic = 'force-dynamic'
@@ -27,8 +28,10 @@ export async function GET(req: NextRequest) {
   // Today / This Week come from the stored archive (filled by the hourly sync and by this route)
   const fromArchive = async (feed: GeneralNewsItem[]) => {
     await archiveNews('general', feed)
-    if (range !== 'today' && range !== 'week') return null
-    return getArchived('general', range).catch(() => null)
+    if (range === 'today' || range === 'week') return getArchived('general', range).catch(() => null)
+    // All time = live feed + everything in the archive, so it is never smaller than "week"
+    const all = await getArchived('general', 'all').catch(() => [])
+    return mergeNews(feed, all) as GeneralNewsItem[]
   }
 
   try {
