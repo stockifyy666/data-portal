@@ -83,6 +83,25 @@ interface SectorData {
 // pctChange on SectorData is a fraction (0.0012 = 0.12%) — fmtPct scales it.
 const fmtPct = (f: number) => `${f >= 0 ? '+' : ''}${(f * 100).toFixed(2)}%`
 
+// 0 → 1 over `ms` with ease-out, restarting whenever `key` changes (drives the wheel sweep)
+function useSweep(key: string, ms = 750) {
+  const [p, setP] = useState(0)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setP(1); return }
+    let raf = 0
+    const t0 = performance.now()
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms)
+      setP(1 - Math.pow(1 - t, 3))          // easeOutCubic
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    setP(0)
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [key, ms])
+  return p
+}
+
 function arcPath(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number) {
   const large = a1 - a0 > Math.PI ? 1 : 0
   const p = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`
@@ -124,6 +143,10 @@ function SectorWheel({
 
   const selSd   = selected ? sectors.get(selected) ?? null : null
   const drill   = !!selSd
+  // Slices grow clockwise from 12 o'clock on load / drill in / back; the wheel itself never turns
+  const sweep   = useSweep(selected ?? 'all')
+  const START   = -Math.PI / 2
+  const sw      = (a: number) => START + (a - START) * sweep
 
   // Geometry
   const S = 320, cx = S / 2, cy = S / 2, R1 = 150, R0 = 108, GAP = 0.012
@@ -164,17 +187,18 @@ function SectorWheel({
   return (
     <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
       {/* Donut */}
-      <div className="relative mx-auto w-full" style={{ maxWidth: 420, containerType: 'inline-size' }}>
-        <svg key={selected ?? 'all'} viewBox={`0 0 ${S} ${S}`} className="w-full h-auto block wheel-spin" role="img"
+      <div className="relative mx-auto w-full self-center justify-self-center" style={{ maxWidth: 420, containerType: 'inline-size' }}>
+        <svg viewBox={`0 0 ${S} ${S}`} className="w-full h-auto block" style={{ opacity: 0.25 + sweep * 0.75 }} role="img"
           aria-label={drill ? `${selected} companies` : 'Sector allocation'}>
           <circle cx={cx} cy={cy} r={(R0 + R1) / 2} fill="none" stroke="var(--bg-border)" strokeWidth={R1 - R0} opacity={0.5} />
           {slices.map(sl => {
-            if (sl.a1 <= sl.a0) return null
+            const a0 = sw(sl.a0), a1 = sw(sl.a1)
+            if (a1 <= a0) return null
             const on  = hovered === sl.key
             const dim = hovered && !on
-            const path = sl.a1 - sl.a0 >= Math.PI * 2 - 0.001
+            const path = sl.a1 - sl.a0 >= Math.PI * 2 - 0.001 && sweep >= 1
               ? null
-              : arcPath(cx, cy, on ? R0 - 2 : R0, on ? R1 + 6 : R1, sl.a0, sl.a1)
+              : arcPath(cx, cy, on ? R0 - 2 : R0, on ? R1 + 6 : R1, a0, Math.min(a1, a0 + Math.PI * 2 - 0.001))
             return path ? (
               <path key={sl.key} d={path} fill={sl.color} fillOpacity={sl.shade}
                 opacity={dim ? 0.35 : 1} style={{ cursor: 'pointer', transition: 'opacity .2s' }}
@@ -238,7 +262,7 @@ function SectorWheel({
       </div>
 
       {/* Legend */}
-      <div className="min-w-0">
+      <div className="min-w-0" style={{ opacity: 0.2 + sweep * 0.8, transform: `translateX(${(1 - sweep) * 10}px)` }}>
         <div className="flex items-center justify-between pb-2 mb-1 gap-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
           {drill ? (
             <button onClick={() => onSelect(null)} className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide"

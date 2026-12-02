@@ -34,7 +34,7 @@ function timeAgo(s: string) {
 export default function AdminFeedbackPage() {
   const [items,   setItems]   = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
-  const [status,  setStatus]  = useState<'' | FeedbackStatus>('')
+  const [status,  setStatus]  = useState<'' | FeedbackStatus>('new')   // open on New so unhandled feedback shows first
   const [cat,     setCat]     = useState<'' | FeedbackCategory>('')
   const [q,       setQ]       = useState('')
   const [preview, setPreview] = useState<string | null>(null)
