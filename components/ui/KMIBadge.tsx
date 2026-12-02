@@ -1,3 +1,5 @@
+import { FaMosque } from 'react-icons/fa'
+
 // A stock is KMI/Shariah-compliant if:
 // 1. Its indexKeys includes KMI30 or KMIALLSHR, OR
 // 2. It's a known Shariah ETF (ETF instruments aren't listed in KMI indices by PSX data
@@ -16,10 +18,10 @@ export default function KMIBadge({ className = '' }: { className?: string }) {
     <span
       title="Shariah Compliant (KMI)"
       className={`inline-flex items-center justify-center shrink-0 ${className}`}
-      style={{ fontSize: '11px', lineHeight: 1 }}
+      style={{ color: '#16a34a', lineHeight: 1 }}
       aria-label="Shariah Compliant"
     >
-      🕌
+      <FaMosque size={16} />
     </span>
   )
 }

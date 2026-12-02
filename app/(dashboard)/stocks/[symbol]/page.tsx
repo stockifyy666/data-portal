@@ -11,6 +11,7 @@ import WatchlistButton   from '@/components/market/WatchlistButton'
 import StockDetailClient from '@/components/stock/StockDetailClient'
 import { getAllStocks } from '@/lib/news/sectorNews'
 import SymbolLogo        from '@/components/ui/SymbolLogo'
+import StockStatusChip   from '@/components/ui/StockStatusChip'
 
 type Params = { symbol: string }
 
@@ -44,9 +45,11 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
   // Company name + index membership from the cached stock list (works without a
   // user session, unlike the self-fetch above, which the auth middleware rejects)
   let companyName = typeof overview?.name === 'string' ? overview.name : ''
+  let stockType: number | undefined, stockStatus: number | undefined
   try {
     const listed = (await getAllStocks()).find(s => s.symbol === symbol)
     if (listed?.name && !companyName) companyName = listed.name
+    stockType = listed?.type; stockStatus = listed?.status
   } catch { /* name is optional */ }
 
   return (
@@ -72,6 +75,7 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
               <h1 className="text-2xl font-black leading-tight" style={{ color: 'var(--text-primary)' }}>
                 {symbol}
               </h1>
+              <StockStatusChip type={stockType} status={stockStatus} size="md" />
               {Array.isArray(overview?.indexKeys) && (
                 <div className="flex gap-1 flex-wrap">
                   {(overview.indexKeys as string[]).slice(0, 3).map(k => (

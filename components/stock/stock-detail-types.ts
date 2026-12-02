@@ -15,6 +15,9 @@ export type Overview = {
   lastClose:   number
   lastDayVol:  number
   sector:      string
+  stockType?:  number    // 1 company · 5 defaulter segment
+  stockStatus?: number   // 1 active · 2 suspended
+  sd?:         boolean
   bidPrice:    number
   askPrice:    number
   lastTrade:   string | null

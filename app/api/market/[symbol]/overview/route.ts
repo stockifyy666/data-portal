@@ -1,5 +1,5 @@
 import { NextResponse }                       from 'next/server'
-import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS } from '@/lib/redis/cache'
+import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS, activeStocksOnly } from '@/lib/redis/cache'
 import { csUatGet }                           from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                       from '@/lib/capitalstake/endpoints'
 import { trackChartAPICall }                  from '@/lib/utils/rateLimit'
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
 async function fetchAndCacheStocks(): Promise<RawStock[]> {
   await trackChartAPICall('GET /3.0/market/stocks')
   const res = await csUatGet<{ status: string; data: RawStock[] }>(CS_ENDPOINTS.STOCKS_LIST)
-  const data = res.data ?? []
+  const data = activeStocksOnly(res.data ?? [])
   if (data.length > 0) await cacheSet(CACHE_KEYS.allStocks(), data, TTL_SECONDS.STOCKS_LIST)
   return data
 }
@@ -87,6 +87,9 @@ export async function GET(
       xd:           stock?.xd               ?? false,
       xb:           stock?.xb               ?? false,
       xr:           stock?.xr               ?? false,
+      sd:           stock?.sd               ?? false,
+      stockType:    stock?.type             ?? 1,   // 1 company · 5 defaulter segment
+      stockStatus:  stock?.status           ?? 1,   // 1 active · 2 suspended
     }
 
     return NextResponse.json({ data: overview })

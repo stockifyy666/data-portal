@@ -20,7 +20,10 @@ interface Props {
 }
 
 export default function SymbolLogo({ symbol, size = 28, className = '', style, isSelf }: Props) {
-  const logoUrl = LOGO_MAP[symbol] ?? null
+  // Some map entries are placeholders like "generated_initials:TISL" rather than
+  // image URLs; requesting them 404s, so only real http(s) or /path URLs count.
+  const raw = LOGO_MAP[symbol]
+  const logoUrl = raw && /^(https?:)?\//.test(raw) ? raw : null
   const [failed, setFailed] = useState(false)
   const color = symColor(symbol)
   const initials = symbol.slice(0, 2).toUpperCase()

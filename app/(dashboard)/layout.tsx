@@ -34,23 +34,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         className="flex shrink-0 sticky top-0 z-40 border-b h-14 md:h-12"
         style={{ borderColor: 'var(--bg-border)' }}
       >
-        {/* Logo cell — desktop sidebar width */}
-        <div
-          className={`hidden md:flex shrink-0 items-center justify-between border-r overflow-hidden transition-[width,padding] duration-300 ease-in-out ${collapsed ? 'w-16 px-4' : 'w-56 px-4'}`}
-          style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--bg-border)' }}
-        >
-          <Link href="/dashboard" tabIndex={collapsed ? -1 : 0}
-            className={`shrink-0 overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[140px] opacity-100'}`}>
-            <Image src={logo} alt="Stockifyy" width={132} height={37} className="max-w-none" />
-          </Link>
-          <button onClick={toggleSidebar} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} title={collapsed ? 'Open sidebar' : 'Close sidebar'}
-            className="group relative shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all duration-200
-                       border-[var(--bg-border)] text-[var(--text-secondary)] bg-[var(--bg-hover)]
-                       hover:border-[#FEA500] hover:text-[#FEA500] hover:bg-[#FEA500]/10 hover:shadow-[0_0_0_3px_rgba(254,165,0,0.15)]
-                       active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEA500]/50">
-            <ChevronsLeft size={17} strokeWidth={2.4}
-              className={`transition-transform duration-300 ease-out ${collapsed ? 'rotate-180 group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5'}`} />
-          </button>
+        {/* Logo cell — desktop sidebar width. Like the sidebar, the panel slides over a
+            spacer (so the ticker is laid out once), and both logos stay mounted and
+            cross-fade instead of swapping, which caused the jump. */}
+        <div className="hidden md:block relative shrink-0"
+          style={{ width: collapsed ? 64 : 224, transition: `width 0s linear ${collapsed ? '180ms' : '0s'}` }}>
+          <div className={`group/logo absolute inset-y-0 left-0 z-30 border-r overflow-hidden transition-[width] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] ${collapsed ? 'w-16' : 'w-56'}`}
+            style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--bg-border)' }}>
+            <Link href="/dashboard" aria-label="Stockifyy home" className="absolute inset-y-0 left-0 w-56">
+              <Image src={logo} alt="Stockifyy" width={132} height={37} priority
+                className={`max-w-none absolute left-4 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-0' : 'opacity-100'}`} />
+              <span role="img" aria-hidden className={`block w-14 h-14 absolute left-1 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-100 group-hover/logo:opacity-0' : 'opacity-0'}`}
+                style={{ background: 'linear-gradient(135deg,#FEA500,#986300)',
+                  WebkitMask: 'url(/images/favicon.ico) center / contain no-repeat', mask: 'url(/images/favicon.ico) center / contain no-repeat' }} />
+            </Link>
+            <button onClick={toggleSidebar} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} title={collapsed ? 'Open sidebar' : 'Close sidebar'}
+              className={`group absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all duration-200
+                         ${collapsed ? 'opacity-0 group-hover/logo:opacity-100 focus-visible:opacity-100' : 'opacity-100'}
+                         border-[var(--bg-border)] text-[var(--text-secondary)] bg-[var(--bg-hover)]
+                         hover:border-[#FEA500] hover:text-[#FEA500] hover:bg-[#FEA500]/10 hover:shadow-[0_0_0_3px_rgba(254,165,0,0.15)]
+                         active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEA500]/50`}>
+              <ChevronsLeft size={17} strokeWidth={2.4}
+                className={`transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? 'rotate-180 group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5'}`} />
+            </button>
+          </div>
         </div>
 
         {/* Mobile: hamburger + centered logo */}
@@ -86,8 +93,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex flex-1 overflow-hidden">
 
         {/* Desktop sidebar — no logo header (it's in the top bar above) */}
-        <div className="hidden md:flex h-full">
-          <Sidebar noHeader collapsed={collapsed} />
+        {/* The sidebar animates its own width while floating over this spacer, so the
+            page content is laid out once instead of on every animation frame.
+            Opening: spacer widens at once. Closing: spacer narrows after the slide ends. */}
+        <div className="hidden md:block relative h-full shrink-0"
+          style={{ width: collapsed ? 64 : 224, transition: `width 0s linear ${collapsed ? '180ms' : '0s'}` }}>
+          <div className="absolute inset-y-0 left-0 z-30 flex h-full will-change-[width]">
+            <Sidebar noHeader collapsed={collapsed} />
+          </div>
         </div>
 
         {/* Mobile sidebar overlay */}

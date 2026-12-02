@@ -305,6 +305,28 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
                   {isUp ? <TrendingUp size={15} /> : <TrendingDown size={15} />}
                   {formatChange(Number(overview.change))} ({formatPercent(Number(overview.changePct))})
                 </span>
+                {/* Status chips: defaulter segment + ex-entitlement flags */}
+                {(() => {
+                  const chips: { t: string; tip: string; c: string }[] = []
+                  if (overview.stockStatus === 2) chips.push({ t: 'Suspended', c: '#64748b', tip: 'Trading in this stock is suspended by PSX.' })
+                  if (overview.stockType === 5) chips.push({ t: 'Non-Compliant', c: '#dc2626', tip: 'Listed in the PSX non-compliant (defaulters) segment — the company has not met its listing obligations. Trade with extra caution.' })
+                  if (overview.xd) chips.push({ t: 'Ex-dividend (XD)', c: '#d97706', tip: 'Trading ex-dividend: buyers from now on do not get the announced dividend.' })
+                  if (overview.xb) chips.push({ t: 'Ex-bonus (XB)', c: '#d97706', tip: 'Trading ex-bonus: buyers from now on do not get the announced bonus shares.' })
+                  if (overview.xr) chips.push({ t: 'Ex-rights (XR)', c: '#d97706', tip: 'Trading ex-rights: buyers from now on do not get the announced right shares.' })
+                  if (overview.sd) chips.push({ t: 'Ex-specie (SD)', c: '#d97706', tip: 'Trading ex-specie dividend.' })
+                  if (!chips.length) return null
+                  return (
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {chips.map(ch => (
+                        <span key={ch.t} title={ch.tip}
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
+                          style={{ color: ch.c, background: `color-mix(in srgb, ${ch.c} 13%, transparent)`, border: `1px solid color-mix(in srgb, ${ch.c} 35%, transparent)` }}>
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: ch.c }} /> {ch.t}
+                        </span>
+                      ))}
+                    </div>
+                  )
+                })()}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[

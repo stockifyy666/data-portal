@@ -379,7 +379,7 @@ export default function FeedbackPage() {
               {[
                 { q: 'Prices look delayed?', a: 'Live prices update during market hours (Mon–Fri). After close, the last closing price is shown.' },
                 { q: 'Financials missing?',  a: 'Statements refresh daily Mon–Sat. A newly listed company may take a little longer.' },
-                { q: 'Shariah (🕌) badge?',  a: 'It marks stocks in the KMI All Share index — Shariah-compliant companies.' },
+                { q: 'Shariah (mosque icon) badge?',  a: 'It marks stocks in the KMI All Share index — Shariah-compliant companies.' },
               ].map(({ q, a }) => (
                 <details key={q} className="group rounded-lg border px-3 py-1.5" style={{ borderColor: 'var(--bg-border)' }}>
                   <summary className="flex items-center justify-between cursor-pointer list-none text-[13px] font-semibold"

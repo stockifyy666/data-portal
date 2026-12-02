@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import Link from 'next/link'
+import { FaCaretUp, FaCaretDown } from 'react-icons/fa'
 import { TrendingUp, TrendingDown, Activity, RefreshCw, ArrowLeft, X, Layers, Minus, BarChart3, ChevronDown, Check } from 'lucide-react'
-import { cachedFetch } from '@/lib/utils/clientCache'
+import { cachedFetch, invalidate } from '@/lib/utils/clientCache'
+import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { formatVolume, formatCompactMC } from '@/lib/utils/format'
 import type { StockQuote } from '@/types/market'
@@ -302,11 +304,11 @@ interface ContribBar {
   mc: number       // market cap in PKR (000's)
 }
 
-function ContribHistogram({ bars }: { bars: ContribBar[] }) {
+function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSector?: boolean }) {
   const ref    = useRef<HTMLCanvasElement>(null)
   // Each hit area tracks its pixel bounds for precise hover detection
   const hitRef = useRef<{ x: number; w: number; yTop: number; yBot: number; bar: ContribBar }[]>([])
-  const [tip, setTip] = useState<(ContribBar & { x: number; y: number; flipLeft: boolean }) | null>(null)
+  const [tip, setTip] = useState<(ContribBar & { x: number; y: number; flipLeft: boolean; up?: boolean }) | null>(null)
   const { theme } = useTheme()  // re-draw whenever dark/light toggles
 
   // Re-draw on resize and browser zoom (zoom changes devicePixelRatio and the
@@ -339,9 +341,12 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
     const canvas = ref.current
     if (!canvas || !bars.length) return
     const ctx = canvas.getContext('2d')!
-    const dpr = window.devicePixelRatio || 1
+    // Render at ≥2× (even on 1× screens) so bars and text stay sharp
+    const dpr = Math.max(2, window.devicePixelRatio || 1)
     const W = canvas.offsetWidth, H = canvas.offsetHeight
-    canvas.width = W * dpr; canvas.height = H * dpr; ctx.scale(dpr, dpr)
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.scale(dpr, dpr)
+    ctx.imageSmoothingQuality = 'high'
+    const FONT = getComputedStyle(document.body).fontFamily || 'system-ui'
     ctx.clearRect(0, 0, W, H)
 
     const css     = getComputedStyle(document.documentElement)
@@ -379,7 +384,7 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
     ctx.beginPath(); ctx.moveTo(PAD.left, PAD.top); ctx.lineTo(W - PAD.right, PAD.top); ctx.stroke()
     ctx.beginPath(); ctx.moveTo(PAD.left, PAD.top + cH); ctx.lineTo(W - PAD.right, PAD.top + cH); ctx.stroke()
     ctx.setLineDash([])
-    ctx.fillStyle = textMut; ctx.font = '9px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+    ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
     ctx.fillText(`+${absMax.toFixed(2)}`, PAD.left - 6, PAD.top)
     ctx.fillText(`-${absMax.toFixed(2)}`, PAD.left - 6, PAD.top + cH)
 
@@ -426,8 +431,8 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
       ctx.fillRect(bx + 1, barTop, bW - 2, 2)
 
       // Labels — all outside the bar, symbol uses theme primary color so it's always readable
-      const fs = Math.min(10, Math.max(8, gW / 4.2))
-      const sf = Math.max(8, fs - 1)
+      const fs = Math.min(12.5, Math.max(9, gW / 4))
+      const sf = Math.max(9, fs - 0.5)
       ctx.textAlign = 'center'
       const GAP = 6, LINE = 3   // space between bar and label, and between the two label lines
       const ptsStr = `${b.pts >= 0 ? '+' : ''}${b.pts.toFixed(2)}`
@@ -435,16 +440,16 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
 
       if (up) {
         // Green bars: symbol just above bar top, pts above symbol
-        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px system-ui`
-        ctx.textBaseline = 'bottom'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop - GAP)
-        ctx.fillStyle = '#16a34a'; ctx.font = `700 ${fs}px system-ui`
+        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px ${FONT}`
+        ctx.textBaseline = 'bottom'; ctx.fillText(b.symbol.slice(0, isSector ? 12 : 6), cx2, barTop - GAP)
+        ctx.fillStyle = '#16a34a'; ctx.font = `700 ${fs}px ${FONT}`
         ctx.textBaseline = 'bottom'; ctx.fillText(ptsStr, cx2, barTop - GAP - sf - LINE)
       } else {
         // Red bars: pts just below bar, symbol below pts
-        ctx.fillStyle = '#dc2626'; ctx.font = `700 ${fs}px system-ui`
+        ctx.fillStyle = '#dc2626'; ctx.font = `700 ${fs}px ${FONT}`
         ctx.textBaseline = 'top'; ctx.fillText(ptsStr, cx2, barTop + bh + GAP)
-        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px system-ui`
-        ctx.textBaseline = 'top'; ctx.fillText(b.symbol.slice(0, 6), cx2, barTop + bh + GAP + fs + LINE)
+        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px ${FONT}`
+        ctx.textBaseline = 'top'; ctx.fillText(b.symbol.slice(0, isSector ? 12 : 6), cx2, barTop + bh + GAP + fs + LINE)
       }
 
       hitRef.current.push({ x: bx - 4, w: bW + 8, yTop: barTop, yBot: barTop + bh, bar: b })
@@ -456,12 +461,12 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
 
     // Y-axis label
     if (!narrow) { ctx.save(); ctx.translate(12, PAD.top + cH / 2); ctx.rotate(-Math.PI / 2)
-    ctx.fillStyle = textMut; ctx.font = '9px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     ctx.fillText('Index Points', 0, 0); ctx.restore() }
 
     // Note how many are shown when the width forces a cut
     if (cols < totalCols) {
-      ctx.fillStyle = textMut; ctx.font = '9px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
+      ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
       ctx.fillText(`Top ${cols} of ${totalCols} shown`, W - PAD.right, 6)
     }
   }, [gainers, losers, totalCols, bars, theme, sizeTick])  // theme from useTheme() triggers redraw on dark/light switch
@@ -475,7 +480,8 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
     e.currentTarget.style.cursor = 'pointer'
     const relX = e.clientX - rect.left
     const flipLeft = relX > rect.width * 0.6
-    setTip({ ...hit.bar, x: relX, y: e.clientY - rect.top - 8, flipLeft })
+    const relY = e.clientY - rect.top
+    setTip({ ...hit.bar, x: relX, y: relY - 8, flipLeft, up: relY > rect.height * 0.45 })
   }
 
   return (
@@ -486,25 +492,39 @@ function ContribHistogram({ bars }: { bars: ContribBar[] }) {
         <div style={{
           position: 'absolute',
           ...(tip.flipLeft ? { right: `calc(100% - ${tip.x}px + 14px)` } : { left: tip.x + 14 }),
-          top: tip.y, pointerEvents: 'none', zIndex: 20,
+          top: tip.y, transform: tip.up ? 'translateY(-100%)' : undefined, pointerEvents: 'none', zIndex: 20,
           background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
           borderRadius: 10, padding: '10px 14px', fontSize: 11, lineHeight: 1.85,
           boxShadow: '0 8px 28px rgba(0,0,0,0.25)', minWidth: 200,
         }}>
           <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)', marginBottom: 6 }}>
-            <Link href={`/stocks/${tip.symbol}`} style={{ color: '#FEA500', textDecoration: 'none' }}>{tip.symbol}</Link>
-            <span style={{ fontWeight: 400, fontSize: 10, color: 'var(--text-secondary)', marginLeft: 8 }}>{tip.name}</span>
+            {isSector
+              ? <span style={{ color: '#FEA500' }}>{tip.name}</span>
+              : <>
+                  <Link href={`/stocks/${tip.symbol}`} style={{ color: '#FEA500', textDecoration: 'none' }}>{tip.symbol}</Link>
+                  <span style={{ fontWeight: 400, fontSize: 10, color: 'var(--text-secondary)', marginLeft: 8 }}>{tip.name}</span>
+                </>}
           </div>
           {[
             ['Index Points', `${tip.pts >= 0 ? '+' : ''}${tip.pts.toFixed(2)}`,  tip.pts >= 0 ? '#4ade80' : '#f87171'],
-            ['% Px Chg',     fmtPct(tip.pct), tip.pct >= 0 ? '#4ade80' : '#f87171'],
+            [isSector ? 'Avg % Chg' : '% Px Chg', fmtPct(tip.pct), tip.pct >= 0 ? '#4ade80' : '#f87171'],
             ['Weight',       `${tip.weight.toFixed(2)}%`,                          'var(--text-secondary)'],
             ['Mkt Cap (000s)', `PKR ${tip.mc.toLocaleString('en-PK')}`,            'var(--text-secondary)'],
-            ['Sector',       tip.sector,                                            'var(--text-secondary)'],
+            [isSector ? 'Stocks' : 'Sector', tip.sector,                                            'var(--text-secondary)'],
           ].map(([l, v, c]) => (
             <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
               <span style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{l}</span>
-              <span style={{ fontWeight: 600, color: c, fontVariantNumeric: 'tabular-nums' }}>{v}</span>
+              {isSector && l === 'Stocks' ? (() => {
+                const [n, up, dn, top] = String(v).split('|')
+                return (
+                  <span style={{ fontWeight: 600, color: c, fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    {n}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', color: '#16a34a' }}><FaCaretUp size={12} />{up}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', color: '#dc2626' }}><FaCaretDown size={12} />{dn}</span>
+                    {top && <span>· top <span style={{ color: '#FEA500', fontWeight: 700 }}>{top}</span></span>}
+                  </span>
+                )
+              })() : <span style={{ fontWeight: 600, color: c, fontVariantNumeric: 'tabular-nums' }}>{v}</span>}
             </div>
           ))}
         </div>
@@ -635,6 +655,7 @@ export default function IndicesPage() {
   const [quotes,      setQuotes]      = useState<StockQuote[]>([])
   const [indexLevels, setIndexLevels] = useState<Record<string, { prevClose: number; change: number }>>({})
   const [loading,     setLoading]     = useState(true)
+  const [updatedAt,   setUpdatedAt]   = useState<Date | null>(null)
   // USD/PKR rate for showing market cap in dollars (from /api/market/macro —
   // external FX source, cached; no Capital Stake calls)
   const [usdPkr, setUsdPkr] = useState<number | null>(null)
@@ -646,8 +667,14 @@ export default function IndicesPage() {
   const [indexKey,    setIndexKey]    = useState('KSE100')
   const [selected,    setSelected]    = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  // silent = background refresh (no skeleton), used by the 1-minute market poll
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    else {
+      // The browser cache entry was stamped when the previous fetch finished, so a
+      // 60 s poll would often get that same copy back — always go to the server.
+      invalidate('/api/market/quotes'); invalidate('/api/market/indices')
+    }
     try {
       const [qData, iData] = await Promise.all([
         cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 60_000),
@@ -660,12 +687,17 @@ export default function IndicesPage() {
         lvls[idx.key] = { prevClose: idx.current - idx.change, change: idx.change }
       }
       setIndexLevels(lvls)
+      setUpdatedAt(new Date())
+    } catch {
+      // keep the last good data on a failed background refresh
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => { load() }, [load])
+  // Live: re-fetch quotes + index levels every minute while the market is open
+  useMarketPoll(() => load(true))
   useEffect(() => { setSelected(null) }, [indexKey])
 
   // Filter to chosen index
@@ -781,6 +813,37 @@ export default function IndicesPage() {
     return [...by.values()].filter(e => Math.abs(e.pts) >= 0.005).sort((a, b) => b.pts - a.pts)
   }, [indexStocks, indexLevels, indexKey])
 
+  // Sectors as histogram bars: short label on the chart, full name in the tooltip
+  const sectorBars = useMemo<ContribBar[]>(() => {
+    const prev = indexLevels[indexKey]?.prevClose ?? 0
+    const short = (n: string) => {
+      if (n.length <= 12) return n
+      if (!/\s/.test(n)) return n.slice(0, 9) + '.'
+      const w = n.split(/\s+/).filter(x => x !== '&')
+      return w.length > 1 ? `${w[0]} ${w[1][0]}.` : w[0]
+    }
+    const caps = new Map<string, number>()
+    for (const q of indexStocks) {
+      const px = q.price > 0 ? q.price : q.lastClose
+      const cap = q.freeFloat && q.freeFloat > 0 && px > 0 ? q.freeFloat * px : (q.mc > 0 ? q.mc : 0)
+      const k = normSector(q.sector ?? '')
+      caps.set(k, (caps.get(k) ?? 0) + cap)
+    }
+    const all = sectorContribs.map(e => ({
+      symbol: short(e.sector),
+      name:   e.sector,
+      pts:    e.pts,
+      pct:    prev > 0 && e.weight > 0 ? e.pts / (prev * e.weight / 100) : 0,
+      sector: `${e.n}|${e.up}|${e.down}|${e.top?.symbol ?? ''}`,   // rendered with icons in the tooltip
+      weight: e.weight,
+      mc:     Math.round((caps.get(e.sector) ?? 0) / 1000),
+    }))
+    const g = all.filter(b => b.pts >= 0).sort((a, b) => b.pts - a.pts).slice(0, 15)
+    const l = all.filter(b => b.pts < 0).sort((a, b) => a.pts - b.pts).slice(0, 15)
+    return [...g, ...l]
+  }, [sectorContribs, indexStocks, indexLevels, indexKey])
+  const [contribBy, setContribBy] = useState<'stock' | 'sector'>('stock')
+
   // Flatten for histogram — top 15 gainers + top 15 losers
   const topContribs = useMemo(
     () => [...(topContribsSplit?.g ?? []), ...(topContribsSplit?.l ?? [])],
@@ -843,7 +906,7 @@ export default function IndicesPage() {
             ))}
           </div>
           <button
-            onClick={load}
+            onClick={() => load()}
             disabled={loading}
             aria-label="Refresh"
             className="shrink-0 flex items-center gap-1.5 px-2.5 py-2 xl:py-1.5 rounded-lg text-xs"
@@ -1039,27 +1102,46 @@ export default function IndicesPage() {
 
           {/* Top Points Contributors */}
           <div className="card" style={{ padding: 16 }}>
-            <div style={{ marginBottom: 10 }}>
-              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                TOP POINTS CONTRIBUTORS — {kse?.label}
-              </p>
-              <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                Stocks ranked by absolute index point impact
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3" style={{ marginBottom: 10 }}>
+              <div>
+                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
+                  TOP POINTS CONTRIBUTORS — {kse?.label}
+                </p>
+                <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  {contribBy === 'stock' ? 'Stocks ranked by absolute index point impact' : 'Sectors ranked by index points added or taken away'}
+                </p>
+                {updatedAt && (
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                    Live · updated {updatedAt.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes every minute
+                  </p>
+                )}
+              </div>
+              <div className="flex gap-1 p-1 rounded-lg w-full sm:w-auto" style={{ backgroundColor: 'var(--bg-hover)' }}>
+                {([['stock', 'By stock'], ['sector', 'By sector']] as const).map(([k, l]) => (
+                  <button key={k} onClick={() => setContribBy(k)} aria-pressed={contribBy === k}
+                    className="flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors"
+                    style={contribBy === k ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' } : { color: 'var(--text-secondary)' }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Mobile: top 8 gainers + 8 losers as cards */}
-            <div className="sm:hidden space-y-3">
+            <div className="md:hidden space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-4">
               {/* Gainers */}
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}><TrendingUp size={12} /> Top Point Contributors</p>
                 <div className="space-y-1.5">
-                  {(topContribsSplit?.g ?? []).slice(0, 8).map(b => (
+                  {(contribBy === 'stock' ? (topContribsSplit?.g ?? []) : sectorBars.filter(b => b.pts >= 0)).slice(0, 8).map((b, _i, arr) => (
                     <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.15)' }}>
-                      <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                      {contribBy === 'stock'
+                        ? <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                        : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs((topContribsSplit?.g[0]?.pts) ?? 1) * 100, 100)}%`, backgroundColor: '#22c55e' }} />
+                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#22c55e' }} />
                         </div>
                       </div>
                       <span className="text-xs font-bold font-number shrink-0" style={{ color: '#4ade80' }}>+{b.pts.toFixed(2)}</span>
@@ -1072,12 +1154,14 @@ export default function IndicesPage() {
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#dc2626' }}><TrendingDown size={12} /> Top Point Decliners</p>
                 <div className="space-y-1.5">
-                  {(topContribsSplit?.l ?? []).slice(0, 8).map(b => (
+                  {(contribBy === 'stock' ? (topContribsSplit?.l ?? []) : sectorBars.filter(b => b.pts < 0)).slice(0, 8).map((b, _i, arr) => (
                     <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.15)' }}>
-                      <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                      {contribBy === 'stock'
+                        ? <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                        : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs((topContribsSplit?.l[0]?.pts) ?? 1) * 100, 100)}%`, backgroundColor: '#ef4444' }} />
+                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#ef4444' }} />
                         </div>
                       </div>
                       <span className="text-xs font-bold font-number shrink-0" style={{ color: '#f87171' }}>{b.pts.toFixed(2)}</span>
@@ -1089,81 +1173,11 @@ export default function IndicesPage() {
             </div>
 
             {/* Desktop: canvas histogram */}
-            <div className="hidden sm:block">
-              <ContribHistogram bars={topContribs} />
+            <div className="hidden md:block">
+              <ContribHistogram key={contribBy} bars={contribBy === 'stock' ? topContribs : sectorBars} isSector={contribBy === 'sector'} />
             </div>
           </div>
 
-          {/* Sector Points Contributors */}
-          {sectorContribs.length > 0 && (() => {
-            const max = Math.max(...sectorContribs.map(e => Math.abs(e.pts)), 0.01)
-            const net = sectorContribs.reduce((t, e) => t + e.pts, 0)
-            return (
-              <div className="card" style={{ padding: 16 }}>
-                <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
-                  <div>
-                    <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                      SECTOR POINTS CONTRIBUTORS — {kse?.label}
-                    </p>
-                    <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                      Index points added or taken away by each sector today
-                    </p>
-                  </div>
-                  <p className="text-[12px] font-semibold font-number" style={{ color: 'var(--text-secondary)' }}>
-                    Net <span className="font-bold" style={{ color: net >= 0 ? '#16a34a' : '#ef4444' }}>{net >= 0 ? '+' : ''}{net.toFixed(2)} pts</span>
-                  </p>
-                </div>
-
-                {/* Gainers (left) · Losers (right) */}
-                <div className="space-y-6">
-                  {([
-                    { key: 'g', title: 'Sector gainers', color: '#22c55e', bar: '#22c55e', Icon: TrendingUp,   list: sectorContribs.filter(e => e.pts > 0) },
-                    { key: 'l', title: 'Sector losers',  color: '#ef4444', bar: '#ef4444', Icon: TrendingDown, list: sectorContribs.filter(e => e.pts < 0).reverse() },
-                  ] as const).map(col => {
-                    const sum = col.list.reduce((t, e) => t + e.pts, 0)
-                    return (
-                      <div key={col.key} className="rounded-xl overflow-hidden"
-                        style={{ border: `1px solid color-mix(in srgb, ${col.color} 35%, var(--bg-border))` }}>
-                        <div className="flex items-center justify-between gap-2 px-4 py-3"
-                          style={{ background: `color-mix(in srgb, ${col.color} 10%, var(--bg-card))` }}>
-                          <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider" style={{ color: col.color }}>
-                            <col.Icon size={16} /> {col.title}
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold font-number" style={{ background: `color-mix(in srgb, ${col.color} 18%, transparent)` }}>{col.list.length} sectors</span>
-                          </p>
-                          <p className="text-[15px] font-extrabold font-number" style={{ color: col.color }}>{sum >= 0 ? '+' : ''}{sum.toFixed(2)} pts</p>
-                        </div>
-                        {col.list.length === 0
-                          ? <p className="px-3 py-6 text-center text-[12px]" style={{ color: 'var(--text-secondary)' }}>No sectors</p>
-                          : <div className="grid grid-cols-1 lg:grid-cols-2">{col.list.map((e, i) => (
-                            <div key={e.sector} className="px-4 py-2.5 lg:even:border-l lg:even:border-l-[var(--bg-border)]" style={{ borderTop: '1px solid var(--bg-border)' }}>
-                              <div className="flex items-center gap-3">
-                                <p className="w-[42%] min-w-0 flex items-center gap-2 text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }} title={e.sector}>
-                                  <span className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold font-number" style={{ background: `color-mix(in srgb, ${col.color} 15%, transparent)`, color: col.color }}>{i + 1}</span>
-                                  <span className="truncate">{e.sector}</span>
-                                </p>
-                                <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-hover)' }}>
-                                  <div className="h-full rounded-full" style={{ width: `${(Math.abs(e.pts) / max) * 100}%`, background: col.bar }} />
-                                </div>
-                                <span className="w-[70px] text-right text-[14.5px] font-extrabold font-number" style={{ color: col.color }}>
-                                  {e.pts >= 0 ? '+' : ''}{e.pts.toFixed(2)}
-                                </span>
-                              </div>
-                              <p className="mt-1 pl-8 text-[12px] font-medium font-number truncate" style={{ color: 'var(--text-primary)', opacity: 0.8 }}>
-                                {e.weight.toFixed(2)}% weight · {e.n} stocks <span style={{ color: '#16a34a' }}>{e.up}▲</span> <span style={{ color: '#ef4444' }}>{e.down}▼</span>
-                                {e.top && <> · top{' '}
-                                  <Link href={`/stocks/${e.top.symbol}`} className="font-bold hover:underline" style={{ color: '#FEA500' }}>{e.top.symbol}</Link>{' '}
-                                  <span style={{ color: e.top.pts >= 0 ? '#16a34a' : '#ef4444' }}>{e.top.pts >= 0 ? '+' : ''}{e.top.pts.toFixed(2)}</span>
-                                </>}
-                              </p>
-                            </div>
-                          ))}</div>}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })()}
 
         </>
       )}

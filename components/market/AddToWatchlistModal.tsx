@@ -144,7 +144,7 @@ export default function AddToWatchlistModal({ open, onClose, existing, onAdded }
                   className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-opacity disabled:cursor-default"
                   style={inList
                     ? { background: 'rgba(22,163,74,0.12)', color: '#16a34a' }
-                    : { background: '#FEA500', color: '#fff' }}>
+                    : { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' }}>
                   {adding === x.symbol ? <Loader2 size={12} className="animate-spin" />
                     : inList ? <><Check size={12} /> Added</> : <><Plus size={12} /> Add</>}
                 </button>

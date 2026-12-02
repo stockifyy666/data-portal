@@ -4,7 +4,7 @@
 import { csUatGet }                from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }            from '@/lib/capitalstake/endpoints'
 import { cacheGet, cacheSet,
-         CACHE_KEYS, TTL_SECONDS } from '@/lib/redis/cache'
+         CACHE_KEYS, TTL_SECONDS, activeStocksOnly } from '@/lib/redis/cache'
 import { getContent, saveContent } from '@/lib/supabase/content'
 import { trackChartAPICall }       from '@/lib/utils/rateLimit'
 import type { RawStock }           from '@/types/capitalstake'
@@ -45,7 +45,7 @@ export async function getAllStocks(): Promise<RawStock[]> {
   if (!stocks || stocks.length === 0) {
     await trackChartAPICall('GET /3.0/market/stocks')
     const res = await csUatGet<{ status: string; data: RawStock[] }>(CS_ENDPOINTS.STOCKS_LIST)
-    stocks = res.data ?? []
+    stocks = activeStocksOnly(res.data ?? [])
     if (stocks.length > 0) await cacheSet(CACHE_KEYS.allStocks(), stocks, TTL_SECONDS.STOCKS_LIST)
   }
   return stocks

@@ -68,7 +68,24 @@ export const TTL_SECONDS = {
 // cacheGet — Read a value from Redis cache
 // Returns the cached data if it exists and has not expired, otherwise null.
 // =============================================================================
+// ── Stock list filter ────────────────────────────────────────────────────────
+// /3.0/market/stocks also returns inactive (status 0), hidden (3) and rights (type 2)
+// symbols. The platform shows active (1) and suspended (2) stocks only, so the list is
+// filtered here — every route reads/writes it through cacheGet/cacheSet.
+const STOCKS_KEY = 'market:stocks:all'
+type StockRow = { status?: number; type?: number }
+export function activeStocksOnly<T>(list: T): T {
+  if (!Array.isArray(list)) return list
+  return list.filter((s: StockRow) =>
+    (s?.status === undefined || s.status === 1 || s.status === 2) && s?.type !== 2) as unknown as T
+}
+
 export async function cacheGet<T>(key: string): Promise<T | null> {
+  const v = await cacheGetRaw<T>(key)
+  return key === STOCKS_KEY && v ? activeStocksOnly(v) : v
+}
+
+async function cacheGetRaw<T>(key: string): Promise<T | null> {
   try {
     // Fetch as string then parse manually — avoids Upstash double-serialization
     // on large objects where redis.get<T>() can return a string instead of T
@@ -85,6 +102,7 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
 }
 
 export async function cacheSet<T>(key: string, value: T, ttl: number): Promise<void> {
+  if (key === STOCKS_KEY) value = activeStocksOnly(value)
   try {
     // Serialize to string explicitly — prevents Upstash from double-encoding objects
     const serialized = typeof value === 'string' ? value : JSON.stringify(value)
@@ -124,7 +142,8 @@ export async function withCache<T>(
   if (_inflight.has(key)) return _inflight.get(key) as Promise<T>
 
   // Step 3: Cache miss — start one Capital Stake API call and register it
-  const promise = fetcher().then(async fresh => {
+  const promise = fetcher().then(async raw => {
+    const fresh = key === STOCKS_KEY ? activeStocksOnly(raw) : raw
     await cacheSet(key, fresh, ttl)
     _inflight.delete(key)
     return fresh

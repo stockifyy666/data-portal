@@ -1,7 +1,7 @@
 import { NextResponse }                               from 'next/server'
 import { getStatement } from '@/lib/supabase/financials'
 import { patAndEquity, liveDividendYield } from '@/lib/fundamentals/derived'
-import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS } from '@/lib/redis/cache'
+import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS, activeStocksOnly } from '@/lib/redis/cache'
 import { csUatGet }                                     from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                                 from '@/lib/capitalstake/endpoints'
 import { trackChartAPICall }                            from '@/lib/utils/rateLimit'
@@ -167,7 +167,7 @@ export async function GET(
     if (!stocks) {
       await trackChartAPICall('GET /3.0/market/stocks')
       const res = await csUatGet<{ status: string; data: RawStock[] }>(CS_ENDPOINTS.STOCKS_LIST)
-      stocks = res.data ?? []
+      stocks = activeStocksOnly(res.data ?? [])
       if (stocks.length > 0) await cacheSet(CACHE_KEYS.allStocks(), stocks, TTL_SECONDS.STOCKS_LIST)
     }
 

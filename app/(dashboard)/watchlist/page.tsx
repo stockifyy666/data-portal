@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Star, TrendingUp, TrendingDown, Trash2, Loader2, LayoutGrid, List, BookmarkPlus, BookMarked, Search, ArrowRight, Plus } from 'lucide-react'
+import { Star, TrendingUp, TrendingDown, Trash2, Loader2, LayoutGrid, List, BookmarkPlus, BookMarked, Search, ArrowRight, Plus, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import AddToWatchlistModal from '@/components/market/AddToWatchlistModal'
 import toast from 'react-hot-toast'
 import { formatPrice, formatChange, getChangeColor } from '@/lib/utils/format'
@@ -84,6 +84,19 @@ export default function WatchlistPage() {
     try { localStorage.setItem(VIEW_KEY, v) } catch {}
   }
   const [addOpen,  setAddOpen]  = useState(false)
+  // Column sort: click a header → ascending, click again → descending, third click → off
+  type SortKey = 'symbol' | 'name' | 'added_price' | 'price' | 'change' | 'changePct' | 'volume'
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' } | null>(null)
+  const toggleSort = (key: SortKey) => setSort(cur =>
+    !cur || cur.key !== key ? { key, dir: 'asc' } : cur.dir === 'asc' ? { key, dir: 'desc' } : null)
+  const sortRows = useCallback((list: EnrichedItem[]) => {
+    if (!sort) return list
+    const m = sort.dir === 'asc' ? 1 : -1
+    return [...list].sort((a, b) => {
+      const x = a[sort.key], y = b[sort.key]
+      return typeof x === 'string' ? m * x.localeCompare(String(y)) : m * ((Number(x) || 0) - (Number(y) || 0))
+    })
+  }, [sort])
   const closeAdd = useCallback(() => setAddOpen(false), [])
 
   const loadData = useCallback(async () => {
@@ -217,16 +230,28 @@ export default function WatchlistPage() {
 
   const COL_WIDTHS = ['13%', '25%', '12%', '11%', '11%', '12%', '11%', '5%']
   const COL_LABELS = ['Symbol', 'Company', 'Added Price', 'Price', 'Change', '% Chg', 'Volume', '']
+  const COL_KEYS: (SortKey | null)[] = ['symbol', 'name', 'added_price', 'price', 'change', 'changePct', 'volume', null]
 
-  function TableHead() {
+  function TableHead({ sortable = false }: { sortable?: boolean }) {
     return (
       <thead>
         <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
           {COL_LABELS.map((col, i) => (
             <th key={col + i}
                 className="text-left py-2.5 px-2 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
-                style={{ color: 'var(--text-primary)', width: COL_WIDTHS[i] }}>
-              {col}
+                style={{ color: 'var(--text-primary)', width: COL_WIDTHS[i] }}
+                aria-sort={sortable && COL_KEYS[i] && sort?.key === COL_KEYS[i] ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+              {sortable && COL_KEYS[i] ? (
+                <button type="button" onClick={() => toggleSort(COL_KEYS[i]!)}
+                  className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-[#FEA500] transition-colors"
+                  style={{ color: sort?.key === COL_KEYS[i] ? '#FEA500' : undefined }}
+                  title="Sort">
+                  {col}
+                  {sort?.key === COL_KEYS[i]
+                    ? (sort.dir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />)
+                    : <ArrowUpDown size={11} className="opacity-40" />}
+                </button>
+              ) : col}
             </th>
           ))}
         </tr>
@@ -268,7 +293,7 @@ export default function WatchlistPage() {
           )}
           <button onClick={() => setAddOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
-            style={{ background: '#FEA500', color: '#fff' }}>
+            style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' }}>
             <Plus size={14} strokeWidth={2.5} />
             Add stock
           </button>
@@ -326,9 +351,9 @@ export default function WatchlistPage() {
         /* ── List view ── */
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-xs table-fixed">
-            <TableHead />
+            <TableHead sortable />
             <tbody>
-              {items.map(item => <Row key={item.id} item={item} />)}
+              {sortRows(items).map(item => <Row key={item.id} item={item} />)}
             </tbody>
           </table>
         </div>

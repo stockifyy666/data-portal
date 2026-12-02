@@ -1,6 +1,6 @@
 import { NextResponse }                       from 'next/server'
 import { cacheGet, cacheSet,
-         CACHE_KEYS, TTL_SECONDS }            from '@/lib/redis/cache'
+         CACHE_KEYS, TTL_SECONDS, activeStocksOnly }            from '@/lib/redis/cache'
 import { csUatGet }                           from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                       from '@/lib/capitalstake/endpoints'
 import { trackChartAPICall }                  from '@/lib/utils/rateLimit'
@@ -38,7 +38,7 @@ async function getStocks(): Promise<RawStock[]> {
   if (cached) return cached
   await trackChartAPICall('GET /3.0/market/stocks')
   const res = await csUatGet<{ status: string; data: RawStock[] }>(CS_ENDPOINTS.STOCKS_LIST)
-  const data = res.data ?? []
+  const data = activeStocksOnly(res.data ?? [])
   if (data.length > 0) await cacheSet(CACHE_KEYS.allStocks(), data, TTL_SECONDS.STOCKS_LIST)
   return data
 }

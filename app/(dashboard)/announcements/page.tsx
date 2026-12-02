@@ -4,10 +4,14 @@
 // (cash dividend, bonus, right, split). Data: /api/market/upcoming, built from the
 // announcements + payouts we already store in Supabase.
 
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Megaphone, CalendarClock, HandCoins, Search, MapPin, Clock, FileText, RefreshCw, BarChart3, Newspaper } from 'lucide-react'
 import SymbolLogo from '@/components/ui/SymbolLogo'
+import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
+
+// Symbols that are Shariah compliant (KMI), loaded once from the quotes feed
+const KmiCtx = createContext<Set<string>>(new Set())
 import { cachedFetch } from '@/lib/utils/clientCache'
 
 type Tab = 'meetings' | 'payouts' | 'results' | 'news'
@@ -87,6 +91,7 @@ function PayoutChips({ p }: { p: Payout }) {
 }
 
 function Stock({ symbol, name }: { symbol: string; name: string }) {
+  const kmi = useContext(KmiCtx)
   if (symbol === 'PSX') return (
     <div className="flex items-center gap-2.5 min-w-0">
       <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[10px] font-black"
@@ -101,7 +106,10 @@ function Stock({ symbol, name }: { symbol: string; name: string }) {
     <div className="flex items-center gap-2.5 min-w-0">
       <SymbolLogo symbol={symbol} size={32} />
       <div className="min-w-0">
-        <Link href={`/stocks/${symbol}`} prefetch={false} className="font-bold text-[13px] hover:underline" style={{ color: '#FEA500' }}>{symbol}</Link>
+        <span className="flex items-center gap-1">
+          <Link href={`/stocks/${symbol}`} prefetch={false} className="font-bold text-[13px] hover:underline" style={{ color: '#FEA500' }}>{symbol}</Link>
+          {kmi.has(symbol) && <KMIBadge />}
+        </span>
         <p className="text-[11px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }} title={name}>{name}</p>
       </div>
     </div>
@@ -164,6 +172,12 @@ export default function AnnouncementsPage() {
   const [q, setQ]       = useState('')
   const [data, setData] = useState<{ meetings: Meeting[]; payouts: Payout[] } | null>(null)
   const [error, setError] = useState(false)
+  const [kmi, setKmi] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    cachedFetch<{ quotes: { symbol: string; indexKeys?: string[] }[] }>('/api/market/quotes', 5 * 60_000)
+      .then(j => setKmi(new Set((j.quotes ?? []).filter(x => isKMI(x.indexKeys, x.symbol)).map(x => x.symbol))))
+      .catch(() => {})
+  }, [])
 
   const [res, setRes] = useState<Result[] | null>(null)
   const [ann, setAnn] = useState<AnnItem[] | null>(null)
@@ -231,6 +245,7 @@ export default function AnnouncementsPage() {
   )
 
   return (
+    <KmiCtx.Provider value={kmi}>
     <div className="space-y-5 animate-data">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -545,5 +560,6 @@ export default function AnnouncementsPage() {
         </div>
       </div>
     </div>
+    </KmiCtx.Provider>
   )
 }

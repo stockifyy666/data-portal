@@ -6,6 +6,7 @@ import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Chec
 import toast from 'react-hot-toast'
 import { formatPrice, formatVolume }    from '@/lib/utils/format'
 import { cachedFetch }                  from '@/lib/utils/clientCache'
+import StockStatusChip from '@/components/ui/StockStatusChip'
 import KMIBadge                         from '@/components/ui/KMIBadge'
 import SymbolLogo                        from '@/components/ui/SymbolLogo'
 import type { MergedStock }             from '@/types/capitalstake'
@@ -243,6 +244,10 @@ export default function StockBrowser() {
     if (search.trim()) {
       const q = search.toUpperCase().trim()
       list = list.filter(s => s.symbol.includes(q) || s.name.toUpperCase().includes(q))
+    } else {
+      // Suspended / defaulter companies are left out of the list — they appear only when
+      // searched for (and their detail page still opens normally)
+      list = list.filter(s => s.status !== 2 && s.type !== 5)
     }
 
     return list.sort((a, b) => a.symbol.localeCompare(b.symbol))
@@ -266,9 +271,9 @@ export default function StockBrowser() {
   return (
     <div className="card">
       {/* Filter bar */}
-      <div className="flex flex-wrap items-end gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-3 mb-5">
         {/* Index dropdown */}
-        <div className="flex flex-col gap-1 min-w-[150px]">
+        <div className="flex flex-col gap-1 min-w-0 sm:min-w-[150px]">
           <label className="text-[10px] font-semibold uppercase tracking-wider"
                  style={{ color: 'var(--text-secondary)' }}>
             Index
@@ -281,7 +286,7 @@ export default function StockBrowser() {
         </div>
 
         {/* Industry / Sector dropdown */}
-        <div className="flex flex-col gap-1 min-w-[190px]">
+        <div className="flex flex-col gap-1 min-w-0 sm:min-w-[190px]">
           <label className="text-[10px] font-semibold uppercase tracking-wider"
                  style={{ color: 'var(--text-secondary)' }}>
             Sector
@@ -294,7 +299,7 @@ export default function StockBrowser() {
         </div>
 
         {/* Search */}
-        <div className="flex flex-col gap-1 flex-1 min-w-[180px]" style={{ position: 'relative', zIndex: 50 }}>
+        <div className="flex flex-col gap-1 flex-1 min-w-0 sm:min-w-[180px]" style={{ position: 'relative', zIndex: 50 }}>
           <label className="text-[10px] font-semibold uppercase tracking-wider"
                  style={{ color: 'var(--text-secondary)' }}>
             Search
@@ -324,7 +329,7 @@ export default function StockBrowser() {
             <button
               onClick={clearFilters}
               disabled={!hasFilter}
-              className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium
+              className="shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium
                          transition-colors disabled:opacity-30"
               style={hasFilter
                 ? { background: 'linear-gradient(135deg, #FEA500, #986300)', color: 'white' }
@@ -357,6 +362,7 @@ export default function StockBrowser() {
                         <div className="flex items-center gap-1">
                           <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{s.symbol}</p>
                           {(s.listed_in?.includes('KMI30') || s.listed_in?.includes('KMIALLSHR')) && <KMIBadge />}
+                        <StockStatusChip type={s.type} status={s.status} short />
                         </div>
                         <p className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</p>
                       </div>
@@ -387,10 +393,14 @@ export default function StockBrowser() {
 
       {/* Result count */}
       {!loading && (
-        <p className="text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-          Showing {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} securities
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+          <span>Showing {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} securities
           {indexKey   && ` · ${INDEX_OPTIONS.find(o => o.value === indexKey)?.label}`}
-          {sectorCode && ` · ${SECTOR_NAMES[sectorCode] ?? sectorCode}`}
+          {sectorCode && ` · ${SECTOR_NAMES[sectorCode] ?? sectorCode}`}</span>
+          {search.trim() && filtered.some(s => s.status === 2 || s.type === 5) && <span className="inline-flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1"><StockStatusChip status={2} short /> Suspended</span>
+            <span className="inline-flex items-center gap-1"><StockStatusChip type={5} short /> Non-Compliant</span>
+          </span>}
         </p>
       )}
 
@@ -449,6 +459,7 @@ export default function StockBrowser() {
                           {s.symbol}
                         </Link>
                         {(s.listed_in?.includes('KMI30') || s.listed_in?.includes('KMIALLSHR')) && <KMIBadge />}
+                        <StockStatusChip type={s.type} status={s.status} short />
                       </div>
                     </div>
                   </td>
