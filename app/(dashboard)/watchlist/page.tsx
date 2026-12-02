@@ -185,7 +185,7 @@ export default function WatchlistPage() {
           <div className="flex items-center gap-2">
             <SymbolLogo symbol={item.symbol} size={24} />
             <div className="flex items-center gap-1">
-              <Link href={`/stocks/${item.symbol}`} className="font-bold hover:underline" style={{ color: '#FEA500' }}>
+              <Link prefetch={false} href={`/stocks/${item.symbol}`} className="font-bold hover:underline" style={{ color: '#FEA500' }}>
                 {item.symbol}
               </Link>
               {isKMI(item.indexKeys, item.symbol) && <KMIBadge />}
@@ -193,7 +193,7 @@ export default function WatchlistPage() {
           </div>
         </td>
         <td className="whitespace-nowrap py-2.5 px-2 truncate overflow-hidden">
-          <Link href={`/stocks/${item.symbol}`} className="hover:underline" style={{ color: 'var(--text-secondary)' }}>{item.name}</Link>
+          <Link prefetch={false} href={`/stocks/${item.symbol}`} className="hover:underline" style={{ color: 'var(--text-secondary)' }}>{item.name}</Link>
         </td>
         <td className="whitespace-nowrap py-2.5 px-2 font-number" style={{ color: 'var(--text-secondary)' }}>
           {item.added_price > 0 ? formatPrice(item.added_price) : '—'}

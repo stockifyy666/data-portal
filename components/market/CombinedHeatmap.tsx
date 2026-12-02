@@ -247,7 +247,7 @@ export default function CombinedHeatmap() {
                 const fs       = Math.min(14, Math.max(7, Math.min(approxPxW / 5.5, approxPxH / 3.5)))
 
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={stock.symbol}
                     href={`/stocks/${stock.symbol}`}
                     title={`${stock.symbol} — ${stock.name}\nPrice: ${stock.price.toFixed(2)}\nChange: ${stock.changePct >= 0 ? '+' : ''}${stock.changePct.toFixed(2)}%`}

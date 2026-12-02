@@ -117,7 +117,7 @@ export default function GainersLosers({ type }: Props) {
           </div>
 
           {sorted.map(m => (
-            <Link
+            <Link prefetch={false}
               key={m.symbol}
               href={`/stocks/${m.symbol}`}
               className="flex items-center py-1.5 rounded -mx-1 px-1 transition-colors"

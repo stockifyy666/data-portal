@@ -317,7 +317,7 @@ export default function MorningBrief({ userName }: { userName?: string }) {
               {topStocks.map((s, i) => {
                 const medals = ['🥇', '🥈', '🥉']
                 return (
-                  <Link key={s.symbol} href={`/stocks/${s.symbol}`}
+                  <Link prefetch={false} key={s.symbol} href={`/stocks/${s.symbol}`}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group"
                     style={{ backgroundColor: 'var(--bg-hover)' }}
                     onMouseEnter={e => (e.currentTarget.style.borderColor = '#FEA500')}

@@ -524,7 +524,7 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
             {isSector
               ? <span style={{ color: '#FEA500' }}>{tip.name}</span>
               : <>
-                  <Link href={`/stocks/${tip.symbol}`} style={{ color: '#FEA500', textDecoration: 'none' }}>{tip.symbol}</Link>
+                  <Link prefetch={false} href={`/stocks/${tip.symbol}`} style={{ color: '#FEA500', textDecoration: 'none' }}>{tip.symbol}</Link>
                   <span style={{ fontWeight: 400, fontSize: 10, color: 'var(--text-secondary)', marginLeft: 8 }}>{tip.name}</span>
                 </>}
           </div>
@@ -1095,7 +1095,7 @@ export default function IndicesPage() {
                         const chg = q.changePct ?? 0
                         const up2 = chg >= 0
                         return (
-                          <Link key={q.symbol} href={`/stocks/${q.symbol}`}
+                          <Link prefetch={false} key={q.symbol} href={`/stocks/${q.symbol}`}
                             style={{
                               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                               padding: '10px 14px', borderRadius: 8, textDecoration: 'none',
@@ -1162,7 +1162,7 @@ export default function IndicesPage() {
                   {(contribBy === 'stock' ? (topContribsSplit?.g ?? []) : sectorBars.filter(b => b.pts >= 0)).slice(0, 8).map((b, _i, arr) => (
                     <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.15)' }}>
                       {contribBy === 'stock'
-                        ? <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
                         : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>
@@ -1182,7 +1182,7 @@ export default function IndicesPage() {
                   {(contribBy === 'stock' ? (topContribsSplit?.l ?? []) : sectorBars.filter(b => b.pts < 0)).slice(0, 8).map((b, _i, arr) => (
                     <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.15)' }}>
                       {contribBy === 'stock'
-                        ? <Link href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
+                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
                         : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>

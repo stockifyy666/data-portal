@@ -53,7 +53,7 @@ type SectorGroup = { code: string; name: string; stocks: StockItem[]; totalVolum
 
 function StockBox({ stock, compact }: { stock: StockItem; compact?: boolean }) {
   return (
-    <Link
+    <Link prefetch={false}
       href={`/stocks/${stock.symbol}`}
       title={`${stock.symbol} — ${stock.name}\nPrice: ${stock.price.toFixed(2)}\nChange: ${stock.changePct >= 0 ? '+' : ''}${stock.changePct.toFixed(2)}%`}
       className={`${heatColorCls(stock.changePct)} text-white rounded flex flex-col items-center justify-center
@@ -175,7 +175,7 @@ function SectorModal({ sector, onClose }: { sector: SectorGroup; onClose: () => 
                       onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)'}
                       onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'}>
                     <td className="py-2.5 px-4">
-                      <Link href={`/stocks/${s.symbol}`} onClick={onClose}
+                      <Link prefetch={false} href={`/stocks/${s.symbol}`} onClick={onClose}
                             className="font-bold hover:underline" style={{ color: '#FEA500' }}>
                         {s.symbol}
                       </Link>

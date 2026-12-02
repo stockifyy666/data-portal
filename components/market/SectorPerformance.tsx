@@ -114,7 +114,7 @@ function SectorStocksModal({ sector, onClose }: { sector: ActiveSector; onClose:
                       <div className="flex items-center gap-2 min-w-0">
                         <SymbolLogo symbol={s.symbol} size={24} />
                         <div className="min-w-0">
-                          <Link href={`/stocks/${s.symbol}`} onClick={onClose}
+                          <Link prefetch={false} href={`/stocks/${s.symbol}`} onClick={onClose}
                             className="font-bold hover:underline" style={{ color: '#FEA500' }}>{s.symbol}</Link>
                           {/* Phones: company name under the symbol (no room for its own column) */}
                           <p className="sm:hidden text-[10px] truncate max-w-[110px]" style={{ color: 'var(--text-muted)' }}>{s.name}</p>
