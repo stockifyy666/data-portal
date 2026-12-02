@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { safeNextPath } from '@/lib/utils/safeRedirect'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { createClient } from '@/lib/supabase/client'
 import { SHOW_FACEBOOK_LOGIN } from '@/lib/features'
@@ -18,9 +19,8 @@ export default function LoginPage() {
   const [error,    setError]    = useState<string | null>(null)
 
   function safeRedirect(fallback = '/dashboard') {
-    const next = new URLSearchParams(window.location.search).get('next') ?? ''
     // Only allow internal paths — block open redirects
-    const destination = next.startsWith('/') && !next.startsWith('//') ? next : fallback
+    const destination = safeNextPath(new URLSearchParams(window.location.search).get('next'), fallback)
     window.location.replace(destination)
   }
 
@@ -44,8 +44,7 @@ export default function LoginPage() {
   async function handleOAuth(provider: 'google' | 'facebook') {
     const setBusy = provider === 'google' ? setGLoading : setFLoading
     setBusy(true); setError(null)
-    const next = new URLSearchParams(window.location.search).get('next') ?? '/dashboard'
-    const destination = next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
+    const destination = safeNextPath(new URLSearchParams(window.location.search).get('next'))
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(destination)}` },

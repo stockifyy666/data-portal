@@ -13,7 +13,7 @@ export function isKMI(indexKeys?: string[], symbol?: string): boolean {
   return indexKeys.includes('KMI30') || indexKeys.includes('KMIALLSHR')
 }
 
-export default function KMIBadge({ className = '' }: { className?: string }) {
+export default function KMIBadge({ className = '', size = 16 }: { className?: string; size?: number }) {
   return (
     <span
       title="Shariah Compliant (KMI)"
@@ -21,7 +21,7 @@ export default function KMIBadge({ className = '' }: { className?: string }) {
       style={{ color: '#16a34a', lineHeight: 1 }}
       aria-label="Shariah Compliant"
     >
-      <FaMosque size={16} />
+      <FaMosque size={size} />
     </span>
   )
 }

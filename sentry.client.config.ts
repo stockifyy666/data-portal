@@ -8,7 +8,7 @@ Sentry.init({
   replaysSessionSampleRate: 0, // don't record normal sessions (saves quota)
   integrations: [
     Sentry.replayIntegration({
-      maskAllText: false,
+      maskAllText: true,
       blockAllMedia: false,
     }),
   ],

@@ -34,8 +34,9 @@ export async function DELETE(req: NextRequest) {
 
     // Check target user's role — admins cannot delete superadmins
     const { data: targetAuth } = await service.auth.admin.getUserById(userId)
-    const targetRole = targetAuth?.user?.app_metadata?.role as string | undefined
-    if (targetRole === 'superadmin' && role !== 'superadmin') {
+    const { data: prof } = await service.from('profiles').select('role').eq('id', userId).maybeSingle()
+    const targetIsSuper = targetAuth?.user?.app_metadata?.role === 'superadmin' || prof?.role === 'superadmin'
+    if (targetIsSuper && role !== 'superadmin') {
       return NextResponse.json({ error: 'Only superadmins can delete superadmin accounts' }, { status: 403 })
     }
 

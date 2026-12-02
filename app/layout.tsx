@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Barlow, Montserrat } from 'next/font/google'
+import { Inter, Barlow, Montserrat, Noto_Nastaliq_Urdu } from 'next/font/google'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { Toaster } from 'react-hot-toast'
 import { Analytics } from '@vercel/analytics/react'
@@ -24,6 +24,16 @@ const montserrat = Montserrat({
   weight: ['600', '700', '800'],
   variable: '--font-ticker',
   display: 'swap',
+})
+
+// Urdu (Nastaliq) — used only for Urdu/Arabic-script characters, which Inter
+// doesn't have, so English text is unaffected. Not preloaded: most pages have no Urdu.
+const urdu = Noto_Nastaliq_Urdu({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-urdu',
+  display: 'swap',
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -54,7 +64,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
     >
-      <body className={`${inter.variable} ${barlow.variable} ${montserrat.variable} antialiased`}>
+      <body className={`${inter.variable} ${barlow.variable} ${montserrat.variable} ${urdu.variable} antialiased`}>
         <ThemeProvider>
           {children}
           <Toaster

@@ -131,17 +131,12 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
                 </p>
               </div>
 
-              {/* Title + code */}
+              {/* Title (internal PSX form codes like MISV001 / NAPV1019 are not shown to users) */}
               <div className="flex-1 min-w-0 basis-full sm:basis-auto">
                 <p className="text-sm font-medium leading-snug" style={{ color: 'var(--text-primary)' }}>
                   {ann.title}
                 </p>
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  {ann.announcementType && (
-                    <span className="text-[10px] font-semibold tracking-wide" style={{ color: '#FEA500' }}>
-                      {ann.announcementType}
-                    </span>
-                  )}
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap empty:hidden">
                   {ann.dividend != null && (
                     <span className="text-[10px] font-semibold text-amber-600">
                       Dividend: Rs {ann.dividend}

@@ -43,16 +43,46 @@ async function quote(m: typeof MARKETS[number]): Promise<Item> {
   return { key: m.key, label: m.label, price, change, changePct: prev ? change / prev : 0, prefix: m.prefix, dp: m.dp }
 }
 
+// Coal: no free live/delayed feed exists (exchange data is paid), so we show the
+// monthly Australian Newcastle benchmark (IMF via FRED, free, no key), cached 12 h.
+// Change = vs the previous month. Label carries the month so it isn't read as live.
+async function coal(): Promise<Item | null> {
+  try {
+    return await withCache('global:coal:v1', 12 * 3600, async () => {
+      const res = await fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCOALAUUSDM&cosd=2024-01-01', {
+        cache: 'no-store', headers: { 'User-Agent': 'curl/8' }, signal: AbortSignal.timeout(10000),
+      })
+      if (!res.ok) throw new Error(`FRED ${res.status}`)
+      const rows = (await res.text()).trim().split(/\r?\n/).slice(1)
+        .map(l => l.split(',')).filter(([, v]) => v && v !== '.' && !isNaN(+v))
+      if (rows.length < 2) throw new Error('FRED coal: not enough data')
+      const [d, v] = rows[rows.length - 1], [, pv] = rows[rows.length - 2]
+      const price = +v, prev = +pv, change = price - prev
+      const mon = new Date(d + 'T00:00:00Z').toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }).toUpperCase()
+      return { key: 'coal', label: `COAL (${mon})`, price, change, changePct: prev ? change / prev : 0, prefix: '$', dp: 2 }
+    })
+  } catch { return null }
+}
+
 export async function GET() {
   try {
-    const items = await withCache('global:ticker:v2', 60, async () => {
+    const coalP = coal()   // runs alongside the Yahoo fetch
+    const items = await withCache('global:ticker:v5', 60, async () => {
       const res = await Promise.allSettled(MARKETS.map(quote))
       const ok  = res.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []))
       if (!ok.length) throw new Error('No international prices available')
       return ok
     })
-    return NextResponse.json({ items }, { headers: { 'Cache-Control': 'no-store' } })
+    const c = await coalP
+    // Build a new list — never mutate the cached array (it's reused across requests,
+    // which is what made COAL appear twice)
+    const out = items.filter(x => x.key !== 'coal')
+    if (c) {
+      const i = out.findIndex(x => x.key === 'brent')
+      out.splice(i >= 0 ? i + 1 : out.length, 0, c)
+    }
+    return NextResponse.json({ items: out }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) {
-    return NextResponse.json({ items: [], error: e instanceof Error ? e.message : 'error' }, { status: 502 })
+    return NextResponse.json({ items: [], error: 'Global prices temporarily unavailable' }, { status: 502 })
   }
 }

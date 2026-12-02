@@ -6,6 +6,7 @@ import Link          from 'next/link'
 import Image         from 'next/image'
 import logo          from '@/public/images/logo.svg'
 import Sidebar       from '@/components/layout/Sidebar'
+import StockSearch   from '@/components/market/StockSearchModal'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
 import WhatsNewToast from '@/components/layout/WhatsNewToast'
@@ -42,7 +43,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className={`group/logo absolute inset-y-0 left-0 z-30 border-r overflow-hidden transition-[width] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] ${collapsed ? 'w-16' : 'w-56'}`}
             style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--bg-border)' }}>
             <Link href="/dashboard" aria-label="Stockifyy home" className="absolute inset-y-0 left-0 w-56">
-              <Image src={logo} alt="Stockifyy" width={132} height={37} priority
+              <Image src={logo} alt="Stockifyy" width={132} height={37} priority style={{ height: 'auto' }}
                 className={`max-w-none absolute left-4 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-0' : 'opacity-100'}`} />
               <span role="img" aria-hidden className={`block w-14 h-14 absolute left-1 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-100 group-hover/logo:opacity-0' : 'opacity-0'}`}
                 style={{ background: 'linear-gradient(135deg,#FEA500,#986300)',
@@ -70,8 +71,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
           <div className="absolute left-1/2 -translate-x-1/2">
             <Link href="/dashboard">
-              <Image src={logo} alt="Stockifyy" width={150} height={150} />
+              <Image src={logo} alt="Stockifyy" width={150} height={150} style={{ height: 'auto' }} />
             </Link>
+          </div>
+          {/* Mobile: stock search (icon → popup), on every dashboard page */}
+          <div className="ml-auto">
+            <StockSearch variant="icon" />
           </div>
         </div>
 

@@ -261,7 +261,7 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
                     </td>
                     {/* Role */}
                     <td className="px-4 py-3">
-                      <RoleSelect userId={u.id} currentRole={u.role} viewerRole={viewerRole} />
+                      <RoleSelect userId={u.id} currentRole={u.role} viewerRole={viewerRole} viewerId={viewerId} />
                     </td>
                     {/* Status */}
                     <td className="px-4 py-3">

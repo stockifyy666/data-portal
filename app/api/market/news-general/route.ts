@@ -59,6 +59,6 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     console.error('[API /market/news-general]', msg)
-    return NextResponse.json({ error: msg, data: [] }, { status: 500 })
+    return NextResponse.json({ error: 'Market data temporarily unavailable. Please try again shortly.', data: [] }, { status: 500 })
   }
 }

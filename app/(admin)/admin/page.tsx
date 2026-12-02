@@ -6,6 +6,9 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { getCSAPIUsage }      from '@/lib/utils/rateLimit'
 import { Users, UserPlus, Activity, ShieldCheck, Gauge, ArrowRight, Mail } from 'lucide-react'
 
+// Reads the login cookies on every request — never prerender
+export const dynamic = 'force-dynamic'
+
 const DAILY_LIMIT = 10_000   // Capital Stake contract: requests per day
 const DAY = 86_400_000
 

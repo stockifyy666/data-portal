@@ -220,7 +220,7 @@ export default function AdminFeedbackPage() {
                     {c.label}
                   </span>
                 </div>
-                <p className="text-sm break-words leading-relaxed line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                <p dir="auto" className="text-sm break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
                 {(
 
                   <button onClick={() => setViewFor(it)}
@@ -317,7 +317,7 @@ export default function AdminFeedbackPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="break-words leading-relaxed line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                        <p dir="auto" className="break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
                         {(
 
                   <button onClick={() => setViewFor(it)}

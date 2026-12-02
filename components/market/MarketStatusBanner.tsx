@@ -33,7 +33,8 @@ const CODE_STYLES: Record<string, { rgb: string; light: string; dark: string }> 
   weekend:      { rgb: '239,68,68',   light: '#b91c1c', dark: '#f87171' },
 }
 
-export default function MarketStatusBanner() {
+// Live PKT clock + market status pill — shared by the Dashboard banner and Heatmap
+export function MarketClockPill() {
   const [status, setStatus] = useState<Status | null>(null)
   const { theme } = useTheme()
   const isDark = theme === 'dark'
@@ -62,20 +63,7 @@ export default function MarketStatusBanner() {
   const style = status ? (CODE_STYLES[status.code] ?? CODE_STYLES.after_hours) : null
 
   return (
-    <div className="flex items-center justify-between gap-x-3 gap-y-3 flex-wrap lg:flex-nowrap">
-      <div className="min-w-0">
-        <h1 className="text-base sm:text-xl font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-          Market Overview
-        </h1>
-        <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-          Pakistan Stock Exchange · Live Data
-        </p>
-      </div>
-
-      <div className="order-last w-full flex lg:order-none lg:w-auto lg:flex-1 lg:min-w-0 lg:justify-center lg:px-3 xl:px-4">
-        <StockSearch />
-      </div>
-
+    <>
       {status && style ? (
         <div className="flex flex-col items-end gap-1 shrink-0">
           <div className="inline-flex items-stretch rounded-full overflow-hidden text-[10px] sm:text-[11px] font-semibold"
@@ -127,6 +115,28 @@ export default function MarketStatusBanner() {
         .clock-colon { animation: colonBlink 1s steps(1) infinite; margin: 0 1px; }
         @media (prefers-reduced-motion: reduce) { .dot-breathe, .clock-colon { animation: none } }
       `}</style>
+    </>
+  )
+}
+
+export default function MarketStatusBanner() {
+  return (
+    <div className="flex items-center justify-between gap-x-3 gap-y-3 flex-wrap lg:flex-nowrap">
+      <div className="min-w-0">
+        <h1 className="text-base sm:text-xl font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+          Market Overview
+        </h1>
+        <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          Pakistan Stock Exchange · Live Data
+        </p>
+      </div>
+
+      {/* Phones: search lives in the navbar instead */}
+      <div className="hidden md:flex order-last w-full lg:order-none lg:w-auto lg:flex-1 lg:min-w-0 lg:justify-center lg:px-3 xl:px-4">
+        <StockSearch />
+      </div>
+
+      <MarketClockPill />
     </div>
   )
 }

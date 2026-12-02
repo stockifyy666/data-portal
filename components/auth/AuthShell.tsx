@@ -234,7 +234,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
         <div className="auth-glow" aria-hidden />
 
         <div ref={brandInner} className="relative z-10 flex flex-col h-full w-full max-w-[560px] mx-auto">
-          <Image src="/images/logo.svg" alt="Stockifyy" width={150} height={42} style={{ objectFit: 'contain', objectPosition: 'left' }} priority />
+          <Image src="/images/logo.svg" alt="Stockifyy" width={150} height={42} style={{ height: 'auto', objectFit: 'contain', objectPosition: 'left' }} priority />
 
           <div className="my-auto py-2">
             <p className="text-xs font-semibold" style={{ color: '#94a3b8' }}>
@@ -277,7 +277,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
       <main ref={formSide} className="auth-form-side">
         <div className="flex items-center justify-between w-full max-w-[420px] mx-auto">
           <span className="lg:hidden">
-            <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={36} style={{ objectFit: 'contain' }} priority />
+            <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={36} style={{ height: 'auto', objectFit: 'contain' }} priority />
           </span>
         </div>
 

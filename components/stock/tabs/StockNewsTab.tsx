@@ -35,7 +35,7 @@ export function StockNewsTab({ news, newsLoad }: { news: NewsItem[]; newsLoad: b
   }
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
       {news.map((item, i) => (
         <a key={item.link + i} href={item.link} target="_blank" rel="noopener noreferrer"
           className="group card !p-4 flex gap-4 items-start transition-colors"
@@ -43,7 +43,7 @@ export function StockNewsTab({ news, newsLoad }: { news: NewsItem[]; newsLoad: b
           onMouseLeave={e => (e.currentTarget.style.borderColor = '')}>
           <Thumb src={item.image} />
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold leading-snug group-hover:text-[#FEA500] transition-colors"
+            <p className="text-[15px] font-semibold leading-snug line-clamp-2 group-hover:text-[#FEA500] transition-colors"
               style={{ color: 'var(--text-primary)' }}>
               {item.title}
             </p>

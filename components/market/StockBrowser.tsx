@@ -45,9 +45,10 @@ const SECTOR_NAMES: Record<string, string> = {
   '0838': 'Real Estate',           '0839': 'Textile (Other)',
 }
 
-function FilterSelect({
-  value, onChange, options,
+export function FilterSelect({
+  value, onChange, options, solid = false,
 }: {
+  solid?: boolean   // near-opaque menu, for use over busy/colourful content (heatmap)
   value: string
   onChange: (v: string) => void
   options: { value: string; label: string }[]
@@ -105,7 +106,9 @@ function FilterSelect({
 
       {open && (
         <ul role="listbox" className="absolute left-0 right-0 sm:right-auto mt-1.5 z-[70] sm:min-w-[max(100%,240px)] sm:w-max sm:max-w-[320px] max-h-[min(440px,65vh)] overflow-y-auto rounded-xl p-1 shadow-2xl"
-          style={{ background: 'linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 55%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--bg-card) 40%, transparent))', backdropFilter: 'blur(28px) saturate(180%)', WebkitBackdropFilter: 'blur(28px) saturate(180%)', border: '1px solid rgba(255,255,255,0.14)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)' }}>
+          style={solid
+            ? { background: 'color-mix(in srgb, var(--bg-card) 94%, transparent)', backdropFilter: 'blur(24px) saturate(120%)', WebkitBackdropFilter: 'blur(24px) saturate(120%)', border: '1px solid var(--bg-border)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.35)' }
+            : { background: 'linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 55%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--bg-card) 40%, transparent))', backdropFilter: 'blur(28px) saturate(180%)', WebkitBackdropFilter: 'blur(28px) saturate(180%)', border: '1px solid rgba(255,255,255,0.14)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)' }}>
           {query && (
             <li className="px-3 pt-1.5 pb-2 text-xs flex items-center justify-between gap-2" style={{ color: 'var(--text-secondary)' }}>
               <span>Filter: <span style={{ color: '#FEA500', fontWeight: 700 }}>{query}</span></span>

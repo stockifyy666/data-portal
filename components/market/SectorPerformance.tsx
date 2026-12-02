@@ -5,6 +5,7 @@ import Link                              from 'next/link'
 import { TrendingUp, TrendingDown, X, ArrowUpDown } from 'lucide-react'
 import { cachedFetch }                   from '@/lib/utils/clientCache'
 import SymbolLogo                        from '@/components/ui/SymbolLogo'
+import { FilterSelect }                  from '@/components/market/StockBrowser'
 import type { StockQuote }               from '@/types/market'
 
 type SectorStock  = { symbol: string; name: string; price: number; changePct: number; volume: number }
@@ -68,7 +69,7 @@ function SectorStocksModal({ sector, onClose }: { sector: ActiveSector; onClose:
           style={{ borderBottom: '1px solid var(--bg-border)' }}>
           <div>
             <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{sector.name}</h2>
-            <div className="flex items-center gap-3 mt-1.5">
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5">
               <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                 style={{ backgroundColor: bgColor(sector.avg), color: heatColor(sector.avg) }}>
                 Avg {fmt(sector.avg)}
@@ -88,11 +89,11 @@ function SectorStocksModal({ sector, onClose }: { sector: ActiveSector; onClose:
             <thead className="sticky top-0" style={{ backgroundColor: 'var(--bg-card)' }}>
               <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
                 {(['Symbol','Company'] as const).map(h => (
-                  <th key={h} className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>{h}</th>
+                  <th key={h} className={`text-left py-2.5 px-3 sm:px-4 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${h === 'Company' ? 'hidden sm:table-cell' : ''}`} style={{ color: 'var(--text-primary)' }}>{h}</th>
                 ))}
                 {(['price','change','volume'] as const).map(col => (
                   <th key={col} onClick={() => toggleSort(col)}
-                    className="text-right py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer select-none"
+                    className="text-right py-2.5 px-2 sm:px-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap"
                     style={{ color: sortBy === col ? '#FEA500' : 'var(--text-primary)' }}>
                     <span className="flex items-center justify-end gap-1">
                       {col === 'change' ? 'Chg %' : col.charAt(0).toUpperCase() + col.slice(1)}
@@ -109,23 +110,27 @@ function SectorStocksModal({ sector, onClose }: { sector: ActiveSector; onClose:
                   <tr key={s.symbol} style={{ borderBottom: '1px solid var(--bg-border)' }}
                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)'}
                     onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'}>
-                    <td className="py-2.5 px-4">
-                      <div className="flex items-center gap-2">
+                    <td className="py-2.5 px-3 sm:px-4">
+                      <div className="flex items-center gap-2 min-w-0">
                         <SymbolLogo symbol={s.symbol} size={24} />
-                        <Link href={`/stocks/${s.symbol}`} onClick={onClose}
-                          className="font-bold hover:underline" style={{ color: '#FEA500' }}>{s.symbol}</Link>
+                        <div className="min-w-0">
+                          <Link href={`/stocks/${s.symbol}`} onClick={onClose}
+                            className="font-bold hover:underline" style={{ color: '#FEA500' }}>{s.symbol}</Link>
+                          {/* Phones: company name under the symbol (no room for its own column) */}
+                          <p className="sm:hidden text-[10px] truncate max-w-[110px]" style={{ color: 'var(--text-muted)' }}>{s.name}</p>
+                        </div>
                       </div>
                     </td>
-                    <td className="py-2.5 px-4 max-w-[180px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</td>
-                    <td className="py-2.5 px-4 text-right font-number font-semibold" style={{ color: 'var(--text-primary)' }}>{s.price.toFixed(2)}</td>
-                    <td className="py-2.5 px-4 text-right">
+                    <td className="hidden sm:table-cell py-2.5 px-4 max-w-[180px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</td>
+                    <td className="py-2.5 px-2 sm:px-4 text-right font-number font-semibold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{s.price.toFixed(2)}</td>
+                    <td className="py-2.5 px-2 sm:px-4 text-right whitespace-nowrap">
                       <span className="inline-flex items-center justify-end gap-1 font-number font-bold"
                         style={{ color: up ? '#16a34a' : '#dc2626' }}>
                         {up ? <TrendingUp size={11}/> : <TrendingDown size={11}/>}
                         {fmt(s.changePct)}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-number" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-2.5 pl-2 pr-3 sm:px-4 text-right font-number whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {s.volume >= 1_000_000 ? (s.volume/1_000_000).toFixed(1)+'M'
                        : s.volume >= 1_000    ? (s.volume/1_000).toFixed(0)+'K'
                        : s.volume.toLocaleString()}
@@ -206,7 +211,9 @@ function BarView({ sectors, onSelect }: { sectors: SectorRow[]; onSelect: (s: Se
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-1 p-5">
+    <div className="overflow-x-auto overscroll-x-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+    {/* Phones: rows keep a readable min width and scroll sideways instead of squeezing the bars */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-1 p-5 min-w-[520px] sm:min-w-0">
       <div>
         <div className="flex items-center gap-2 mb-3">
           <div className="w-2 h-2 rounded-full bg-green-500" />
@@ -223,6 +230,7 @@ function BarView({ sectors, onSelect }: { sectors: SectorRow[]; onSelect: (s: Se
           ? losers.map(s => <BarRow key={s.code} s={s} />)
           : <p className="text-[11px] py-4 text-center" style={{ color: 'var(--text-muted)' }}>No declining sectors today</p>}
       </div>
+    </div>
     </div>
   )
 }
@@ -297,9 +305,17 @@ export default function SectorPerformance({ indexFilter }: { indexFilter?: strin
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Index filter */}
+          {/* Index filter — dropdown on phones (same as Stocks page), pills from sm up */}
           {indexFilter === undefined && (
-            <div className="flex gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+            <div className="sm:hidden w-full flex flex-col gap-1">
+              <label className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                Index
+              </label>
+              <FilterSelect value={idxFilt} onChange={setIdxFilt} options={INDEX_FILTER} solid />
+            </div>
+          )}
+          {indexFilter === undefined && (
+            <div className="hidden sm:flex gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
               {INDEX_FILTER.map(f => (
                 <button key={f.value} onClick={() => setIdxFilt(f.value)}
                   className="px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all shrink-0"

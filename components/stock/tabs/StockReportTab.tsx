@@ -164,7 +164,6 @@ export function StockReportTab({ symbol, overview, snapFunds, profile, anns }: P
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>{ann.title}</p>
-                  <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>{ann.announcementType}</span>
                 </div>
               </div>
             ))}

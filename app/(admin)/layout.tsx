@@ -41,7 +41,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Logo */}
       <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid var(--bg-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Image src="/images/logo.svg" alt="Stockifyy" width={110} height={30} style={{ objectFit: 'contain' }} />
+          <Image src="/images/logo.svg" alt="Stockifyy" width={110} height={30} style={{ height: 'auto', objectFit: 'contain' }} />
           <div style={{ marginTop: 6, fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--brand)' }}>
             Admin Panel
           </div>
@@ -152,7 +152,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <button onClick={() => setOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', padding: 4 }}>
             <Menu size={22} />
           </button>
-          <Image src="/images/logo.svg" alt="Stockifyy" width={100} height={26} style={{ objectFit: 'contain' }} />
+          <Image src="/images/logo.svg" alt="Stockifyy" width={100} height={26} style={{ height: 'auto', objectFit: 'contain' }} />
           <button onClick={toggle} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: isDark ? '#FEA500' : 'var(--text-primary)', padding: 4 }}>
             <ThemeIcon size={20} />

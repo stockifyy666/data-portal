@@ -512,9 +512,13 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
           position: 'absolute',
           ...(tip.flipLeft ? { right: `calc(100% - ${tip.x}px + 14px)` } : { left: tip.x + 14 }),
           top: tip.y, transform: tip.up ? 'translateY(-100%)' : undefined, pointerEvents: 'none', zIndex: 20,
-          background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
-          borderRadius: 10, padding: '10px 14px', fontSize: 11, lineHeight: 1.85,
-          boxShadow: '0 8px 28px rgba(0,0,0,0.25)', minWidth: 200,
+          // Frosted glass, same recipe as the dashboard chart tooltip
+          // More opaque + stronger blur so the bright bars behind don't wash out the text
+          background: 'color-mix(in srgb, var(--bg-card) 82%, transparent)',
+          backdropFilter: 'blur(20px) saturate(140%)', WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+          border: '1px solid color-mix(in srgb, var(--text-primary) 14%, transparent)',
+          borderRadius: 12, padding: '10px 14px', fontSize: 11, lineHeight: 1.85,
+          boxShadow: '0 12px 32px -10px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.25)', minWidth: 200,
         }}>
           <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)', marginBottom: 6 }}>
             {isSector
@@ -525,8 +529,8 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
                 </>}
           </div>
           {[
-            ['Index Points', `${tip.pts >= 0 ? '+' : ''}${tip.pts.toFixed(2)}`,  tip.pts >= 0 ? '#4ade80' : '#f87171'],
-            [isSector ? 'Avg % Chg' : '% Px Chg', fmtPct(tip.pct), tip.pct >= 0 ? '#4ade80' : '#f87171'],
+            ['Index Points', `${tip.pts >= 0 ? '+' : ''}${tip.pts.toFixed(2)}`,  tip.pts >= 0 ? '#16a34a' : '#dc2626'],
+            [isSector ? 'Avg % Chg' : '% Px Chg', fmtPct(tip.pct), tip.pct >= 0 ? '#16a34a' : '#dc2626'],
             ['Weight',       `${tip.weight.toFixed(2)}%`,                          'var(--text-secondary)'],
             ['Mkt Cap (000s)', `PKR ${tip.mc.toLocaleString('en-PK')}`,            'var(--text-secondary)'],
             [isSector ? 'Stocks' : 'Sector', tip.sector,                                            'var(--text-secondary)'],
@@ -663,7 +667,7 @@ function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
         </div>
       </div>
 
-      <p className="mt-auto pt-4 text-[10px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+      <p className="mt-auto pt-4 text-[11px] font-medium leading-snug" style={{ color: 'var(--text-secondary)' }}>
         Value traded = Σ price × volume of member stocks. Hover a figure for the exact value.
       </p>
     </div>

@@ -69,7 +69,7 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: st.color }} /> {st.client}
                 </span>
               </div>
-              <p className="text-sm break-words leading-relaxed line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+              <p dir="auto" className="text-sm break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
 <button onClick={() => setThread(it)}
     className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
     <MessageCircleReply size={12} /> View conversation
@@ -142,7 +142,7 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="break-words leading-relaxed line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
+                      <p dir="auto" className="break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-2" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
 <button onClick={() => setThread(it)}
     className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
     <MessageCircleReply size={12} /> View conversation

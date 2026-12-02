@@ -2,7 +2,7 @@
 // FILE: middleware.ts
 // PURPOSE: Runs on every request before pages or API routes.
 //          1. Rate limiting via Upstash Redis — blocks abuse.
-//             Auth routes: 10 req/min per IP. API routes: 120 req/min per user.
+//             Auth routes: 100 req/min per IP. API routes: 600 req/min per IP.
 //          2. Auth guard — redirects unauthenticated users to /login.
 //             Logged-in users are redirected away from /login and /register.
 // =============================================================================
@@ -39,24 +39,15 @@ const authLimiter = new Ratelimit({
   prefix:  'rl:auth',
 })
 
+// Keyed by client IP only (set by Vercel's edge, can't be forged by the browser).
+// It used to trust the user id inside the login cookie *without verifying it*, so a
+// client could fake a new id per request and get unlimited calls. 600/min leaves room
+// for an office of users behind one shared IP (each tab polls a few calls a minute).
 const apiLimiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(120, '1 m'),  // 120 calls / min per user or IP
-  prefix:  'rl:api',
+  limiter: Ratelimit.slidingWindow(600, '1 m'),
+  prefix:  'rl:api:ip',
 })
-
-// Extract user ID from Supabase JWT cookie without a network call
-function getUserIdFromCookie(request: NextRequest): string | null {
-  try {
-    const raw = request.cookies.get('sb-access-token')?.value
-      ?? request.cookies.getAll().find(c => c.name.includes('auth-token'))?.value
-    if (!raw) return null
-    const payload = JSON.parse(atob(raw.split('.')[1]))
-    return payload?.sub ?? null
-  } catch {
-    return null
-  }
-}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -71,10 +62,12 @@ export async function middleware(request: NextRequest) {
 
   // Rate limit all /api/* routes
   if (pathname.startsWith('/api/')) {
-    const ip         = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '127.0.0.1'
+    // On Vercel, x-real-ip / the first x-forwarded-for entry is the real client IP
+    const ip         = request.headers.get('x-real-ip')?.trim()
+                    || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+                    || '127.0.0.1'
     const isAuthRoute = pathname.startsWith('/api/auth')
-    const userId     = isAuthRoute ? null : getUserIdFromCookie(request)
-    const identifier = userId ? `uid:${userId}` : `ip:${ip}`
+    const identifier = `ip:${ip}`
 
     // Fail open: if Redis is unreachable, don't break the request
     let success = true

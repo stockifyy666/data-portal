@@ -52,7 +52,7 @@ export default function FeedbackThread({ id, as, title, subtitle, message, sentA
         <p className="text-[11px] font-bold mb-1" style={{ color: mine ? '#d97706' : 'var(--text-secondary)' }}>
           {label} <span className="font-medium" style={{ color: 'var(--text-muted)' }}>· {fmtFeedbackDate(at)}</span>
         </p>
-        <p className="text-sm whitespace-pre-wrap break-words leading-relaxed" style={{ color: 'var(--text-primary)' }}>{body}</p>
+        <p dir="auto" className="text-sm whitespace-pre-wrap break-words leading-relaxed [&:dir(rtl)]:leading-[2.3] [&:dir(rtl)]:text-[15px]" style={{ color: 'var(--text-primary)' }}>{body}</p>
       </div>
     </div>
   )

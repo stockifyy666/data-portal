@@ -11,7 +11,7 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
       <header className="border-b" style={{ borderColor: '#e5e7eb' }}>
         <div className="max-w-3xl mx-auto px-5 py-4 flex items-center justify-between">
           <Link href="/login" aria-label="Stockifyy home">
-            <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={36} style={{ objectFit: 'contain' }} priority />
+            <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={36} style={{ height: 'auto', objectFit: 'contain' }} priority />
           </Link>
           <nav className="flex items-center gap-5 text-sm font-medium" style={{ color: '#475569' }}>
             <Link href="/privacy" className="hover:text-[#c27c00]">Privacy</Link>

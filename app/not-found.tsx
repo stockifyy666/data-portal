@@ -60,7 +60,7 @@ export default function NotFound() {
 
       <div className="nf-card">
         <div className="nf-in" style={{ animationDelay: '.05s', marginBottom: 28 }}>
-          <Image src="/images/logo.svg" alt="Stockifyy" width={140} height={36} style={{ objectFit: 'contain' }} priority />
+          <Image src="/images/logo.svg" alt="Stockifyy" width={140} height={36} style={{ height: 'auto', objectFit: 'contain' }} priority />
         </div>
 
         <div className="nf-in" style={{ animationDelay: '.15s', marginBottom: 18 }}>

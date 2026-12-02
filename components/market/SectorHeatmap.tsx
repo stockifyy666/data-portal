@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import Link                              from 'next/link'
+import IndexPicker                       from '@/components/market/IndexPicker'
 import { X, TrendingUp, TrendingDown, ArrowUpDown } from 'lucide-react'
 import { cachedFetch }                   from '@/lib/utils/clientCache'
 import type { StockQuote }               from '@/types/market'
@@ -263,17 +264,7 @@ export default function SectorHeatmap() {
   return (
     <div className="space-y-3">
       {/* Index selector */}
-      <div className="flex gap-1 flex-wrap">
-        {INDICES.map(idx => (
-          <button key={idx.value} onClick={() => setIndex(idx.value)}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-            style={index === idx.value
-              ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: 'white' }
-              : { backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-            {idx.label}
-          </button>
-        ))}
-      </div>
+      <IndexPicker options={INDICES} value={index} onChange={setIndex} />
 
       {/* Color legend */}
       <div className="flex items-center gap-2 text-[10px] flex-wrap" style={{ color: 'var(--text-secondary)' }}>

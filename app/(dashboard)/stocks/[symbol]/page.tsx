@@ -12,6 +12,7 @@ import StockDetailClient from '@/components/stock/StockDetailClient'
 import { getAllStocks } from '@/lib/news/sectorNews'
 import SymbolLogo        from '@/components/ui/SymbolLogo'
 import StockStatusChip   from '@/components/ui/StockStatusChip'
+import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 
 type Params = { symbol: string }
 
@@ -46,10 +47,12 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
   // user session, unlike the self-fetch above, which the auth middleware rejects)
   let companyName = typeof overview?.name === 'string' ? overview.name : ''
   let stockType: number | undefined, stockStatus: number | undefined
+  let indexKeys: string[] = Array.isArray(overview?.indexKeys) ? overview.indexKeys as string[] : []
   try {
     const listed = (await getAllStocks()).find(s => s.symbol === symbol)
     if (listed?.name && !companyName) companyName = listed.name
     stockType = listed?.type; stockStatus = listed?.status
+    if (!indexKeys.length && Array.isArray(listed?.listed_in)) indexKeys = listed.listed_in as string[]
   } catch { /* name is optional */ }
 
   return (
@@ -76,17 +79,7 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
                 {symbol}
               </h1>
               <StockStatusChip type={stockType} status={stockStatus} size="md" />
-              {Array.isArray(overview?.indexKeys) && (
-                <div className="flex gap-1 flex-wrap">
-                  {(overview.indexKeys as string[]).slice(0, 3).map(k => (
-                    <span key={k}
-                          className="text-[10px] px-1.5 py-0.5 rounded font-semibold tracking-wide"
-                          style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-                      {k}
-                    </span>
-                  ))}
-                </div>
-              )}
+              {isKMI(indexKeys, symbol) && <KMIBadge size={24} />}
             </div>
             {!!companyName && (
               <p className="text-sm font-semibold mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>

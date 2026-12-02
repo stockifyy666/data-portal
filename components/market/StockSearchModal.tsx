@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { createPortal } from 'react-dom'
 import { Search, X, Loader2, CornerDownLeft } from 'lucide-react'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import { formatPrice, formatPercent, getChangeColor } from '@/lib/utils/format'
@@ -14,7 +15,8 @@ import type { StockQuote } from '@/types/market'
 
 const ANIM = 220   // ms
 
-export default function StockSearch() {
+// variant 'field' = full search box (Dashboard banner); 'icon' = round icon button (mobile navbar)
+export default function StockSearch({ variant = 'field' }: { variant?: 'field' | 'icon' }) {
   const router = useRouter()
   const [open,    setOpen]    = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -25,14 +27,15 @@ export default function StockSearch() {
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef  = useRef<HTMLDivElement>(null)
 
-  // Ctrl/⌘+K anywhere on the dashboard
+  // Ctrl/⌘+K anywhere on the dashboard (field only, so two mounted instances never both open)
   useEffect(() => {
+    if (variant !== 'field') return
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [variant])
 
   // Open/close animation: stay mounted while fading out
   useEffect(() => {
@@ -75,17 +78,27 @@ export default function StockSearch() {
 
   return (
     <>
-      {/* Trigger field */}
+      {/* Trigger: icon button (mobile navbar) or field */}
+      {variant === 'icon' ? (
+        <button onClick={() => setOpen(true)} aria-label="Search stocks"
+          className="w-9 h-9 flex items-center justify-center rounded-full transition-colors active:scale-95"
+          style={{ backgroundColor: '#FEA50018', border: '1px solid #FEA50055', color: '#FEA500' }}>
+          <Search size={17} strokeWidth={2.5} />
+        </button>
+      ) : (
       <button onClick={() => setOpen(true)}
-        className="relative w-full lg:max-w-md rounded-xl border pl-8 pr-3 py-2 text-sm font-medium text-left
-                   transition-all duration-150 hover:border-[#FEA500]"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-        <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-secondary)' }} />
-        <span className="block truncate opacity-70">Symbol or name…</span>
+        className="group relative w-full lg:max-w-md rounded-xl border-[1.5px] pl-10 pr-3 py-2.5 text-sm font-semibold text-left
+                   transition-all duration-150 hover:border-[#FEA500] hover:shadow-[0_0_0_3px_#FEA50022]"
+        style={{ backgroundColor: 'var(--bg-card)', borderColor: '#FEA50066', color: 'var(--text-secondary)',
+                 boxShadow: '0 2px 10px -4px rgba(254,165,0,0.35)' }}>
+        <Search size={16} strokeWidth={2.5} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: '#FEA500' }} />
+        <span className="block truncate">Search stocks by symbol or name…</span>
       </button>
+      )}
 
-      {mounted && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh]"
+      {/* Portal to <body> so a parent's sticky/z-index (e.g. the navbar) can't trap the popup */}
+      {mounted && createPortal(
+        <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]"
           style={{
             background: shown ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)',
             backdropFilter: shown ? 'blur(3px)' : 'blur(0px)',
@@ -149,7 +162,8 @@ export default function StockSearch() {
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

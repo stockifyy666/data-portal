@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
   }
+  if (role !== undefined && role !== '' && !['user', 'admin', 'superadmin'].includes(role)) {
+    return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
+  }
   if (role === 'superadmin' && viewerRole !== 'superadmin') {
     return NextResponse.json({ error: 'Only superadmin can assign superadmin role' }, { status: 403 })
   }

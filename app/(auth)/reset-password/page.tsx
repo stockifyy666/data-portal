@@ -79,7 +79,7 @@ export default function ResetPasswordPage() {
 
       <div className="a-card">
         <div className="a-logo">
-          <Image src="/images/logo.svg" alt="Stockifyy" width={160} height={44} style={{ objectFit: 'contain' }} />
+          <Image src="/images/logo.svg" alt="Stockifyy" width={160} height={44} style={{ height: 'auto', objectFit: 'contain' }} />
         </div>
 
         {/* Loading — checking session */}

@@ -15,7 +15,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       backgroundColor: 'var(--bg-page)', padding: '24px 16px',
       textAlign: 'center',
     }}>
-      <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={34} style={{ objectFit: 'contain', marginBottom: 40 }} />
+      <Image src="/images/logo.svg" alt="Stockifyy" width={130} height={34} style={{ height: 'auto', objectFit: 'contain', marginBottom: 40 }} />
 
       <div style={{
         fontSize: 96, fontWeight: 800, lineHeight: 1,

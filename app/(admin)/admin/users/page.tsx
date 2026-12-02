@@ -5,6 +5,9 @@ import { createServiceClient } from '@/lib/supabase/service'
 import CreateUserModal         from './CreateUserModal'
 import UsersTable              from './UsersTable'
 
+// Reads the login cookies on every request — never prerender
+export const dynamic = 'force-dynamic'
+
 export default async function UsersPage() {
   const cookieStore = await cookies()
   const supabase = createServerClient(

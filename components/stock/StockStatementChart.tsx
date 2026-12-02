@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { ComposedChart, Line, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, ResponsiveContainer, Cell } from 'recharts'
+import { periodOrder } from './StockStatementTable'
 
 type StatementData = {
   periods: Array<{ year: string; quarter?: string; period_end: string }>
@@ -16,7 +17,7 @@ type StatementData = {
 }
 type StmtType = 'income' | 'balance' | 'cashflow'
 
-const BAR = '#FFBB55', NEG = '#ef4444'   // bars: soft orange; negative values: red
+const BAR = '#22c55e', NEG = '#ef4444'   // bars: green; negative values: red
 const COLORS = ['#FFBB55', '#3b82f6', '#15803d', '#a855f7', '#ef4444', '#06b6d4', '#eab308', '#ec4899', '#84cc16', '#6366f1', '#f97316', '#14b8a6']
 
 // Key lines shown by default, matched by label (labels differ between companies / banks)
@@ -64,7 +65,13 @@ function useNarrow() {
 
 export function StatementChart({ data, stmtType, maxCols = 6 }: { data: StatementData; stmtType: StmtType; maxCols?: number }) {
   const narrow = useNarrow()
-  const lines = useMemo(() => data.fields.filter(f => !f.is_heading && !isEps(f.label) && hasData(f)), [data])
+  // Oldest → newest, left to right (TTM / MRQ last)
+  const order = useMemo(() => periodOrder(data.periods, maxCols), [data, maxCols])
+  // Only lines that have something to draw in the periods actually shown. Values are in
+  // thousands and drawn in Mn/Bn to 2 decimals, so anything under ~10 (thousand) rounds to 0.
+  const lines = useMemo(() => data.fields.filter(f =>
+    !f.is_heading && !isEps(f.label) && hasData(f) &&
+    order.some(i => Math.abs(f.values[i] ?? 0) >= 10)), [data, order])
 
   // Default selection: one match per key-line pattern, else the first few lines with data
   const defaults = useMemo(() => {
@@ -80,9 +87,7 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
   // Show every line with data: key lines first, then the rest in statement order
   const selected = [...defaults, ...lines.map(f => f.label).filter(l => !defaults.includes(l))]
 
-  // Oldest → newest, left to right (TTM / MRQ last)
-  const periods = data.periods.slice(0, maxCols)
-  const order   = periods.map((_, i) => i).reverse()
+  const periods = data.periods
   const nameOf  = (p: StatementData['periods'][number]) =>
     p.quarter ? (narrow ? `${p.quarter} '${p.year.slice(-2)}` : `${p.year} ${p.quarter}`) : p.year
 
@@ -113,7 +118,7 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: colorOf(l) }} />
                   <span className="truncate" title={l}>{l}</span>
                 </p>
-                <span className="text-[10px] font-medium shrink-0" style={{ color: 'var(--text-muted)' }}>{u.label}</span>
+                <span className="text-[11px] font-semibold shrink-0" style={{ color: 'var(--text-secondary)' }}>{u.label}</span>
               </div>
               {/* Never squeeze the bars: below ~60px per period the chart scrolls sideways */}
               <div className="overflow-x-auto overscroll-x-contain -mx-1 px-1 pb-1">
@@ -145,8 +150,8 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
                         <Cell key={i} fill={(r.value ?? 0) < 0 ? (r.partial ? `url(#${sid}-neg)` : NEG) : (r.partial ? `url(#${sid})` : c)} />
                       ))}
                     </Bar>
-                    <Line dataKey="value" type="monotone" stroke="#15803d" strokeWidth={2} connectNulls
-                      dot={{ r: 3.5, fill: '#15803d', stroke: '#15803d' }} activeDot={{ r: 5 }} isAnimationActive={false}
+                    <Line dataKey="value" type="monotone" stroke="#FEA500" strokeWidth={2} connectNulls
+                      dot={{ r: 3.5, fill: '#FEA500', stroke: '#FEA500' }} activeDot={{ r: 5 }} isAnimationActive={false}
                       legendType="none" tooltipType="none" />
                   </ComposedChart>
                 </ResponsiveContainer>
