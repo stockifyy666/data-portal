@@ -304,6 +304,8 @@ interface ContribBar {
   mc: number       // market cap in PKR (000's)
 }
 
+const COL_STOCK = 60, COL_SECTOR = 84   // px per bar column
+
 function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSector?: boolean }) {
   const ref    = useRef<HTMLCanvasElement>(null)
   // Each hit area tracks its pixel bounds for precise hover detection
@@ -341,10 +343,14 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
     const canvas = ref.current
     if (!canvas || !bars.length) return
     const ctx = canvas.getContext('2d')!
-    // Render at ≥2× (even on 1× screens) so bars and text stay sharp
-    const dpr = Math.max(2, window.devicePixelRatio || 1)
-    const W = canvas.offsetWidth, H = canvas.offsetHeight
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.scale(dpr, dpr)
+    // Match the screen's real pixel density exactly — a bigger bitmap gets
+    // down-scaled by the browser, which blurs text. Use the precise (fractional)
+    // CSS size so 1 canvas pixel = 1 screen pixel.
+    const dpr = window.devicePixelRatio || 1
+    const rect = canvas.getBoundingClientRect()
+    const W = rect.width, H = rect.height
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)
     ctx.imageSmoothingQuality = 'high'
     const FONT = getComputedStyle(document.body).fontFamily || 'system-ui'
     ctx.clearRect(0, 0, W, H)
@@ -392,7 +398,7 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
     ctx.strokeStyle = 'rgba(254,165,0,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([])
     ctx.beginPath(); ctx.moveTo(PAD.left, z0); ctx.lineTo(W - PAD.right, z0); ctx.stroke()
 
-    const MIN_COL = narrow ? 38 : 44                      // px per column needed for readable labels
+    const MIN_COL = isSector ? (narrow ? 58 : COL_SECTOR) : narrow ? 38 : COL_STOCK                      // px per column needed for readable labels
     const cols = Math.max(1, Math.min(totalCols, Math.floor(cW / MIN_COL)))
     const gW = cW / cols
     const bW = Math.max(Math.min(gW * 0.78, 52), 10)
@@ -431,25 +437,35 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
       ctx.fillRect(bx + 1, barTop, bW - 2, 2)
 
       // Labels — all outside the bar, symbol uses theme primary color so it's always readable
-      const fs = Math.min(12.5, Math.max(9, gW / 4))
-      const sf = Math.max(9, fs - 0.5)
+      const fs = Math.min(13.5, Math.max(10, gW / 4))
+      const sf = Math.max(10, fs - 0.5)
       ctx.textAlign = 'center'
       const GAP = 6, LINE = 3   // space between bar and label, and between the two label lines
       const ptsStr = `${b.pts >= 0 ? '+' : ''}${b.pts.toFixed(2)}`
       const pctStr = fmtPct(b.pct)
+      const fit = (text: string, size: number) => {
+        const maxW = gW - 6
+        let sz = size
+        ctx.font = `700 ${sz}px ${FONT}`
+        while (sz > 8 && ctx.measureText(text).width > maxW) { sz -= 0.5; ctx.font = `700 ${sz}px ${FONT}` }
+        let t = text
+        while (t.length > 2 && ctx.measureText(t).width > maxW) t = t.slice(0, -2) + '…'
+        return t
+      }
+      const label = fit(b.symbol.slice(0, isSector ? 12 : 6), sf)
 
       if (up) {
         // Green bars: symbol just above bar top, pts above symbol
-        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px ${FONT}`
-        ctx.textBaseline = 'bottom'; ctx.fillText(b.symbol.slice(0, isSector ? 12 : 6), cx2, barTop - GAP)
+        ctx.fillStyle = textPri; fit(label, sf)
+        ctx.textBaseline = 'bottom'; ctx.fillText(label, cx2, barTop - GAP)
         ctx.fillStyle = '#16a34a'; ctx.font = `700 ${fs}px ${FONT}`
         ctx.textBaseline = 'bottom'; ctx.fillText(ptsStr, cx2, barTop - GAP - sf - LINE)
       } else {
         // Red bars: pts just below bar, symbol below pts
         ctx.fillStyle = '#dc2626'; ctx.font = `700 ${fs}px ${FONT}`
         ctx.textBaseline = 'top'; ctx.fillText(ptsStr, cx2, barTop + bh + GAP)
-        ctx.fillStyle = textPri; ctx.font = `700 ${sf}px ${FONT}`
-        ctx.textBaseline = 'top'; ctx.fillText(b.symbol.slice(0, isSector ? 12 : 6), cx2, barTop + bh + GAP + fs + LINE)
+        ctx.fillStyle = textPri; fit(label, sf)
+        ctx.textBaseline = 'top'; ctx.fillText(label, cx2, barTop + bh + GAP + fs + LINE)
       }
 
       hitRef.current.push({ x: bx - 4, w: bW + 8, yTop: barTop, yBot: barTop + bh, bar: b })
@@ -484,8 +500,11 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
     setTip({ ...hit.bar, x: relX, y: relY - 8, flipLeft, up: relY > rect.height * 0.45 })
   }
 
+  // Every bar gets a readable column; if they don't fit, the chart scrolls sideways
+  const minW = 92 + totalCols * (isSector ? COL_SECTOR : COL_STOCK)
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:thin]">
+    <div style={{ position: 'relative', minWidth: minW }}>
       <canvas ref={ref} onMouseMove={onMove} onMouseLeave={() => setTip(null)}
         style={{ width: '100%', height: 420, display: 'block' }} />
       {tip && (
@@ -529,6 +548,7 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
           ))}
         </div>
       )}
+    </div>
     </div>
   )
 }
@@ -820,7 +840,8 @@ export default function IndicesPage() {
       if (n.length <= 12) return n
       if (!/\s/.test(n)) return n.slice(0, 9) + '.'
       const w = n.split(/\s+/).filter(x => x !== '&')
-      return w.length > 1 ? `${w[0]} ${w[1][0]}.` : w[0]
+      // first word + initials of the rest keeps similar sectors apart (Oil GEC vs Oil GMC)
+      return w.length > 1 ? `${w[0]} ${w.slice(1).map(x => x[0]).join('').toUpperCase()}` : w[0]
     }
     const caps = new Map<string, number>()
     for (const q of indexStocks) {
