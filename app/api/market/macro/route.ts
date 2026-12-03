@@ -1,5 +1,5 @@
 import { NextResponse }          from 'next/server'
-import { withCache, TTL_SECONDS } from '@/lib/redis/cache'
+import { withCache, cacheGet, cacheSet, TTL_SECONDS } from '@/lib/redis/cache'
 
 // Live / per-user data: always run on request, never prerender at build time
 export const dynamic = 'force-dynamic'
@@ -110,6 +110,35 @@ async function fetchWorldBank(
   return { value: val, change, date: latest.date }
 }
 
+// ── Annual indicator with fallbacks ───────────────────────────────────────────
+// IMF DataMapper now answers 403 to our servers, so: IMF → World Bank → last good value.
+// A total failure is remembered for 30 min so each page view doesn't retry both sources.
+type Annual = { value: number; change: number; date: string; stale?: boolean }
+async function annual(key: string, imf: string, wb: string, wbScale: (v: number) => number = v => v): Promise<Annual> {
+  const lastKey = `${key}:last`, failKey = `${key}:fail`
+  const last = await cacheGet<Annual>(lastKey)
+  if (await cacheGet<number>(failKey)) {
+    if (last) return { ...last, stale: true }
+    throw new Error(`${key}: sources unavailable (retrying later)`)
+  }
+  let v: Annual
+  try {
+    v = await fetchIMF(imf)
+  } catch (e1) {
+    try {
+      // Rates: a % change of a % is misleading, same as the IMF path
+      v = { ...(await fetchWorldBank(wb, wbScale)), change: 0 }
+    } catch (e2) {
+      await cacheSet(failKey, 1, 30 * 60)
+      const msg = `${e1 instanceof Error ? e1.message : e1}; ${e2 instanceof Error ? e2.message : e2}`
+      if (last) { console.warn(`[macro API] ${key}: using last good value (${msg})`); return { ...last, stale: true } }
+      throw new Error(msg)
+    }
+  }
+  await cacheSet(lastKey, v, 120 * 24 * 60 * 60)   // keep ~4 months as the fallback
+  return v
+}
+
 export async function GET() {
   const TTL    = TTL_SECONDS.MARKET_STATUS
   const TTL_1D = 86400
@@ -128,9 +157,10 @@ export async function GET() {
       withCache('macro:usdpkr', TTL, fetchUsdPkr),
       withCache('macro:brent',  TTL, () => fetchYahooFuture('BZ=F')),
       withCache('macro:wti',    TTL, () => fetchYahooFuture('CL=F')),
-      withCache('macro:imf2:gdp',         TTL_1D, () => fetchIMF('NGDP_RPCH')),
-      withCache('macro:imf2:inflation',   TTL_1D, () => fetchIMF('PCPIPCH')),
-      withCache('macro:imf2:currentacct', TTL_1D, () => fetchIMF('BCA')),
+      // IMF code → World Bank code (current account: WB is in USD, IMF in USD billions)
+      withCache('macro:imf2:gdp',         TTL_1D, () => annual('macro:annual:gdp',         'NGDP_RPCH', 'NY.GDP.MKTP.KD.ZG')),
+      withCache('macro:imf2:inflation',   TTL_1D, () => annual('macro:annual:inflation',   'PCPIPCH',   'FP.CPI.TOTL.ZG')),
+      withCache('macro:imf2:currentacct', TTL_1D, () => annual('macro:annual:currentacct', 'BCA',       'BN.CAB.XOKA.CD', v => v / 1e9)),
       withCache('macro:gold',   TTL, () => fetchYahooFuture('GC=F')),   // gold, USD per troy ounce
     ])
 
