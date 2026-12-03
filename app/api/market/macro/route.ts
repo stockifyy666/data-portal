@@ -114,12 +114,14 @@ async function fetchWorldBank(
 // IMF DataMapper now answers 403 to our servers, so: IMF → World Bank → last good value.
 // A total failure is remembered for 30 min so each page view doesn't retry both sources.
 type Annual = { value: number; change: number; date: string; stale?: boolean }
+// Thrown during the 30-min pause: already logged when it failed, so not logged again
+class Paused extends Error {}
 async function annual(key: string, imf: string, wb: string, wbScale: (v: number) => number = v => v): Promise<Annual> {
   const lastKey = `${key}:last`, failKey = `${key}:fail`
   const last = await cacheGet<Annual>(lastKey)
   if (await cacheGet<number>(failKey)) {
     if (last) return { ...last, stale: true }
-    throw new Error(`${key}: sources unavailable (retrying later)`)
+    throw new Paused(`${key}: sources unavailable (retrying later)`)
   }
   let v: Annual
   try {
@@ -169,6 +171,7 @@ export async function GET() {
 
   function val<T>(r: PromiseSettledResult<T>, label: string): T | null {
     if (r.status === 'fulfilled') return r.value
+    if (r.reason instanceof Paused) return null
     console.error(`[macro API] ${label}:`, r.reason instanceof Error ? r.reason.message : r.reason)
     return null
   }
