@@ -64,13 +64,15 @@ export async function trackChartAPICall(endpoint: string): Promise<number> {
       await redis.expire(endpointsKey(date), secondsLeft + 3600)
     }
 
-    console.log(`[CS] Call #${count}/${UAT_MAX_PER_DAY} today → ${endpoint}`)
-
-    if (count >= UAT_WARN_THRESHOLD) {
-      console.warn(`[CS] WARNING: ${count}/${UAT_MAX_PER_DAY} requests used today. Overage is PKR 10/request.`)
+    // Logs cost money (Vercel Observability events), so log a milestone every 100 calls
+    // instead of every call. The full per-endpoint count is still in Redis (Admin → API Usage).
+    if (count === 1 || count % 100 === 0) {
+      console.log(`[CS] ${count}/${UAT_MAX_PER_DAY} calls today (latest → ${label})`)
     }
     if (count > UAT_MAX_PER_DAY) {
-      console.error(`[CS] LIMIT EXCEEDED: ${count} calls today — overage charges apply. Endpoint: ${endpoint}`)
+      if (count % 25 === 1) console.error(`[CS] LIMIT EXCEEDED: ${count} calls today — overage charges apply. Latest: ${label}`)
+    } else if (count >= UAT_WARN_THRESHOLD && count % 100 === 0) {
+      console.warn(`[CS] WARNING: ${count}/${UAT_MAX_PER_DAY} requests used today. Overage is PKR 10/request.`)
     }
 
     return count
