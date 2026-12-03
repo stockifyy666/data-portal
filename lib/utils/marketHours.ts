@@ -95,3 +95,18 @@ export const PSX_TTL = {
   TICKERS: liveTTL,
   QUOTES:  liveTTL,
 } as const
+
+/**
+ * Stock list (/3.0/market/stocks) is fetched once a day: it stays cached until the next
+ * 08:30 PKT, an hour before PSX opens. The first request after that fetches the new day's
+ * list (yesterday's close, 52-week range, shares, status/type), which then lasts until the
+ * following morning.
+ */
+export const STOCKS_REFRESH_PKT = { hour: 8, min: 30 }
+export function stocksListTTL(at = Date.now()): number {
+  const pkt  = nowPKT(at)
+  const next = new Date(pkt)
+  next.setUTCHours(STOCKS_REFRESH_PKT.hour, STOCKS_REFRESH_PKT.min, 0, 0)
+  if (next.getTime() <= pkt.getTime()) next.setUTCDate(next.getUTCDate() + 1)
+  return Math.max(60, Math.round((next.getTime() - pkt.getTime()) / 1000))
+}

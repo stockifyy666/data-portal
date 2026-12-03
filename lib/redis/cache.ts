@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { redis } from './client'
-import { isPSXOpen } from '@/lib/utils/marketHours'
+import { isPSXOpen, stocksListTTL } from '@/lib/utils/marketHours'
 
 // =============================================================================
 // TTL CONSTANTS — How long each type of data is cached
@@ -29,7 +29,7 @@ import { isPSXOpen } from '@/lib/utils/marketHours'
 // =============================================================================
 export const TTL_SECONDS = {
   // UAT stocks list — static reference data (sector, market cap, 52w), refreshes every 1 hour
-  STOCKS_LIST:      60 * 60,   // 3600 seconds = 1 hour
+  STOCKS_LIST:      60 * 60,   // not used for the list itself: cacheSet keeps it until the next 08:30 PKT (once a day)
   // UAT live quotes — current price, change, volume; refreshes every 15 min
   QUOTES_UAT:       15 * 60,   // 900 seconds = 15 minutes
   // UAT tickers — compact live feed; refreshes every 5 min
@@ -161,7 +161,8 @@ async function cacheGetRaw<T>(key: string): Promise<T | null> {
 }
 
 export async function cacheSet<T>(key: string, value: T, ttl: number): Promise<void> {
-  if (key === STOCKS_KEY) value = activeStocksOnly(value)
+  // Stock list: one Capital Stake fetch a day, kept until the next morning (see stocksListTTL)
+  if (key === STOCKS_KEY) { value = activeStocksOnly(value); ttl = stocksListTTL() }
   // Serialize to string explicitly — prevents Upstash from double-encoding objects
   const serialized = typeof value === 'string' ? value : JSON.stringify(value)
   memPut(key, serialized, ttl)
