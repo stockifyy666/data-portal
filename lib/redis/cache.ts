@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { redis } from './client'
+import { isPSXOpen } from '@/lib/utils/marketHours'
 
 // =============================================================================
 // TTL CONSTANTS — How long each type of data is cached
@@ -80,22 +81,80 @@ export function activeStocksOnly<T>(list: T): T {
     (s?.status === undefined || s.status === 1 || s.status === 2) && s?.type !== 2) as unknown as T
 }
 
+// =============================================================================
+// In-memory layer (per server instance) in front of Redis
+// Hot keys (stocks list, quotes, indices…) are read on almost every request and are
+// large, so reading them from Redis each time cost most of our Upstash commands and
+// bandwidth. Each instance now keeps a copy in memory:
+//   • fresh for up to MEM_FRESH_S (or the key's TTL if shorter) → no Redis call at all
+//   • kept as a stale fallback for MEM_STALE_S → served only if Redis is failing,
+//     so an outage doesn't turn every request into a Capital Stake call
+// Stored as the JSON string, so callers that sort/mutate results can't change the copy.
+// =============================================================================
+const MEM_FRESH_S = 60
+// Live prices refresh in Redis every 60 s while PSX is open, so hold them in memory only
+// briefly then: a price is at most ~10 s older than Redis's copy.
+const MEM_FRESH_LIVE_S = 10
+const isLiveKey = (key: string) =>
+  key === 'market:quotes:uat' || key === 'market:tickers' || key.startsWith('market:quote:uat:')
+const memFreshFor = (key: string) => (isLiveKey(key) && isPSXOpen() ? MEM_FRESH_LIVE_S : MEM_FRESH_S)
+const MEM_STALE_S = 6 * 60 * 60
+const MEM_MAX_KEYS = 400
+type MemEntry = { json: string; freshUntil: number; staleUntil: number }
+const _mem = new Map<string, MemEntry>()
+
+function memPut(key: string, json: string, ttl: number) {
+  const now = Date.now()
+  _mem.delete(key)                       // re-insert so Map order = least recently written first
+  _mem.set(key, {
+    json,
+    freshUntil: now + Math.min(ttl, memFreshFor(key)) * 1000,
+    staleUntil: now + Math.max(ttl, MEM_STALE_S) * 1000,
+  })
+  while (_mem.size > MEM_MAX_KEYS) _mem.delete(_mem.keys().next().value as string)
+}
+
+function memRead<T>(key: string, allowStale: boolean): T | null {
+  const e = _mem.get(key)
+  if (!e) return null
+  const now = Date.now()
+  if (now > e.staleUntil) { _mem.delete(key); return null }
+  if (!allowStale && now > e.freshUntil) return null
+  try { return JSON.parse(e.json) as T } catch { return e.json as unknown as T }
+}
+
 export async function cacheGet<T>(key: string): Promise<T | null> {
   const v = await cacheGetRaw<T>(key)
   return key === STOCKS_KEY && v ? activeStocksOnly(v) : v
 }
 
+let _lastStaleLog = 0
 async function cacheGetRaw<T>(key: string): Promise<T | null> {
+  // 1. Fresh copy in this instance's memory → no Redis call
+  const mem = memRead<T>(key, false)
+  if (mem !== null) return mem
+
   try {
-    // Fetch as string then parse manually — avoids Upstash double-serialization
+    // 2. Redis. Fetch as string then parse manually — avoids Upstash double-serialization
     // on large objects where redis.get<T>() can return a string instead of T
     const raw = await redis.get<string>(key)
     if (raw === null || raw === undefined) return null
+    const json = typeof raw === 'string' ? raw : JSON.stringify(raw)
+    memPut(key, json, MEM_FRESH_S)
     if (typeof raw === 'string') {
       try { return JSON.parse(raw) as T } catch { return raw as unknown as T }
     }
     return raw as unknown as T
   } catch (error) {
+    // 3. Redis is failing: serve the last good copy rather than forcing a fresh API call
+    const stale = memRead<T>(key, true)
+    if (stale !== null) {
+      if (Date.now() - _lastStaleLog > 60_000) {
+        _lastStaleLog = Date.now()
+        console.warn('[Redis] unavailable, serving in-memory copies:', error instanceof Error ? error.message : error)
+      }
+      return stale
+    }
     console.error(`[Redis] cacheGet failed for key "${key}":`, error)
     return null
   }
@@ -103,12 +162,21 @@ async function cacheGetRaw<T>(key: string): Promise<T | null> {
 
 export async function cacheSet<T>(key: string, value: T, ttl: number): Promise<void> {
   if (key === STOCKS_KEY) value = activeStocksOnly(value)
+  // Serialize to string explicitly — prevents Upstash from double-encoding objects
+  const serialized = typeof value === 'string' ? value : JSON.stringify(value)
+  memPut(key, serialized, ttl)
   try {
-    // Serialize to string explicitly — prevents Upstash from double-encoding objects
-    const serialized = typeof value === 'string' ? value : JSON.stringify(value)
     await redis.set(key, serialized, { ex: ttl })
   } catch (error) {
     console.error(`[Redis] cacheSet failed for key "${key}":`, error)
+  }
+}
+
+/** Remove keys from this instance's memory and from Redis. */
+export async function cacheDel(...keys: string[]): Promise<void> {
+  for (const k of keys) _mem.delete(k)
+  try { await redis.del(...keys) } catch (error) {
+    console.error('[Redis] cacheDel failed:', error)
   }
 }
 

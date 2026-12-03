@@ -37,6 +37,8 @@ const authLimiter = new Ratelimit({
   // 100 / min per IP: many colleagues can sign in at once from one shared office IP
   limiter: Ratelimit.slidingWindow(100, '1 m'),
   prefix:  'rl:auth',
+  // Remembers blocked IPs in memory, so a flood from one IP stops costing Redis calls
+  ephemeralCache: new Map(),
 })
 
 // Keyed by client IP only (set by Vercel's edge, can't be forged by the browser).
@@ -47,7 +49,13 @@ const apiLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(600, '1 m'),
   prefix:  'rl:api:ip',
+  ephemeralCache: new Map(),
 })
+
+// Not rate-limited (saves a Redis call each): the once-a-minute presence ping, which
+// needs a signed-in user anyway, and local development.
+const SKIP_LIMIT = (pathname: string) =>
+  process.env.NODE_ENV === 'development' || pathname === '/api/presence'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -61,7 +69,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Rate limit all /api/* routes
-  if (pathname.startsWith('/api/')) {
+  if (pathname.startsWith('/api/') && !SKIP_LIMIT(pathname)) {
     // On Vercel, x-real-ip / the first x-forwarded-for entry is the real client IP
     const ip         = request.headers.get('x-real-ip')?.trim()
                     || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()

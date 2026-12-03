@@ -10,7 +10,6 @@ import StockSearch   from '@/components/market/StockSearchModal'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
 import WhatsNewToast from '@/components/layout/WhatsNewToast'
-import GlobalTicker  from '@/components/layout/GlobalTicker'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -118,12 +117,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         )}
 
-        {/* Right column: international ticker (beside the sidebar, not under it) + page */}
+        {/* Right column: page */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <div className="shrink-0 overflow-hidden"
-          style={{ height: 34, marginTop: 6, borderTop: '1px solid var(--bg-border)', borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-card)' }}>
-          <GlobalTicker />
-        </div>
 
         {/* Main scroll area */}
         <main className="flex-1 overflow-y-auto flex flex-col" style={{ backgroundColor: 'var(--bg-page)' }}>
@@ -138,22 +133,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Footer — attribution + disclaimer */}
           <div className="w-full px-4 pt-3 pb-4" style={{ borderTop: '1px solid var(--bg-border)' }}>
 
-            {/* Disclaimer (includes the Capital Stake attribution the data contract requires) */}
+            {/* Disclaimer (includes the data vendor attribution) */}
             <div>
               <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>
                 Disclaimer
               </p>
               <p style={{ fontSize: 9.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Market data on this portal is sourced from{' '}
-                <a
-                  href="https://capitalstake.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#FEA500', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 }}
-                >
-                  Capital Stake
-                </a>
-                {' '}(CS Solutions (Pvt.) Ltd.), a PSX-authorized data vendor. Stockifyy (Pvt.) Ltd. and its data providers
+                Market data on this portal is sourced from CS Solutions (Pvt.) Ltd., a PSX-authorized data vendor. Stockifyy (Pvt.) Ltd. and its data providers
                 do not guarantee the timeliness, accuracy or completeness of this data, and accept no liability for any direct or
                 indirect loss arising from its use. Nothing on this portal is investment advice or an offer of any financial
                 instrument. Do not rely solely on this data for investment decisions.
