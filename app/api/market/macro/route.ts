@@ -127,7 +127,10 @@ async function annual(key: string, imf: string, wb: string, wbScale: (v: number)
   } catch (e1) {
     try {
       // Rates: a % change of a % is misleading, same as the IMF path
-      v = { ...(await fetchWorldBank(wb, wbScale)), change: 0 }
+      // World Bank often answers a one-off 502 / slow response: try once more after a pause
+      const wbOnce = () => fetchWorldBank(wb, wbScale)
+      const r = await wbOnce().catch(async () => { await new Promise(res => setTimeout(res, 1500)); return wbOnce() })
+      v = { ...r, change: 0 }
     } catch (e2) {
       await cacheSet(failKey, 1, 30 * 60)
       const msg = `${e1 instanceof Error ? e1.message : e1}; ${e2 instanceof Error ? e2.message : e2}`
