@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import Link                             from 'next/link'
 import { Search }                       from 'lucide-react'
 import { formatPrice, formatChange, formatPercent, formatVolume, getChangeColor }
@@ -8,6 +8,7 @@ import { formatPrice, formatChange, formatPercent, formatVolume, getChangeColor 
 import { cachedFetch }                  from '@/lib/utils/clientCache'
 import type { StockQuote }              from '@/types/market'
 import KMIBadge, { isKMI }             from '@/components/ui/KMIBadge'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type Tab = 'all' | 'gainers' | 'losers' | 'active'
 
@@ -35,11 +36,7 @@ export default function QuoteTable() {
     }
   }
 
-  useEffect(() => {
-    fetchQuotes()
-    const interval = setInterval(fetchQuotes, 5 * 60 * 1000)
-    return () => clearInterval(interval)
-  }, [])
+  useVisiblePoll(fetchQuotes, 5 * 60 * 1000)   // paused while the tab is hidden
 
   const filtered = useMemo(() => {
     let list = quotes.filter(q => q.price > 0)

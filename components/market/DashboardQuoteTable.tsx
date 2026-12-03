@@ -11,6 +11,7 @@ import { cachedFetch } from '@/lib/utils/clientCache'
 import type { StockQuote } from '@/types/market'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import { isRightSymbol } from '@/lib/utils/rights'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type Tab = 'all' | 'gainers' | 'losers' | 'active'
 const TABS: { label: string; value: Tab }[] = [
@@ -30,19 +31,14 @@ export default function DashboardQuoteTable() {
   const [sortCol, setSortCol] = useState<SortCol>('changePct')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const json = await cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 5 * 60_000)
-        if (!cancelled && json.quotes) setQuotes(json.quotes)
-      } catch {}
-      if (!cancelled) setLoading(false)
-    }
-    load()
-    const iv = setInterval(load, 5 * 60_000)
-    return () => { cancelled = true; clearInterval(iv) }
-  }, [])
+  // Refresh every 5 min, paused while the tab is hidden
+  useVisiblePoll(async () => {
+    try {
+      const json = await cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 5 * 60_000)
+      if (json.quotes) setQuotes(json.quotes)
+    } catch {}
+    setLoading(false)
+  }, 5 * 60_000)
 
   useEffect(() => { setPage(1) }, [tab, search, sortCol, sortDir])
 

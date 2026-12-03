@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Search, Users, UserCheck, ShieldCheck, UserPlus, Mail, Radio } from 'lucide-react'
 import RoleSelect       from './RoleSelect'
 import DeleteUserButton from './DeleteUserButton'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 export type AdminUser = {
   id: string; email: string; full_name: string; role: string; is_active: boolean
@@ -92,20 +93,15 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
   // Live presence, refreshed every 30 s
   const [seen, setSeen] = useState<Record<string, number>>({})
   const [now,  setNow]  = useState(() => Date.now())
-  useEffect(() => {
-    let alive = true
-    const load = async () => {
-      try {
-        const r = await fetch('/api/admin/presence', { cache: 'no-store' })
-        if (!r.ok) return
-        const j = await r.json()
-        if (alive) { setSeen(j.seen ?? {}); setNow(Date.now()) }
-      } catch {}
-    }
-    load()
-    const t = setInterval(load, 30_000)
-    return () => { alive = false; clearInterval(t) }
-  }, [])
+  // Who's online: every 30 s, paused while the tab is hidden
+  useVisiblePoll(async () => {
+    try {
+      const r = await fetch('/api/admin/presence', { cache: 'no-store' })
+      if (!r.ok) return
+      const j = await r.json()
+      setSeen(j.seen ?? {}); setNow(Date.now())
+    } catch {}
+  }, 30_000)
   const pres = (id: string) => presenceOf(seen[id], now)
   const onlineCount = users.filter(u => pres(u.id) === 'online').length
 

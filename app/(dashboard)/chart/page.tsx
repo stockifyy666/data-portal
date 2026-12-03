@@ -462,6 +462,7 @@ export default function ChartPage() {
     es.onerror = () => {
       setWsStatus('polling'); es.close()
       const poll = setInterval(async () => {
+        if (document.visibilityState !== 'visible') return   // no polling in a hidden tab
         try {
           const res  = await fetch(`/api/market/${symbol}/chart?tf=${tf}`)
           const json = await res.json() as CSResponse<OHLCVCandle[]>

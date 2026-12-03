@@ -1,11 +1,12 @@
 ﻿'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import Link                              from 'next/link'
 import { TrendingUp, TrendingDown, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { formatPrice, formatPercent, formatVolume } from '@/lib/utils/format'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type SortCol = 'changePct' | 'price' | 'volume'
 type SortDir = 'asc' | 'desc'
@@ -39,11 +40,8 @@ export default function GainersLosers({ type }: Props) {
     }
   }
 
-  useEffect(() => {
-    fetchMovers()
-    const interval = setInterval(fetchMovers, 5 * 60 * 1000)
-    return () => clearInterval(interval)
-  }, [type])
+  // Refresh every 5 min (and when the tab changes), paused while the browser tab is hidden
+  useVisiblePoll(fetchMovers, 5 * 60 * 1000, [type])
 
   function handleSort(col: SortCol) {
     if (sortCol === col) {

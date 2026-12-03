@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Clock } from 'lucide-react'
 import StockSearch from '@/components/market/StockSearchModal'
 import { useTheme } from '@/components/providers/ThemeProvider'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type Status = {
   isOpen: boolean
@@ -39,11 +40,8 @@ export function MarketClockPill() {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
 
-  useEffect(() => {
-    fetchStatus().then(setStatus).catch(() => {})
-    const iv = setInterval(() => fetchStatus().then(setStatus).catch(() => {}), 30_000)
-    return () => clearInterval(iv)
-  }, [])
+  // Market status every 60 s, paused while the tab is hidden (the clock below still ticks)
+  useVisiblePoll(() => { fetchStatus().then(setStatus).catch(() => {}) }, 60_000)
 
   // Live ticking PKT clock (updates every second on the client)
   const [now, setNow] = useState<Date | null>(null)

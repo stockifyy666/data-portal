@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Activity }            from 'lucide-react'
 import { cachedFetch }         from '@/lib/utils/clientCache'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type Status = {
   isOpen:      boolean
@@ -27,11 +28,7 @@ export default function MarketStatus() {
     }
   }
 
-  useEffect(() => {
-    fetchStatus()
-    const interval = setInterval(fetchStatus, 60 * 1000)
-    return () => clearInterval(interval)
-  }, [])
+  useVisiblePoll(fetchStatus, 60 * 1000)   // paused while the tab is hidden
 
   return (
     <div className="card flex flex-col justify-between min-h-[100px]">

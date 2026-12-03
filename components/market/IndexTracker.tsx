@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect }      from 'react'
+import { useState }                 from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { formatPrice, formatChange, formatPercent } from '@/lib/utils/format'
 import { cachedFetch } from '@/lib/utils/clientCache'
+import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
 
 type IndexItem = {
   key:       string
@@ -29,11 +30,7 @@ export default function IndexTracker() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => {
-    fetchIndices()
-    const iv = setInterval(fetchIndices, 5 * 60 * 1000)
-    return () => clearInterval(iv)
-  }, [])
+  useVisiblePoll(fetchIndices, 5 * 60 * 1000)   // paused while the tab is hidden
 
   if (loading) {
     return (
