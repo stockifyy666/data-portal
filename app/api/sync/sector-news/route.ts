@@ -7,6 +7,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cronUnauthorized }          from '@/lib/utils/cronAuth'
 import { paced }                     from '@/lib/utils/syncRunner'
 import { fetchAndSaveSectorNews, getAllStocks, sectorCodes } from '@/lib/news/sectorNews'
+import { CapitalStakeError }     from '@/lib/capitalstake/client'
+
+// Timeouts / 5xx / network errors mean the news endpoint itself is down: every other
+// sector would fail the same way and still count against the daily call limit.
+const isOutage = (e: unknown) => e instanceof CapitalStakeError && (e.status === 0 || e.status >= 500)
 
 // Live / per-user data: always run on request, never prerender at build time
 export const dynamic = 'force-dynamic'
@@ -20,12 +25,29 @@ export async function GET(req: NextRequest) {
   const start = Date.now()
   try {
     const codes = sectorCodes(await getAllStocks())
+    if (!codes.length) return NextResponse.json({ ok: true, sectors: 0 })
+
+    // Probe with the first sector; if the endpoint is down, stop after this one call
+    try { await fetchAndSaveSectorNews(codes[0]) }
+    catch (e) {
+      if (isOutage(e)) {
+        const out = { ok: false, aborted: 'news endpoint unavailable', sectors: codes.length, started: 1,
+                      duration: `${((Date.now() - start) / 1000).toFixed(1)}s` }
+        console.warn('[Sync] sector-news', out)
+        return NextResponse.json(out)
+      }
+    }
+
+    // The rest, paced; stop starting new calls once two of them hit an outage
+    let outages = 0
     const { results, started } = await paced(
-      codes.map(code => () => fetchAndSaveSectorNews(code).then(() => true).catch(() => false)),
-      { deadlineMs: start + 100_000 }
+      codes.slice(1).map(code => () => fetchAndSaveSectorNews(code).then(() => true)
+        .catch(e => { if (isOutage(e)) outages++; return false })),
+      { deadlineMs: start + 100_000, stop: () => outages >= 2 }
     )
     const ok  = results.filter(Boolean).length
-    const out = { ok: true, sectors: codes.length, started, saved: ok, failed: started - ok,
+    const out = { ok: true, sectors: codes.length, started: started + 1, saved: ok, failed: started - ok,
+                  aborted: outages >= 2 ? 'news endpoint unavailable' : undefined,
                   duration: `${((Date.now() - start) / 1000).toFixed(1)}s` }
     console.log('[Sync] sector-news', out)
     return NextResponse.json(out)

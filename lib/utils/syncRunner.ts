@@ -11,12 +11,12 @@ import { isRightSymbol } from '@/lib/utils/rights'
 
 export async function paced<T>(
   jobs: Array<() => Promise<T>>,
-  opts: { rps?: number; deadlineMs: number }
+  opts: { rps?: number; deadlineMs: number; stop?: () => boolean }
 ): Promise<{ results: T[]; started: number; skipped: number }> {
   const gap = 1000 / (opts.rps ?? 4)
   const running: Promise<T>[] = []
   for (const job of jobs) {
-    if (Date.now() >= opts.deadlineMs) break
+    if (Date.now() >= opts.deadlineMs || opts.stop?.()) break
     running.push(job())
     await new Promise(r => setTimeout(r, gap))
   }

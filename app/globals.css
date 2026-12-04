@@ -103,6 +103,18 @@
   .hide-scrollbar::-webkit-scrollbar { display: none; }
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+  /* Hairline scrollbar (sidebar). Chrome ignores ::-webkit-scrollbar once scrollbar-width /
+     scrollbar-color are set, and its "thin" bar is wide with arrow buttons. So reset those
+     where ::-webkit-scrollbar works and draw a 3px gold bar; Firefox keeps scrollbar-width: thin. */
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: #FEA500 transparent; }
+  @supports selector(::-webkit-scrollbar) {
+    .thin-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+  }
+  .thin-scroll::-webkit-scrollbar { width: 3px; height: 3px; }
+  .thin-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #FEA500, #986300); border-radius: 999px; }
+
   /* Report body prose styles */
   .prose-report h2 {
     font-size: 0.95rem;

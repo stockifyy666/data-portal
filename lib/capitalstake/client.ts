@@ -38,7 +38,15 @@ export async function csUatGet<T = unknown>(url: string): Promise<T> {
   }
   const data = await res.json()
   if (data.status === 'error') {
-    console.error('[CapitalStake] API error', pathOf(url), data.message)
+    // "no documents in result" / "no data for symbol" = CS simply has nothing for this
+    // symbol (ETFs, preference shares, …). Report it as 404 so the syncs remember it as
+    // empty and stop asking every night; it is not a real failure, so log it as a warning.
+    const msg = String(data.message ?? '')
+    if (/no documents|no data/i.test(msg)) {
+      console.warn('[CapitalStake] no data', pathOf(url), msg)
+      throw new CapitalStakeError(404)
+    }
+    console.error('[CapitalStake] API error', pathOf(url), msg)
     throw new CapitalStakeError(502)
   }
   return data as T
