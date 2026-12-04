@@ -884,19 +884,43 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
             </div>
 
             <div className="grid grid-cols-1 gap-4">
-              {/* Metric board: a race per metric, weaker on the left, stronger on the right */}
+              {/* Peer standing: each metric scored 0-100 inside the group (100 = group leader) on a scaled track */}
               <div className="card min-w-0">
-                <style>{`@keyframes raceGlow{0%,100%{box-shadow:0 0 0 2.5px var(--g),0 0 10px 1px color-mix(in srgb,var(--g) 45%,transparent)}50%{box-shadow:0 0 0 2.5px var(--g),0 0 22px 6px color-mix(in srgb,var(--g) 60%,transparent)}}`}</style>
-                <h3 className="text-[15px] font-extrabold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-primary)' }}>Head to head</h3>
-                <p className="text-[11px] mt-0.5" style={{ color:'var(--text-secondary)' }}>Where each company stands on every metric</p>
+                <h3 className="text-[15px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Peer standing</h3>
+                <p className="text-[11px] mt-0.5" style={{ color:'var(--text-secondary)' }}>
+                  Every metric scored 0 to 100 within the group: 100 is the group leader, 0 trails the group.
+                </p>
 
-                <div className="flex justify-between text-[10.5px] font-bold uppercase tracking-wider mt-4 mb-1 sm:pl-[92px] sm:pr-[64px]">
-                  <span style={{ color:'#f87171' }}>Weaker</span><span style={{ color:'#4ade80' }}>Stronger</span>
+                {/* Score scale (phone) */}
+                <div className="sm:hidden flex items-center justify-between gap-2 mt-4 text-[10px] font-bold uppercase tracking-wider">
+                  <span style={{ color:'var(--text-primary)', opacity: 0.85 }}>0 · Trails</span>
+                  <span className="flex-1 h-px" style={{ background:'linear-gradient(90deg, var(--bg-border), #FEA500)' }} />
+                  <span style={{ color:'#FEA500' }}>Leads · 100</span>
+                </div>
+
+                {/* Score scale (desktop) */}
+                <div className="hidden sm:flex items-end mt-5">
+                  <div className="w-[132px] shrink-0" />
+                  <div className="relative flex-1 h-9 mx-6">
+                    <span className="absolute top-0 left-0 text-[10px] font-bold uppercase tracking-wider" style={{ color:'var(--text-primary)', opacity: 0.85 }}>Trails the group</span>
+                    <span className="absolute top-0 right-0 text-[10px] font-bold uppercase tracking-wider" style={{ color:'#FEA500' }}>Leads the group</span>
+                    {[0, 25, 50, 75, 100].map(t => (
+                      <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[10.5px] font-semibold tabular-nums" style={{ left:`${t}%`, color:'var(--text-secondary)' }}>{t}</span>
+                    ))}
+                  </div>
+                  <div className="w-[76px] shrink-0" />
                 </div>
 
                 {RACE_GROUPS.map(g => (
-                  <div key={g.title}>
-                    <p className="text-[10px] font-bold uppercase tracking-wider mt-3 mb-1" style={{ color:'var(--text-secondary)' }}>{g.title}</p>
+                  <div key={g.title} className="mt-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-md shrink-0" style={{ background:'rgba(254,165,0,0.12)', color:'#FEA500' }}>
+                        <GroupIcon name={g.title} />
+                      </span>
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color:'var(--text-primary)' }}>{g.title}</p>
+                      <span className="flex-1 h-px" style={{ background:'var(--bg-border)' }} />
+                    </div>
+
                     {g.labels.map(label => {
                       const m = BOARD.find(b => b.label === label)!
                       const dir = m.better ?? 'high'
@@ -904,114 +928,175 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                       const pts = compareStocks.map(s => ({ s, v: m.get(s) })).filter(p => ok(p.v))
                       const vs = pts.map(p => p.v)
                       const lo = Math.min(...vs), hi = Math.max(...vs)
-                      const pos = (v: number) => {
+                      // 0-100 score inside the group's range; flipped when lower is better
+                      const score = (v: number) => {
                         if (pts.length < 2 || hi === lo) return 50
                         const t = (v - lo) / (hi - lo)
-                        return 4 + (dir === 'low' ? 1 - t : t) * 92
+                        return (dir === 'low' ? 1 - t : t) * 100
                       }
                       const avgVal = vs.length > 1 ? vs.reduce((a, b) => a + b, 0) / vs.length : null
-                      const avg = avgVal != null ? pos(avgVal) : null
+                      const avg = avgVal != null ? score(avgVal) : null
                       const ranked = [...pts].sort((a, b) => dir === 'low' ? a.v - b.v : b.v - a.v)
                       const myRank = ranked.findIndex(p => p.s.symbol === symbol) + 1
                       const me = pts.find(p => p.s.symbol === symbol)
+                      const myScore = me ? score(me.v) : 0
 
                       // Lanes: if two logos sit too close, drop the later one below
-                      const placed: { s: CmpStock; v: number; x: number; lane: number }[] = []
-                      const order = [...pts].sort((a, b) => (a.s.symbol === symbol ? -1 : b.s.symbol === symbol ? 1 : pos(a.v) - pos(b.v)))
+                      const placed: { s: CmpStock; v: number; x: number; lane: number; rank: number }[] = []
+                      const order = [...pts].sort((a, b) => (a.s.symbol === symbol ? -1 : b.s.symbol === symbol ? 1 : score(a.v) - score(b.v)))
                       for (const p of order) {
-                        const x = pos(p.v)
+                        const x = score(p.v)
                         let lane = 0
-                        while (placed.some(q => q.lane === lane && Math.abs(q.x - x) < (isMobile ? 11 : 8))) lane++
-                        placed.push({ ...p, x, lane })
+                        while (placed.some(q => q.lane === lane && Math.abs(q.x - x) < (isMobile ? 12 : 7))) lane++
+                        placed.push({ ...p, x, lane, rank: ranked.findIndex(r => r.s.symbol === p.s.symbol) + 1 })
                       }
                       const lanes = Math.max(0, ...placed.map(p => p.lane))
-                      const TOP  = isMobile ? 56 : 38       // track line inside the race area
-                      const LANE = isMobile ? 28 : 34
-                      const GAP  = isMobile ? 12 : 32       // value badge above the logo
-                      const ordinal = (n: number) => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th')
+                      const TOP  = isMobile ? 34 : 30       // track line inside the row (room for the leader's crown)
+                      const LANE = isMobile ? 30 : 36
+
+                      const n = pts.length
+                      const chip = myRank === 1 && n > 1 ? { bg: 'rgba(34,197,94,0.14)', fg: '#4ade80' }
+                        : myRank === n && n > 1 ? { bg: 'rgba(239,68,68,0.14)', fg: '#f87171' }
+                        : { bg: 'rgba(254,165,0,0.14)', fg: '#FEA500' }
+                      const rankChip = myRank > 0 ? (
+                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums whitespace-nowrap" style={{ background: chip.bg, color: chip.fg }}>
+                          #{myRank}<span className="font-semibold ml-1">of {n}</span>
+                        </span>
+                      ) : <span className="text-[11px]" style={{ color:'var(--text-muted)' }}>-</span>
 
                       return (
-                        <Reveal key={label} active={raceGo} className="pt-3 pb-1 sm:flex sm:items-start sm:gap-2 sm:pt-8">{go => (<>
-                          {/* Phone: name, value and rank on one line above the track */}
-                          <div className="flex items-baseline justify-between gap-2 sm:hidden">
+                        <Reveal key={label} active={raceGo} className="py-2 sm:flex sm:items-start">{go => (<>
+                          {/* Phone: name, value and rank above the track */}
+                          <div className="flex items-center justify-between gap-2 sm:hidden mb-1">
                             <p className="text-[12.5px] font-semibold" style={{ color:'var(--text-primary)' }}>
                               {label}
-                              <span className="ml-2 text-[11.5px] tabular-nums" style={{ color: me ? '#D98E00' : 'var(--text-muted)' }}>{me ? m.fmt(me.v) : 'No data'}</span>
+                              <span className="ml-2 text-[11.5px] tabular-nums" style={{ color: me ? '#FEA500' : 'var(--text-muted)' }}>{me ? m.fmt(me.v) : 'No data'}</span>
                             </p>
-                            <p className="text-[11px] tabular-nums shrink-0" style={{ color:'var(--text-secondary)' }}>
-                              {myRank > 0 ? <><span className="font-bold" style={{ color:'var(--text-primary)' }}>{ordinal(myRank)}</span> of {pts.length}</> : '-'}
-                            </p>
+                            {rankChip}
                           </div>
 
-                          <div className="hidden sm:block w-[84px] shrink-0 pt-[20px]">
-                            <p className="text-[12px] font-semibold leading-tight" style={{ color:'var(--text-primary)' }}>{label}</p>
-                            <p className="text-[11px] font-semibold tabular-nums" style={{ color: me ? '#D98E00' : 'var(--text-muted)' }}>{me ? m.fmt(me.v) : 'No data'}</p>
+                          {/* Desktop: metric pill */}
+                          <div className="hidden sm:block w-[132px] shrink-0" style={{ paddingTop: TOP - 20 }}>
+                            <div className="rounded-lg px-2.5 py-1.5" style={{ background:'color-mix(in srgb, var(--bg-hover) 70%, transparent)', border:'1px solid var(--bg-border)' }}>
+                              <p className="text-[11.5px] font-semibold leading-tight" style={{ color:'var(--text-primary)' }}>{label}</p>
+                              <p className="text-[11.5px] font-bold tabular-nums leading-tight mt-0.5" style={{ color: me ? '#FEA500' : 'var(--text-muted)' }}>
+                                {me ? m.fmt(me.v) : 'No data'}
+                                {m.better === 'low' && <span className="ml-1 text-[9px] font-medium" style={{ color:'var(--text-secondary)' }}>low = better</span>}
+                              </p>
+                            </div>
                           </div>
 
-                          <div className="relative flex-1 min-w-0 mx-3 sm:mx-0" style={{ height: TOP + 34 + lanes * LANE }}>
-                            <div className="absolute left-0 right-0" style={{ top: TOP, height: 1.5, background:'linear-gradient(90deg, rgba(239,68,68,0.55), var(--bg-border) 45%, rgba(34,197,94,0.6))' }} />
+                          {/* Track */}
+                          <div className="relative flex-1 min-w-0 mx-5 sm:mx-6" style={{ height: TOP + 26 + lanes * LANE }}>
+                            {/* Gentle wave track; your score fills it in gold */}
+                            <div className="absolute left-0 right-0" style={{ top: TOP - 6, height: 12, background:'color-mix(in srgb, var(--text-primary) 18%, transparent)', ...WAVE_MASK }} />
+                            {/* Gold copy of the wave, clipped to end exactly at your logo */}
+                            {me && (
+                              <div className="absolute left-0 right-0" style={{ top: TOP - 6, height: 12, ...WAVE_MASK,
+                                background:'linear-gradient(90deg, rgba(255,194,77,0.55), #FEA500)',
+                                clipPath: `inset(0 ${100 - (go ? myScore : 0)}% 0 0)`,
+                                transition: go ? 'clip-path 2.6s cubic-bezier(.25,.75,.25,1)' : 'none' }} />
+                            )}
+
+                            {/* Group average: a diamond on the track */}
                             {avg != null && avgVal != null && (
-                              <div className="absolute group/avg flex justify-center cursor-default"
-                                style={{ left: `${avg}%`, top: TOP - 14, width: 16, height: 28, transform: 'translateX(-50%)', zIndex: 1,
+                              <div className="absolute group/avg cursor-default flex items-center justify-center"
+                                style={{ left:`${avg}%`, top: TOP, width: 18, height: 18, transform:'translate(-50%, -50%)', zIndex: 1,
                                   opacity: go ? 1 : 0, transition: go ? 'opacity .6s ease 1.8s' : 'none' }}>
-                                <span className="block h-full transition-opacity opacity-60 group-hover/avg:opacity-100" style={{ borderLeft:'1.5px dashed var(--text-secondary)' }} />
+                                <span className="block w-[9px] h-[9px] rotate-45" style={{ background:'var(--bg-card)', border:'1.5px solid var(--text-secondary)' }} />
                                 <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] shadow-lg opacity-0 group-hover/avg:opacity-100 transition-opacity"
-                                  style={{ bottom: 'calc(100% + 6px)', background:'var(--bg-card)', border:'1px solid var(--bg-border)', color:'var(--text-secondary)' }}>
+                                  style={{ bottom:'calc(100% + 6px)', background:'var(--bg-card)', border:'1px solid var(--bg-border)', color:'var(--text-secondary)' }}>
                                   Group average · <span className="font-bold tabular-nums" style={{ color:'var(--text-primary)' }}>{m.fmt(avgVal)}</span>
                                 </span>
                               </div>
                             )}
+
                             {placed.map(p => {
                               const mine = p.s.symbol === symbol
-                              const win  = pts.length > 1 && ranked[0]?.s.symbol === p.s.symbol
-                              const size = isMobile ? (win ? (mine ? 38 : 34) : mine ? 30 : 26) : (win ? (mine ? 52 : 46) : mine ? 40 : 32)
+                              const lead = n > 1 && p.rank === 1
+                              const size = isMobile ? (lead ? (mine ? 36 : 32) : mine ? 30 : 26) : (lead ? (mine ? 46 : 42) : mine ? 38 : 32)
                               const ring = mine ? '#FEA500' : p.s.color
                               return (
-                                <div key={p.s.symbol} className="absolute group"
-                                  style={{ left: go ? `${p.x}%` : '0%', top: TOP + p.lane * LANE, transform: 'translate(-50%, -50%)', zIndex: win ? 4 : mine ? 3 : 2,
+                                <div key={p.s.symbol} className="absolute group [z-index:var(--z)] hover:[z-index:60]"
+                                  style={{ left: go ? `${p.x}%` : '0%', top: TOP + p.lane * LANE, transform:'translate(-50%, -50%)', ['--z' as string]: lead ? 4 : mine ? 3 : 2,
                                     opacity: go ? 1 : 0,
                                     transition: go ? 'left 2.6s cubic-bezier(.25,.75,.25,1), opacity .5s ease' : 'none' }}>
-                                  {mine && (
-                                    <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tabular-nums px-1.5 py-px rounded"
-                                      style={{ bottom: size / 2 + GAP, background:'#FEA500', color:'#1a1a1a' }}>{m.fmt(p.v)}</span>
-                                  )}
-                                  <span className="flex items-center justify-center rounded-full overflow-hidden"
-                                    style={{ width: size, height: size, background: '#fff', transition: 'width .4s, height .4s',
-                                      ['--g' as string]: ring,
-                                      boxShadow: win ? undefined : mine ? '0 0 0 2.5px #FEA500, 0 0 12px rgba(254,165,0,0.4)' : `0 0 0 1.5px ${ring}`,
-                                      animation: win && go ? 'raceGlow 2.4s ease-in-out 2.6s infinite' : undefined,
-                                      ...(win && !go ? { boxShadow: `0 0 0 2.5px ${ring}` } : {}),
-                                      ...(win && go ? { boxShadow: `0 0 0 2.5px ${ring}, 0 0 14px 3px ${ring}88` } : {}) }}>
-                                    <SymbolLogo symbol={p.s.symbol} size={size - 4}
-                                      style={{ border: 'none', boxShadow: 'none', background: '#fff', padding: Math.round(size * 0.1), imageRendering: 'auto' }} />
-                                  </span>
-                                  {!mine && (
-                                    <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                                      style={{ bottom: size / 2 + GAP - 2, background:'var(--bg-card)', border:'1px solid var(--bg-border)', color:'var(--text-primary)' }}>
-                                      {p.s.symbol} · {m.fmt(p.v)}
+                                  {lead && (
+                                    <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: size / 2 + 1,
+                                      opacity: go ? 1 : 0, transition: go ? 'opacity .5s ease 2.4s' : 'none' }}>
+                                      <Crown w={isMobile ? 16 : 20} />
                                     </span>
                                   )}
+                                  <span className="relative flex items-center justify-center rounded-full"
+                                    style={{ width: size, height: size, background:'#fff',
+                                      boxShadow: mine ? '0 0 0 2.5px #FEA500, 0 4px 12px rgba(0,0,0,0.35)' : `0 0 0 1.5px ${ring}, 0 3px 8px rgba(0,0,0,0.3)` }}>
+                                    <span className="flex items-center justify-center rounded-full overflow-hidden" style={{ width: size, height: size }}>
+                                      <SymbolLogo symbol={p.s.symbol} size={size}
+                                        style={{ border:'none', boxShadow:'none', background:'#fff', padding: Math.round(size * 0.12), imageRendering:'auto' }} />
+                                    </span>
+                                    {/* rank number */}
+                                    {n > 1 && (
+                                      <span className="absolute flex items-center justify-center rounded-full text-[9px] font-extrabold tabular-nums"
+                                        style={{ width: 16, height: 16, right: -5, bottom: -4,
+                                          background: lead ? '#FEA500' : 'var(--bg-card)', color: lead ? '#1a1a1a' : 'var(--text-primary)',
+                                          border: `1.5px solid ${lead ? '#FEA500' : 'var(--bg-border)'}` }}>{p.rank}</span>
+                                    )}
+                                  </span>
+                                  {/* Hover card */}
+                                  <span className="pointer-events-none absolute w-[184px] sm:w-[200px] rounded-xl p-2.5 sm:p-3 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+                                    style={{ top: size / 2 + 10, zIndex: 20,
+                                      ...(p.x > (isMobile ? 55 : 80) ? { right: -size / 2 } : p.x < (isMobile ? 45 : 20) ? { left: -size / 2 } : { left: '50%', marginLeft: -100 }),
+                                      background:'linear-gradient(160deg, rgba(38,34,24,0.94), rgba(17,20,29,0.92))',
+                                      backdropFilter:'blur(14px) saturate(160%)', WebkitBackdropFilter:'blur(14px) saturate(160%)',
+                                      border:`1px solid ${mine ? 'rgba(254,165,0,0.6)' : 'rgba(255,255,255,0.16)'}`,
+                                      boxShadow:'0 12px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)' }}>
+                                    <span className="flex items-center gap-2">
+                                      <span className="flex items-center justify-center rounded-full overflow-hidden shrink-0" style={{ width: 28, height: 28, background:'#fff', boxShadow:`0 0 0 1.5px ${ring}` }}>
+                                        <SymbolLogo symbol={p.s.symbol} size={28} style={{ border:'none', background:'#fff', padding: 3 }} />
+                                      </span>
+                                      <span className="min-w-0 flex-1">
+                                        <span className="flex items-center gap-1.5 text-[12.5px] font-extrabold" style={{ color:'#fff' }}>
+                                          {p.s.symbol}
+                                          {mine && <span className="text-[8.5px] font-bold px-1 rounded" style={{ background:'#FEA500', color:'#1a1a1a' }}>You</span>}
+                                        </span>
+                                        <span className="block text-[10.5px] truncate" style={{ color:'rgba(255,255,255,0.75)' }}>{p.s.name}</span>
+                                      </span>
+                                    </span>
+                                    <span className="flex items-baseline justify-between mt-2.5">
+                                      <span className="text-[10.5px] font-medium" style={{ color:'rgba(255,255,255,0.75)' }}>{label}</span>
+                                      <span className="text-[13px] font-extrabold tabular-nums" style={{ color: mine ? '#FFC24D' : '#fff' }}>{m.fmt(p.v)}</span>
+                                    </span>
+                                    <span className="flex items-center gap-2 mt-2">
+                                      <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background:'rgba(255,255,255,0.12)' }}>
+                                        <span className="block h-full rounded-full" style={{ width:`${Math.max(3, p.x)}%`, background: mine ? '#FEA500' : p.s.color }} />
+                                      </span>
+                                      <span className="text-[10.5px] font-bold tabular-nums" style={{ color:'#fff' }}>{Math.round(p.x)}<span className="font-medium" style={{ color:'rgba(255,255,255,0.65)' }}>/100</span></span>
+                                    </span>
+                                    <span className="flex items-center justify-between mt-2 text-[10.5px]" style={{ color:'rgba(255,255,255,0.75)' }}>
+                                      <span>Rank <b style={{ color:'#fff' }}>#{p.rank}</b> of {n}</span>
+                                      {lead && <span className="inline-flex items-center gap-1 font-bold" style={{ color:'#FFC24D' }}><Crown w={11} />Leader</span>}
+                                    </span>
+                                  </span>
                                 </div>
                               )
                             })}
                           </div>
 
-                          <div className="hidden sm:block w-[56px] shrink-0 pt-[30px] text-right text-[11px] tabular-nums" style={{ color:'var(--text-secondary)' }}>
-                            {myRank > 0
-                              ? <><span className="font-bold" style={{ color:'var(--text-primary)' }}>{ordinal(myRank)}</span> of {pts.length}</>
-                              : '-'}
-                          </div>
+                          {/* Desktop: rank chip */}
+                          <div className="hidden sm:flex w-[76px] shrink-0 justify-end" style={{ paddingTop: TOP - 11 }}>{rankChip}</div>
                         </>)}</Reveal>
                       )
                     })}
                   </div>
                 ))}
 
-                <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 text-[10.5px]" style={{ borderTop:'1px solid var(--bg-border)', color:'var(--text-secondary)' }}>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 pt-3 text-[11px] font-medium" style={{ borderTop:'1px solid var(--bg-border)', color:'var(--text-primary)' }}>
                   <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ boxShadow:'0 0 0 2px #FEA500' }} />{symbol}</span>
                   <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ boxShadow:'0 0 0 1px var(--text-muted)' }} />Peers</span>
-                  <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t border-dashed" style={{ borderColor:'var(--text-muted)' }} />Group average</span>
-                  <span className="ml-auto hidden sm:inline" style={{ color:'var(--text-muted)' }}>Hover a logo for its value</span>
+                  <span className="inline-flex items-center gap-1.5"><Crown w={13} />Group leader</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="block w-[7px] h-[7px] rotate-45" style={{ border:'1.5px solid var(--text-secondary)' }} />Group average</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="block w-5 h-1.5 rounded-full" style={{ background:'linear-gradient(90deg, rgba(255,194,77,0.55), #FEA500)' }} />Your score</span>
+                  <span className="ml-auto hidden sm:inline" style={{ color:'var(--text-secondary)' }}>Hover a logo for details</span>
                 </div>
               </div>
             </div>
@@ -1019,6 +1104,41 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
         )
       })()}
     </div>
+  )
+}
+
+// Peer standing track: a soft wave tile repeated across the row, so the crests keep
+// the same spacing on a phone and on a wide screen
+const WAVE_TILE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12'%3E%3Cpath d='M0 6 Q11 1.5 22 6 T44 6' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E")`
+const WAVE_MASK: React.CSSProperties = {
+  maskImage: WAVE_TILE, WebkitMaskImage: WAVE_TILE,
+  maskRepeat: 'repeat-x', WebkitMaskRepeat: 'repeat-x',
+  maskSize: '44px 12px', WebkitMaskSize: '44px 12px',
+  maskPosition: 'left center', WebkitMaskPosition: 'left center',
+}
+
+// Small crown for the group leader on each metric
+function Crown({ w }: { w: number }) {
+  return (
+    <svg width={w} height={w * 0.8} viewBox="0 0 20 16" aria-hidden>
+      <path d="M2 12.5 3.6 3.5 7.6 7.4 10 1.5l2.4 5.9 4-3.9 1.6 9z" fill="#FEA500" stroke="#B87700" strokeWidth="0.9" strokeLinejoin="round" />
+      <rect x="2" y="13.4" width="16" height="2" rx="1" fill="#FEA500" />
+    </svg>
+  )
+}
+
+// Icons for the metric groups
+function GroupIcon({ name }: { name: string }) {
+  const d: Record<string, string> = {
+    'Size':          'M3 12V8M7 12V3M11 12V6',
+    'Valuation':     'M2 7.2V2h5.2L12 6.8 6.8 12zM4.6 4.6h.01',
+    'Profitability': 'M2 11l3.4-3.4 2.4 2.4L12 5.6M9.2 5.6H12v2.8',
+    'Balance sheet': 'M7 2v10M3.5 12h7M2.5 4.5h9M2.5 4.5 1 8h3zM11.5 4.5 10 8h3z',
+  }
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d[name] ?? d['Size']} />
+    </svg>
   )
 }
 

@@ -135,7 +135,7 @@ export default function AddToWatchlistModal({ open, onClose, existing, onAdded }
                     {x.symbol}
                     {isKMI(x.indexKeys, x.symbol) && <KMIBadge />}
                   </p>
-                  <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{x.name}</p>
+                  <p className="text-xs font-medium truncate" style={{ color: 'color-mix(in srgb, var(--text-primary) 80%, transparent)' }}>{x.name}</p>
                 </div>
                 <span className="text-xs font-number" style={{ color: 'var(--text-secondary)' }}>
                   {x.price ? formatPrice(x.price) : ''}

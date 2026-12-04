@@ -359,7 +359,7 @@ export default function StockDetailClient({
                         <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{q.symbol}</p>
                         {isKMI(q.indexKeys, q.symbol) && <KMIBadge />}
                       </div>
-                      <p className="text-[11px] truncate max-w-[220px]" style={{ color: 'var(--text-muted)' }}>{q.name}</p>
+                      <p className="text-[11px] font-medium truncate max-w-[220px]" style={{ color: 'color-mix(in srgb, var(--text-primary) 80%, transparent)' }}>{q.name}</p>
                     </div>
                   </div>
                   <div className="text-right">

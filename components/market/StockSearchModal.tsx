@@ -147,7 +147,7 @@ export default function StockSearch({ variant = 'field' }: { variant?: 'field' |
                       {x.symbol}
                       {isKMI(x.indexKeys, x.symbol) && <KMIBadge />}
                     </p>
-                    <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{x.name}</p>
+                    <p className="text-xs font-medium truncate" style={{ color: 'color-mix(in srgb, var(--text-primary) 80%, transparent)' }}>{x.name}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-number font-semibold" style={{ color: 'var(--text-primary)' }}>
