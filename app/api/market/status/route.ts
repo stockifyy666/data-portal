@@ -2,9 +2,9 @@
 // FILE: app/api/market/status/route.ts
 // PURPOSE: Returns PSX market status (open/closed/pre-market) based on PKT time.
 //          No Capital Stake API call needed — derived purely from trading hours.
-//          PSX hours: Mon-Thu 09:30-15:30, Fri 09:00-12:00 & 14:30-15:30 (PKT).
+//          PSX hours: Mon-Thu 09:30-15:30, Fri 09:00-12:00 & 14:30-16:30 (PKT).
 // =============================================================================
-// PSX hours (PKT = UTC+5): Mon–Thu 09:30–15:30, Fri 09:00–12:00 & 14:30–15:30
+// PSX hours (PKT = UTC+5): Mon–Thu 09:30–15:30, Fri 09:00–12:00 & 14:30–16:30
 // Statuses: pre_market (15 min before open), open, post_market (20 min after close),
 //           after_hours, friday_break, weekend
 
@@ -86,11 +86,10 @@ function getPSXStatus() {
     }
 
   } else {
-    // Friday — session 1: 09:00–12:00, break, session 2: 14:30–15:30
+    // Friday — session 1: 09:00–12:00, break, session 2: 14:30–16:30
     const PRE_S1     = 8 * 60 + 45   // 08:45
     const S1_OPEN    = 9 * 60        // 09:00
     const S1_CLOSE   = 12 * 60       // 12:00
-    const POST_S1    = 12 * 60 + 20  // 12:20 (post-market for session 1)
     const PRE_S2     = 14 * 60 + 15  // 14:15
     const S2_OPEN    = 14 * 60 + 30  // 14:30
     const S2_CLOSE   = 16 * 60 + 30  // 16:30
@@ -108,11 +107,8 @@ function getPSXStatus() {
       code    = 'open'
       label   = 'Market Open'
       isOpen  = true
-    } else if (t >= S1_CLOSE && t < POST_S1) {
-      code     = 'post_market'
-      label    = 'Post-Market'
-      nextOpen = fmtTime(14, 30) + ' PKT'
-    } else if (t >= POST_S1 && t < PRE_S2) {
+    } else if (t >= S1_CLOSE && t < PRE_S2) {
+      // Jumu'ah break starts right at 12:00: no post-market between the two sessions
       code     = 'friday_break'
       label    = 'Friday Break'
       nextOpen = fmtTime(14, 30) + ' PKT'
