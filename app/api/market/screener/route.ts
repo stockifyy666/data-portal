@@ -5,6 +5,7 @@ import { CS_ENDPOINTS }                                  from '@/lib/capitalstak
 import { trackChartAPICall }                             from '@/lib/utils/rateLimit'
 import { PSX_TTL }                                       from '@/lib/utils/marketHours'
 import { createServiceClient }                           from '@/lib/supabase/service'
+import { headlineDps }                                   from '@/lib/fundamentals/derived'
 import type { RawStock, RawQuote }                       from '@/types/capitalstake'
 import type { StockQuote }                               from '@/types/market'
 import type { StatementData }                            from '@/components/stock/stock-detail-types'
@@ -64,7 +65,7 @@ async function getAllFundamentals(): Promise<Map<string, { eps: number; dps: num
         const val   = field.values?.find(v => v !== null && v !== undefined) ?? null
         if (val === null) continue
         if (/\beps\b|earnings per share|latest eps/i.test(label) && eps === 0) eps = val
-        if (/dividend per share|\bdps\b/i.test(label) && dps === 0) dps = val
+        if (/dividend per share|\bdps\b/i.test(label) && dps === 0) dps = headlineDps(field.values) ?? val   // larger of TTM and latest full year
       }
 
       if (eps !== 0 || dps !== 0) {

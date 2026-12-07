@@ -1,6 +1,6 @@
 import { NextResponse }                               from 'next/server'
 import { getStatement } from '@/lib/supabase/financials'
-import { patAndEquity, liveDividendYield } from '@/lib/fundamentals/derived'
+import { patAndEquity, liveDividendYield, headlineDps } from '@/lib/fundamentals/derived'
 import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS, activeStocksOnly } from '@/lib/redis/cache'
 import { csUatGet }                                     from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                                 from '@/lib/capitalstake/endpoints'
@@ -138,7 +138,8 @@ async function fetchFundamentals(symbol: string, allowApi = false): Promise<{
     eps:      pickFund(fields, /\beps\b|earnings per share/i),
     epsPrev:  pickFundAt(fields, /\beps\b|earnings per share/i, 1),   // latest full year, for EPS growth
     divYield: pickFund(fields, /dividend yield/i),
-    dps:      pickFund(fields, /dividend per share/i),
+    // Larger of TTM and the latest full year (TTM misses an interim paid just over a year ago)
+    dps:      headlineDps(fields.find(f => /dividend per share/i.test(f.name.toLowerCase()))?.values),
     // ROE isn't in Capital Stake's fundamentals: calculate from stored statements (no API call)
     roe:      pickFund(fields, /return on equity|roe\b/i)
                 ?? (pe.pat != null && pe.equity != null && pe.equity > 0 ? (pe.pat / pe.equity) * 100 : null),

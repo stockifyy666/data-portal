@@ -3,6 +3,7 @@
 import { FileText } from 'lucide-react'
 import type { Overview, StatementData, ProfileData, Announcement } from '../stock-detail-types'
 import { SectionHeading } from '../stock-detail-helpers'
+import { headlineDps } from '@/lib/fundamentals/derived'
 
 type Props = {
   symbol:    string
@@ -43,7 +44,8 @@ export function StockReportTab({ symbol, overview, snapFunds, profile, anns }: P
   const bvps   = pickR(/book value per share|bvps/i) ?? 0
   const roe    = pickR(/return on equity|roe/i)      ?? 0
   const npm    = pickR(/net profit margin/i)         ?? 0
-  const dps    = pickR(/dividend per share|dps/i)    ?? 0
+  // Larger of TTM and the latest full year (TTM misses an interim paid just over a year ago)
+  const dps    = headlineDps(snapFunds?.fields.find(f => !f.is_heading && /dividend per share|dps/i.test(f.label.trim()))?.values) ?? 0
   const pe     = pickR(/price.*earning|p\/e/i)       ?? 0
   const price  = Number(overview?.price)   || 0
   const high52 = Number(overview?.high52)  || 0

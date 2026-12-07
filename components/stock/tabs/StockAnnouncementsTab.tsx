@@ -5,6 +5,7 @@ import { Download, Eye, X, Image as ImageIcon } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import type { Announcement } from '../stock-detail-types'
 import { SectionHeading, LoadingRows } from '../stock-detail-helpers'
+import { annualDpsFromPayouts } from '@/lib/fundamentals/derived'
 
 // PSX form types: FR… = financial results, BM… = board meetings (falls back to the title).
 // Interest disclosures (INTDISC001) and DQAV1008 filings are grouped with results too.
@@ -259,6 +260,9 @@ function PayoutView({ payouts, price, onPreview }: { payouts: PayoutItem[]; pric
   const yearAgo = Date.now() - 365 * 86_400e3
   const last12  = payouts.filter(p => Date.parse(p.date) >= yearAgo)
   const div12   = last12.reduce((s, p) => s + num(p.payouts?.dividend), 0)
+  // Yield uses the full last financial year (interim + final), or the last 12 months if higher
+  const ann     = annualDpsFromPayouts(payouts)
+  const fyLabel = `FY${ann.fy.slice(5) === '12-31' ? ann.fy.slice(0, 4) : `${+ann.fy.slice(0, 4) - 1}-${ann.fy.slice(2, 4)}`}`
   const latest  = payouts[0]
   const upcoming = payouts
     .map(p => p.payouts?.ex_date)
@@ -270,7 +274,7 @@ function PayoutView({ payouts, price, onPreview }: { payouts: PayoutItem[]; pric
 
   const stats = [
     { label: 'Dividend · last 12 months', value: `Rs ${div12.toFixed(2)}`, sub: `${last12.length} payout${last12.length === 1 ? '' : 's'} · ${+(div12 * 10).toFixed(2)}% of face value`, accent: '#10b981' },
-    { label: 'Dividend yield', value: price && price > 0 ? `${((div12 / price) * 100).toFixed(2)}%` : '—', sub: price && price > 0 ? `Last 12 months · price Rs ${price.toFixed(2)}` : 'Price unavailable', accent: '#8b5cf6' },
+    { label: 'Dividend yield', value: price && price > 0 && ann.annual > 0 ? `${((ann.annual / price) * 100).toFixed(2)}%` : '—', sub: price && price > 0 ? `${ann.fy && ann.annual > ann.ttm ? fyLabel : 'Last 12 months'} · Rs ${ann.annual.toFixed(2)} ÷ Rs ${price.toFixed(2)}` : 'Price unavailable', accent: '#8b5cf6' },
     { label: 'Latest payout', value: latest ? (chipsOf(latest.payouts)[0]?.value ?? '—') : '—', sub: latest ? `${periodOf(latest)} · announced ${fmtD(latest.date)}` : '—', accent: '#f59e0b' },
     { label: upcoming ? 'Next ex-date' : 'Last ex-date', value: fmtD(upcoming ?? latest?.payouts?.ex_date), sub: upcoming ? 'Buy before this date to qualify' : 'No upcoming payout announced', accent: '#3b82f6' },
   ]

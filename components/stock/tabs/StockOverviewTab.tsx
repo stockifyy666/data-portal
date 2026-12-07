@@ -5,6 +5,7 @@ import { TrendingDown, TrendingUp, Building2, Scale, Coins, Layers, Users, Calen
   ShieldCheck, FileText, MapPin, Globe, Package, Gauge, Factory } from 'lucide-react'
 import { SectionHeading } from '../stock-detail-helpers'
 import { formatPrice, formatChange, formatPercent, formatVolume } from '@/lib/utils/format'
+import { headlineDps } from '@/lib/fundamentals/derived'
 import type { Overview, StatementData, ProfileData } from '../stock-detail-types'
 
 /* ── Stat cell ── */
@@ -197,7 +198,12 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
     freeFloat:    overview.freeFloat    ?? null,
     lastDayVol:   overview.lastDayVol   ?? null,
     freeFloatPct: overview.freeFloatPct ?? null,
-    divYield:     pick(/dividend yield/i),
+    // DPS ÷ today's price, DPS = larger of TTM and the latest full year (as PSX / Google quote it)
+    divYield:     (() => {
+      const dps = headlineDps(snapFunds?.fields.find(f => !f.is_heading && /dividend per share/i.test(f.label.trim()))?.values)
+      const px  = Number(overview.price) || 0
+      return dps != null && px > 0 ? (dps / px) * 100 : pick(/dividend yield/i)
+    })(),
     eps:          pick(/\beps\b|latest eps|earnings per share/i),
     netMargin:    pick(/net.*income.*margin|net.*profit.*margin/i),
     pb:           pick(/price.?book|price.*to.*book|p\/b\b/i),

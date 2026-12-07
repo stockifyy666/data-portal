@@ -3,7 +3,7 @@
 import React from 'react'
 import SymbolLogo from '@/components/ui/SymbolLogo'
 import { Scale, HandCoins, TrendingUp, TrendingDown, Coins } from 'lucide-react'
-import { roeFromStatements, liveDividendYield, aggregateRoe } from '@/lib/fundamentals/derived'
+import { roeFromStatements, liveDividendYield, aggregateRoe, headlineDps } from '@/lib/fundamentals/derived'
 import type { Overview, StatementData } from '../stock-detail-types'
 
 type PeerData = {
@@ -162,8 +162,8 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
   }
 
   const selfEps  = pickSelf(/\beps\b|earnings per share/i)
-  // Dividend yield at today's price (DPS ÷ live price); Capital Stake's figure used an older price
-  const selfDivY = liveDividendYield(pickSelf(/dividend per share/i), selfPrice) ?? pickSelf(/dividend yield/i)
+  // Dividend yield at today's price; DPS = larger of TTM and the latest full year (Capital Stake's figure used an older price)
+  const selfDivY = liveDividendYield(headlineDps(snapFunds?.fields.find(f => !f.is_heading && /dividend per share/i.test(f.label))?.values), selfPrice) ?? pickSelf(/dividend yield/i)
   const selfPe   = selfEps != null && selfEps > 0 ? selfPrice / selfEps : null
   const selfRoe  = pickSelf(/return on equity|roe\b/i) ?? ownRoe
   const selfDe   = pickSelf(/debt.?to.?equity|debt.?equity|de ratio/i)

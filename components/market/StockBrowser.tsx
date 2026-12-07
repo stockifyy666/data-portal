@@ -23,7 +23,7 @@ const INDEX_OPTIONS = [
   { value: 'ALLSHR',  label: 'All Share'   },
 ]
 
-const SECTOR_NAMES: Record<string, string> = {
+export const SECTOR_NAMES: Record<string, string> = {
   '0801': 'Automobiles',           '0802': 'Auto Parts & Accessories',
   '0803': 'Cable & Electrical',    '0804': 'Cement',
   '0805': 'Chemical',              '0806': 'Closed-End Mutual Fund',

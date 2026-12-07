@@ -5,6 +5,7 @@ import type { Overview, StatementData } from '../stock-detail-types'
 import type { StockQuote } from '@/types/market'
 import { SectionHeading } from '../stock-detail-helpers'
 import SymbolLogo from '@/components/ui/SymbolLogo'
+import { headlineDps } from '@/lib/fundamentals/derived'
 
 type PeerData = {
   symbol: string; name: string; price: number; volume: number
@@ -56,7 +57,9 @@ async function fetchLive(sym: string, price: number): Promise<Live> {
 
   const eps  = pick(fund, [/^earnings per share|^eps\b/i])
   const bvps = pick(fund, [/book value per share/i])
-  const dps  = pick(fund, [/dividend per share/i])
+  // Larger of TTM and the latest full year (TTM misses an interim paid just over a year ago)
+  const dpsCol = col(fund)
+  const dps  = dpsCol >= 0 ? headlineDps(fund?.fields.find(x => !x.is_heading && /dividend per share/i.test(x.label.trim()))?.values.slice(dpsCol)) : null
   const pat  = pick(inc,  [/^profit.*after tax/i, /^net profit/i])
   const eq   = pick(bal,  [/^total equity$/i, /^total shareholders'? equity/i])
 
