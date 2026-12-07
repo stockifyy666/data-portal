@@ -147,7 +147,7 @@ function IndexChart({ symbol }: { symbol: string }) {
       {/* day high / low / open, quiet labels on the right edge */}
       <span className="absolute right-0 -top-5 text-[12px] tabular-nums text-[var(--text-secondary)] pointer-events-none">High {fmt2(max)}</span>
       <span className="absolute right-0 -bottom-5 text-[12px] tabular-nums text-[var(--text-secondary)] pointer-events-none">Low {fmt2(min)}</span>
-      <span className="absolute left-0 text-[12px] tabular-nums text-[var(--text-secondary)] pointer-events-none -translate-y-full pb-1"
+      <span className="absolute left-0 text-[12px] font-medium tabular-nums text-[var(--text-secondary)] pointer-events-none -translate-y-[calc(100%+4px)] px-1.5 py-0.5 rounded-md border border-[var(--bg-border)] bg-[var(--bg-card)]"
         style={{ top: `${(yOf(prices[0]) / H) * 100}%` }}>Open {fmt2(prices[0])}</span>
 
       {hc && (
