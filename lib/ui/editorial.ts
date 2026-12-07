@@ -2,16 +2,21 @@
 // Quiet chrome, an editorial serif for headlines and figures, gold only where it means something.
 // Design pass: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 
+import { Carlito } from 'next/font/google'
+
 /** Headline font: page headlines and figures only, never labels or buttons */
-// TRIAL: Helvetica in place of Newsreader, to compare the look (Poppins, Inter, Montserrat tried before). To go back, restore this:
+// TRIAL: Calibri in place of Newsreader, to compare the look (Poppins, Inter, Montserrat, Helvetica tried before). To go back, restore this:
 //   import { Newsreader } from 'next/font/google'
 //   export const serif = Newsreader({
 //     subsets: ['latin'], weight: ['400', '500'], display: 'swap',
 //     adjustFontFallback: false, fallback: ['Georgia', 'Times New Roman', 'serif'],
 //   })
-// Helvetica is a system font (not on Google Fonts): Macs and iPhones have it; Windows and
-// Android don't, so they show Arial, its closest common stand-in.
-export const serif = { className: "font-['Helvetica_Neue',Helvetica,Arial,sans-serif]" }
+// Calibri is a Microsoft system font (Windows, and Macs with Office). Everyone else gets
+// Carlito, a free font drawn to the same shapes and widths, loaded from Google Fonts.
+const carlito = Carlito({ subsets: ['latin'], weight: ['400', '700'], display: 'swap', variable: '--font-carlito' })
+// Calibri has no medium weight (only 400 and 700), so a hair-thin stroke in the text's own
+// colour makes headlines a touch heavier than regular. Raise to 0.4px for more, 0 for none.
+export const serif = { className: `${carlito.variable} font-[Calibri,var(--font-carlito),Arial,sans-serif] [-webkit-text-stroke:0.25px_currentColor]` }
 /** Serif figures with lining, tabular numerals */
 export const FIG = `${serif.className} [font-variant-numeric:lining-nums_tabular-nums]`
 
