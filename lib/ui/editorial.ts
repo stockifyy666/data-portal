@@ -2,15 +2,16 @@
 // Quiet chrome, an editorial serif for headlines and figures, gold only where it means something.
 // Design pass: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 
-import { Newsreader } from 'next/font/google'
-
-/** Editorial serif: page headlines and figures only, never labels or buttons */
-// Next has no fallback metrics for Newsreader, so skip the automatic size-adjusted fallback
-// (it only logged "Failed to find font override values") and name the stand-in serif ourselves.
-export const serif = Newsreader({
-  subsets: ['latin'], weight: ['400', '500'], display: 'swap',
-  adjustFontFallback: false, fallback: ['Georgia', 'Times New Roman', 'serif'],
-})
+/** Headline font: page headlines and figures only, never labels or buttons */
+// TRIAL: Helvetica in place of Newsreader, to compare the look (Poppins, Inter, Montserrat tried before). To go back, restore this:
+//   import { Newsreader } from 'next/font/google'
+//   export const serif = Newsreader({
+//     subsets: ['latin'], weight: ['400', '500'], display: 'swap',
+//     adjustFontFallback: false, fallback: ['Georgia', 'Times New Roman', 'serif'],
+//   })
+// Helvetica is a system font (not on Google Fonts): Macs and iPhones have it; Windows and
+// Android don't, so they show Arial, its closest common stand-in.
+export const serif = { className: "font-['Helvetica_Neue',Helvetica,Arial,sans-serif]" }
 /** Serif figures with lining, tabular numerals */
 export const FIG = `${serif.className} [font-variant-numeric:lining-nums_tabular-nums]`
 
