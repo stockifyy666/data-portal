@@ -303,15 +303,28 @@ function PayoutView({ payouts, price, onPreview }: { payouts: PayoutItem[]; pric
 }
 
 const Q_ORDER: Record<string, number> = { Q1: 1, Q2: 2, Q3: 3, Q4: 4, YEAR: 5 }
-const yearOf = (p: PayoutItem) => (p.period_ended || p.date || '').slice(0, 4) || '—'
 const keyOf  = (p: PayoutItem) => p.id || p.date
 
-type YearGroup = { year: string; items: PayoutItem[]; annual: PayoutItem[]; quarters: PayoutItem[]; total: number }
+type YearGroup = { year: string; label: string; paid: string; items: PayoutItem[]; annual: PayoutItem[]; quarters: PayoutItem[]; total: number }
 
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monYr = (d: string) => `${MON[+d.slice(5, 7) - 1] ?? ''} ${d.slice(0, 4)}`
+
+// Group by FINANCIAL year: an interim belongs to the year its period falls in, and the final
+// (announced a few months after the year ends) to the year it closes. Year-end month comes from
+// the annual results (Dec for most, Jun for e.g. HUBC → "FY 2025-26").
 function groupByYear(payouts: PayoutItem[]): YearGroup[] {
+  const fyEnd = payouts.filter(p => p.quarter === 'YEAR' && /^\d{4}-\d{2}-\d{2}/.test(p.period_ended ?? ''))
+    .map(p => p.period_ended.slice(0, 10)).sort().pop()?.slice(5) ?? '12-31'
+  const fyOf = (p: PayoutItem) => {
+    const d = (p.period_ended || p.date || '').slice(0, 10)
+    if (!/^\d{4}/.test(d)) return '—'
+    return String(d.slice(5, 10) <= fyEnd || d.length < 10 ? +d.slice(0, 4) : +d.slice(0, 4) + 1)
+  }
+  const labelOf = (y: string) => y === '—' ? '—' : fyEnd === '12-31' ? `FY ${y}` : `FY ${+y - 1}-${y.slice(2)}`
   const map = new Map<string, PayoutItem[]>()
   for (const p of payouts) {
-    const y = yearOf(p)
+    const y = fyOf(p)
     if (!map.has(y)) map.set(y, [])
     map.get(y)!.push(p)
   }
@@ -319,8 +332,12 @@ function groupByYear(payouts: PayoutItem[]): YearGroup[] {
     .sort((a, b) => b[0].localeCompare(a[0]))
     .map(([year, items]) => {
       const sorted = [...items].sort((a, b) => (Q_ORDER[a.quarter] ?? 9) - (Q_ORDER[b.quarter] ?? 9) || (a.date || '').localeCompare(b.date || ''))
+      // When the cash actually went out: first → last ex-date (announcement date if none)
+      const dates = sorted.map(p => (p.payouts?.ex_date || p.date || '').slice(0, 10)).filter(d => /^\d{4}-\d{2}/.test(d)).sort()
+      const a = dates[0], b = dates[dates.length - 1]
+      const paid = !a ? '' : monYr(a) === monYr(b) ? `Paid ${monYr(a)}` : `Paid ${monYr(a)} – ${monYr(b)}`
       return {
-        year, items: sorted,
+        year, label: labelOf(year), paid, items: sorted,
         annual:   sorted.filter(p => p.quarter === 'YEAR'),
         quarters: sorted.filter(p => p.quarter !== 'YEAR'),
         total:    sorted.reduce((s, p) => s + num(p.payouts?.dividend), 0),
@@ -371,8 +388,9 @@ function YearSection({ y, max, onPreview }: { y: YearGroup; max: number; onPrevi
       {/* Header: year + total */}
       <div className="flex items-end justify-between gap-3 px-4 pt-3.5 pb-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Year</p>
-          <p className="text-[22px] leading-tight font-number" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{y.year}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }} title="Financial year">Financial year</p>
+          <p className="text-[22px] leading-tight font-number" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{y.label}</p>
+          {y.paid && <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'var(--text-secondary)' }}>{y.paid}</p>}
         </div>
         <div className="text-right">
           <p className="text-[20px] leading-tight font-number tabular-nums" style={{ color: '#10b981', fontWeight: 800 }}>Rs {y.total.toFixed(2)}</p>

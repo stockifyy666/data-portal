@@ -13,6 +13,7 @@
 import { useState, useEffect, Fragment } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import type { Overview } from './stock-detail-types'
+import { headlineDps } from '@/lib/fundamentals/derived'
 
 type StatementData = {
   periods:  Array<{ year: string; quarter?: string; period_end: string }>
@@ -692,7 +693,9 @@ function liveTtm(rows: { label: string; values: (number | null)[] }[], periods: 
   const ttm  = (re: RegExp) => { const v = find(re)?.values[0]; return v == null ? null : Number(v) }
   const eps  = ttm(/^earnings per share|^eps\b/i)
   const bvps = ttm(/book value per share/i)
-  const dps  = ttm(/dividend per share/i)
+  // Yield uses the annual dividend: larger of TTM and the latest full year, as PSX / Google do
+  // (TTM alone drops an interim paid just over 12 months ago: FATIMA TTM 2.50 vs FY2025 6.00)
+  const dps  = headlineDps(find(/dividend per share/i)?.values)
   const pe   = ttm(/price.?earnings|^p\/e/i)
   const pb   = ttm(/price.?\/?.?book|^p\/b/i)
 
@@ -762,7 +765,7 @@ export function FundamentalsView({ data, overview, symbol }: {
           <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
             <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: '#16a34a' }} />
             TTM price ratios (P/E, P/B, Price/Sales, Dividend Yield) use the current price
-            {live.asOf ? ` Rs ${live.asOf.toFixed(2)}` : ''}. Yearly columns are as reported.
+            {live.asOf ? ` Rs ${live.asOf.toFixed(2)}` : ''}. Dividend Yield uses the annual dividend (latest full year, or the last 12 months if higher). Yearly columns are as reported.
           </p>
         )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
