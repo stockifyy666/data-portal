@@ -10,7 +10,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BarChart2, FileText, Users, Newspaper, Bell, ArrowLeftRight } from 'lucide-react'
+import { BarChart2, FileText, Users, Newspaper, Bell, ArrowLeftRight, Search, X } from 'lucide-react'
+import { RAISED, EASE, FOCUS, ACCENT, ACCENT_HOVER } from '@/lib/ui/editorial'
 import type { StockQuote } from '@/types/market'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import type { Overview, StatementData, ProfileData, NewsItem, Announcement } from './stock-detail-types'
@@ -28,12 +29,12 @@ import { isRightSymbol } from '@/lib/utils/rights'
 
 const TABS = [
   { id: 'overview',      label: 'Overview',       Icon: BarChart2 },
-  { id: 'peers',         label: 'Sector Peers',   Icon: Users     },
-  { id: 'compare',       label: 'Compare Sector', Icon: BarChart2 },
+  { id: 'peers',         label: 'Sector peers',   Icon: Users     },
+  { id: 'compare',       label: 'Compare sector', Icon: BarChart2 },
   { id: 'financials',    label: 'Financials',     Icon: FileText  },
   { id: 'fundamentals',  label: 'Fundamentals',   Icon: BarChart2 },
   { id: 'shareholders',  label: 'Shareholders',   Icon: Users     },
-  { id: 'insider',       label: 'Insider Trades', Icon: ArrowLeftRight },
+  { id: 'insider',       label: 'Insider trades', Icon: ArrowLeftRight },
   { id: 'news',          label: 'News',           Icon: Newspaper },
   { id: 'announcements', label: 'Announcements',  Icon: Bell      },
 ] as const
@@ -318,55 +319,51 @@ export default function StockDetailClient({
   }, [stmtType, stmtInt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="space-y-5 animate-data">
+    <div className="space-y-6 animate-data">
 
-      {/* ── Stock Search ── */}
+      {/* Stock search */}
       <div ref={searchRef} style={{ position: 'relative', zIndex: 40 }}>
-        <div className="flex items-center gap-2 px-3 rounded-xl"
-          style={{ backgroundColor: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            style={{ color: 'var(--text-muted)', flexShrink: 0 }}>
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-          </svg>
+        <div className="relative">
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-secondary)' }} />
           <input
             type="text"
-            placeholder="Search stock by symbol or name..."
+            placeholder="Search another stock"
+            aria-label="Search stock by symbol or name"
             value={searchQuery}
             onChange={e => { setSearchQuery(e.target.value); setSearchOpen(true) }}
             onFocus={() => setSearchOpen(true)}
-            className="flex-1 py-2.5 text-sm bg-transparent outline-none"
-            style={{ color: 'var(--text-primary)' }}
+            className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm border border-[var(--bg-border)] bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors duration-150 ${EASE} focus:border-[#FEA500]`}
           />
           {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setSearchOpen(false) }}
-              className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>{'✕'}</button>
+            <button onClick={() => { setSearchQuery(''); setSearchOpen(false) }} aria-label="Clear search"
+              className={`absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+              <X size={16} strokeWidth={1.5} />
+            </button>
           )}
         </div>
         {searchOpen && searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 rounded-xl overflow-hidden shadow-2xl"
-            style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+          <div className={`absolute top-full left-0 right-0 mt-1.5 rounded-xl p-1 overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-card)] ${RAISED}`}>
             {searchResults.map(q => {
               const up = q.changePct >= 0
               return (
                 <a key={q.symbol} href={`/stocks/${q.symbol}`}
-                  className="flex items-center justify-between px-4 py-2.5 hover:opacity-80 transition-opacity"
-                  style={{ borderBottom: '1px solid var(--bg-border)' }}
+                  className={`group flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}
                   onClick={() => { setSearchQuery(''); setSearchOpen(false) }}>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <SymbolLogo symbol={q.symbol} size={28} />
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{q.symbol}</p>
+                        <p className={`text-sm font-medium text-[var(--text-primary)] transition-colors ${ACCENT_HOVER}`}>{q.symbol}</p>
                         {isKMI(q.indexKeys, q.symbol) && <KMIBadge />}
                       </div>
-                      <p className="text-[11px] font-medium truncate max-w-[220px]" style={{ color: 'color-mix(in srgb, var(--text-primary) 80%, transparent)' }}>{q.name}</p>
+                      <p className="text-[12px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }}>{q.name}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold font-number" style={{ color: 'var(--text-primary)' }}>
+                  <div className="text-right tabular-nums shrink-0 ml-4">
+                    <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
                       {q.price.toFixed(2)}
                     </p>
-                    <p className="text-[11px] font-semibold font-number" style={{ color: up ? '#16a34a' : '#dc2626' }}>
+                    <p className="text-[12px]" style={{ color: up ? '#16a34a' : '#dc2626' }}>
                       {up ? '+' : ''}{(q.changePct * 100).toFixed(2)}%
                     </p>
                   </div>
@@ -377,23 +374,26 @@ export default function StockDetailClient({
         )}
       </div>
 
-      {/* ── Tab bar ── */}
-      <div className="overflow-x-auto hide-scrollbar -mx-1">
-        <div className="flex gap-0.5 p-1 rounded-xl w-max min-w-full"
-             style={{ backgroundColor: 'var(--bg-hover)' }}>
-          {TABS.map(t => (
-            <button
-              key={t.id}
-              onClick={() => switchTab(t.id)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors"
-              style={tab === t.id
-                ? { background: 'linear-gradient(135deg, #FEA500, #986300)', color: 'white' }
-                : { color: 'var(--text-secondary)', backgroundColor: 'transparent' }}
-            >
-              <t.Icon size={12} />
-              {t.label}
-            </button>
-          ))}
+      {/* Tab bar */}
+      <div className="overflow-x-auto hide-scrollbar -mx-1 px-1">
+        <div role="tablist" aria-label="Stock sections" className="flex gap-1 p-1 rounded-xl w-max min-w-full bg-[var(--bg-hover)]">
+          {TABS.map(t => {
+            const on = tab === t.id
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={on}
+                onClick={() => switchTab(t.id)}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-200 ${EASE} ${FOCUS} ${
+                  on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}`
+                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              >
+                <t.Icon size={16} strokeWidth={1.5} className={on ? ACCENT : ''} />
+                {t.label}
+              </button>
+            )
+          })}
         </div>
       </div>
 

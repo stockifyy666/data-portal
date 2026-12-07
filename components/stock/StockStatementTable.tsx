@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useEffect } from 'react'
+import { serif } from '@/lib/ui/editorial'
 
 // =============================================================================
 // FILE: components/stock/StockStatementTable.tsx
@@ -48,22 +49,20 @@ export function StatementTable({ data, maxCols = 6 }: { data: StatementData; max
   // On narrow screens the table scrolls sideways: start scrolled to the newest (right-most) column
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => { const el = scrollRef.current; if (el) el.scrollLeft = el.scrollWidth }, [data])
+  const last = cols.length - 1
   return (
-    <div className="space-y-2">
-      <p className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-        All numbers in thousands (000s) except EPS · Source: Capital Stake
-      </p>
+    <div className="space-y-3">
       <div ref={scrollRef} className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-[13px]">
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--bg-border)' }}>
-              <th className="text-left py-2.5 px-2 min-w-[200px] font-bold text-[13px]"
-                  style={{ color: 'var(--text-primary)' }}>
+            <tr className="bg-[var(--bg-hover)] text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              <th className="sticky left-0 z-10 bg-[var(--bg-hover)] text-left py-2.5 px-3 min-w-[200px] font-normal rounded-l-lg">
                 Item
               </th>
-              {periods.map(p => (
-                <th key={p.period_end} className="text-right py-2.5 px-3 whitespace-nowrap font-bold text-[13px]"
-                    style={{ color: 'var(--text-primary)' }}>
+              {periods.map((p, k) => (
+                <th key={p.period_end}
+                    className={`text-right py-2.5 px-3 whitespace-nowrap tabular-nums last:rounded-r-lg ${k === last ? 'font-medium' : 'font-normal'}`}
+                    style={k === last ? { color: 'var(--text-primary)' } : undefined}>
                   {p.quarter ? `${p.year} ${p.quarter}` : p.year}
                 </th>
               ))}
@@ -75,8 +74,8 @@ export function StatementTable({ data, maxCols = 6 }: { data: StatementData; max
                 return (
                   <tr key={i}>
                     <td colSpan={periods.length + 1}
-                        className="py-2 px-2 text-[11px] font-bold uppercase tracking-wide pt-5"
-                        style={{ color: 'var(--text-secondary)' }}>
+                        className={`${serif.className} sticky left-0 pt-6 pb-2 px-3 text-[16px] font-normal`}
+                        style={{ color: 'var(--text-primary)' }}>
                       {f.label}
                     </td>
                   </tr>
@@ -84,20 +83,19 @@ export function StatementTable({ data, maxCols = 6 }: { data: StatementData; max
               }
               const isBold = /^(sales|gross profit|profit (from|before|after)|total)/i.test(f.label.trim())
               return (
-                <tr key={i} style={{ borderBottom: '1px solid var(--bg-border)' }}
-                    onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'var(--bg-hover)'}
-                    onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'transparent'}>
-                  <td className={`py-2 px-2 ${isBold ? 'font-semibold' : ''}`}
+                <tr key={i} className="group border-b border-[var(--bg-border)]">
+                  <td className={`sticky left-0 bg-[var(--bg-card)] group-hover:bg-[var(--bg-hover)] py-2.5 px-3 transition-colors ${isBold ? 'font-medium' : ''}`}
                       style={{ color: isBold ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                     {f.label}
                   </td>
-                  {cols.map(({ idx: j }) => {
+                  {cols.map(({ idx: j }, k) => {
                     const val = f.values[j]
                     const display = fmtStmt(f.label, val)
                     const isNeg = (val ?? 0) < 0
+                    const strong = isBold || k === last
                     return (
-                      <td key={j} className={`text-right py-2 px-3 font-number ${isBold ? 'font-semibold' : ''}`}
-                          style={{ color: isNeg ? '#dc2626' : isBold ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                      <td key={j} className={`text-right py-2.5 px-3 tabular-nums whitespace-nowrap group-hover:bg-[var(--bg-hover)] transition-colors ${isBold ? 'font-medium' : ''}`}
+                          style={{ color: isNeg ? '#dc2626' : display === '—' ? 'var(--text-muted)' : strong ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                         {display}
                       </td>
                     )
@@ -108,6 +106,9 @@ export function StatementTable({ data, maxCols = 6 }: { data: StatementData; max
           </tbody>
         </table>
       </div>
+      <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        Thousands of rupees except EPS. Negatives in brackets. Source: Capital Stake
+      </p>
     </div>
   )
 }

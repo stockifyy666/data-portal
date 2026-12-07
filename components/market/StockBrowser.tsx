@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link                             from 'next/link'
-import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Plus, Minus, Loader2 } from 'lucide-react'
+import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Plus, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { formatPrice, formatVolume }    from '@/lib/utils/format'
 import { cachedFetch }                  from '@/lib/utils/clientCache'
@@ -11,6 +11,7 @@ import KMIBadge                         from '@/components/ui/KMIBadge'
 import SymbolLogo                        from '@/components/ui/SymbolLogo'
 import type { MergedStock }             from '@/types/capitalstake'
 import { isRightSymbol } from '@/lib/utils/rights'
+import { PANEL, EASE, FOCUS } from '@/lib/ui/editorial'
 
 type UATStock = MergedStock
 
@@ -88,45 +89,40 @@ export function FilterSelect({
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
   }, [open])
 
-  const hi = active || open
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open}
-        className="w-full flex items-center justify-between gap-2 rounded-xl border pl-3.5 pr-3 py-2 text-sm font-medium cursor-pointer transition-all duration-150"
-        style={{
-          backgroundColor: hi ? '#FEA50012' : 'var(--bg-card)',
-          borderColor:     hi ? '#FEA500'   : 'var(--bg-border)',
-          color:           active ? '#FEA500' : 'var(--text-secondary)',
-          boxShadow:       open ? '0 0 0 3px #FEA50022' : active ? '0 0 0 1px #FEA50033' : 'none',
-        }}>
-        <span className="truncate">{current?.label}</span>
-        <ChevronDown size={14} className="shrink-0 transition-transform"
-          style={{ color: hi ? '#FEA500' : 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none' }} />
+        className={`w-full flex items-center justify-between gap-2 rounded-xl border pl-3.5 pr-3 py-2 text-sm cursor-pointer transition-colors duration-150 ${EASE} ${FOCUS}
+          ${open ? 'border-[#986300] dark:border-[#FEA500] bg-[var(--bg-card)]' : 'border-[var(--bg-border)] hover:bg-[var(--bg-hover)]'}
+          ${active ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]' : 'bg-[var(--bg-card)] text-[var(--text-secondary)]'}`}>
+        <span className="flex items-center gap-2 min-w-0">
+          {active && <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#986300] dark:bg-[#FEA500]" aria-hidden />}
+          <span className="truncate">{current?.label}</span>
+        </span>
+        <ChevronDown size={16} strokeWidth={1.5} className={`shrink-0 text-[var(--text-secondary)] transition-transform duration-150 ${EASE} ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <ul role="listbox" className="absolute left-0 right-0 sm:right-auto mt-1.5 z-[70] sm:min-w-[max(100%,240px)] sm:w-max sm:max-w-[320px] max-h-[min(440px,65vh)] overflow-y-auto rounded-xl p-1 shadow-2xl"
-          style={solid
-            ? { background: 'color-mix(in srgb, var(--bg-card) 94%, transparent)', backdropFilter: 'blur(24px) saturate(120%)', WebkitBackdropFilter: 'blur(24px) saturate(120%)', border: '1px solid var(--bg-border)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.35)' }
-            : { background: 'linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 55%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--bg-card) 40%, transparent))', backdropFilter: 'blur(28px) saturate(180%)', WebkitBackdropFilter: 'blur(28px) saturate(180%)', border: '1px solid rgba(255,255,255,0.14)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)' }}>
+        <ul role="listbox"
+          className={`absolute left-0 right-0 sm:right-auto mt-2 z-[70] sm:min-w-[max(100%,240px)] sm:w-max sm:max-w-[320px] max-h-[min(440px,65vh)] overflow-y-auto rounded-xl p-1 border border-[var(--bg-border)] bg-[var(--bg-card)] ${solid ? 'shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]' : 'shadow-[0_16px_40px_-12px_rgba(0,0,0,0.25)]'}`}>
           {query && (
-            <li className="px-3 pt-1.5 pb-2 text-xs flex items-center justify-between gap-2" style={{ color: 'var(--text-secondary)' }}>
-              <span>Filter: <span style={{ color: '#FEA500', fontWeight: 700 }}>{query}</span></span>
-              <button type="button" onClick={() => setQuery('')} className="hover:underline">Clear</button>
+            <li className="px-3 pt-2 pb-2 text-[12px] flex items-center justify-between gap-2 text-[var(--text-secondary)]">
+              <span>Filter: <span className="font-medium text-[var(--text-primary)]">{query}</span></span>
+              <button type="button" onClick={() => setQuery('')} className="hover:text-[var(--text-primary)] transition-colors duration-150">Clear</button>
             </li>
           )}
           {shown.length === 0 && (
-            <li className="px-3 py-3 text-sm" style={{ color: 'var(--text-secondary)' }}>No match</li>
+            <li className="px-3 py-3 text-sm text-[var(--text-secondary)]">No match</li>
           )}
           {shown.map(o => {
             const on = o.value === value
             return (
               <li key={o.value} role="option" aria-selected={on}>
                 <button type="button" onClick={() => { onChange(o.value); setOpen(false) }}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors hover:bg-[var(--bg-hover)]"
-                  style={{ color: on ? '#FEA500' : 'var(--text-primary)', fontWeight: on ? 700 : 500, background: on ? '#FEA50014' : undefined }}>
+                  className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors duration-150 ${EASE}
+                    ${on ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}`}>
                   <span className="leading-snug">{o.label}</span>
-                  {on && <Check size={14} className="shrink-0" />}
+                  {on && <Check size={16} strokeWidth={1.5} className="shrink-0 text-[#986300] dark:text-[#FEA500]" />}
                 </button>
               </li>
             )
@@ -145,6 +141,8 @@ function formatMcap(v: number) {
   if (v >= 1e6)  return `₨${(v / 1e6).toFixed(2)}M`
   return `₨${v.toLocaleString()}`
 }
+
+const NUM_COLS = new Set(['Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap'])
 
 export default function StockBrowser() {
   const [stocks,     setStocks]     = useState<UATStock[]>([])
@@ -269,16 +267,15 @@ export default function StockBrowser() {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const pageItems  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% Chg', 'Volume', '52W High', '52W Low', 'Upper Cap', 'Watchlist']
+  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap', 'Watchlist']
 
   return (
-    <div className="card">
+    <div className={`${PANEL} p-4 sm:p-6`}>
       {/* Filter bar */}
-      <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-3 mb-6">
         {/* Index dropdown */}
-        <div className="flex flex-col gap-1 min-w-0 sm:min-w-[150px]">
-          <label className="text-[10px] font-semibold uppercase tracking-wider"
-                 style={{ color: 'var(--text-secondary)' }}>
+        <div className="flex flex-col gap-2 min-w-0 sm:min-w-[160px]">
+          <label className="text-[12px] text-[var(--text-secondary)]">
             Index
           </label>
           <FilterSelect
@@ -289,9 +286,8 @@ export default function StockBrowser() {
         </div>
 
         {/* Industry / Sector dropdown */}
-        <div className="flex flex-col gap-1 min-w-0 sm:min-w-[190px]">
-          <label className="text-[10px] font-semibold uppercase tracking-wider"
-                 style={{ color: 'var(--text-secondary)' }}>
+        <div className="flex flex-col gap-2 min-w-0 sm:min-w-[200px]">
+          <label className="text-[12px] text-[var(--text-secondary)]">
             Sector
           </label>
           <FilterSelect
@@ -302,50 +298,38 @@ export default function StockBrowser() {
         </div>
 
         {/* Search */}
-        <div className="flex flex-col gap-1 flex-1 min-w-0 sm:min-w-[180px]" style={{ position: 'relative', zIndex: 50 }}>
-          <label className="text-[10px] font-semibold uppercase tracking-wider"
-                 style={{ color: 'var(--text-secondary)' }}>
+        <div className="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-[180px]" style={{ position: 'relative', zIndex: 50 }}>
+          <label className="text-[12px] text-[var(--text-secondary)]">
             Search
           </label>
           <div className="relative flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2"
-                    style={{ color: 'var(--text-secondary)' }} />
+            <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               onFocus={handleSearchFocus}
               onBlur={handleSearchBlur}
-              placeholder="Symbol or name…"
-              className="w-full rounded-xl border pl-8 pr-3 py-2 text-sm font-medium
-                         focus:outline-none transition-all duration-150"
-              style={{
-                backgroundColor: search ? '#FEA50012'      : 'var(--bg-card)',
-                borderColor:     search ? '#FEA500'        : 'var(--bg-border)',
-                color:           search ? 'var(--text-primary)' : 'var(--text-secondary)',
-                boxShadow:       search ? '0 0 0 1px #FEA50033' : 'none',
-              }}
+              placeholder="Search"
+              aria-label="Search by symbol or company"
+              className={`w-full py-2 rounded-xl border border-[var(--bg-border)] bg-[var(--bg-card)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none transition-colors duration-150 ${EASE} focus:border-[#986300] dark:focus:border-[#FEA500]`}
             />
             </div>
             {/* Clear button */}
             <button
               onClick={clearFilters}
               disabled={!hasFilter}
-              className="shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium
-                         transition-colors disabled:opacity-30"
-              style={hasFilter
-                ? { background: 'linear-gradient(135deg, #FEA500, #986300)', color: 'white' }
-                : { backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)' }
-              }
+              className={`shrink-0 py-2 flex items-center gap-2 px-4 rounded-xl border text-sm transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-40 disabled:cursor-default
+                ${hasFilter ? 'border-[var(--bg-border)] bg-[var(--bg-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-card)]' : 'border-[var(--bg-border)] text-[var(--text-secondary)]'}`}
             >
-              <X size={13} />
+              <X size={16} strokeWidth={1.5} />
               Clear
             </button>
 
             {/* Dropdown — full width of the search row */}
             {searchFocus && dropResults.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 rounded-xl shadow-2xl"
+              <div className="absolute top-full left-0 right-0 mt-2 rounded-xl p-1 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.25)]"
                 style={{
                   backgroundColor: 'var(--bg-card)',
                   border: '1px solid var(--bg-border)',
@@ -356,31 +340,30 @@ export default function StockBrowser() {
                 {dropResults.map(s => (
                   <Link key={s.symbol} href={`/stocks/${s.symbol}`}
                     prefetch={false}
-                    className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 hover:opacity-80 transition-opacity"
-                    style={{ borderBottom: '1px solid var(--bg-border)' }}
+                    className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg hover:bg-[var(--bg-hover)] transition-colors duration-150"
                     onMouseDown={e => e.preventDefault()}>
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <SymbolLogo symbol={s.symbol} size={36} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{s.symbol}</p>
+                          <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{s.symbol}</p>
                           {(s.listed_in?.includes('KMI30') || s.listed_in?.includes('KMIALLSHR')) && <KMIBadge />}
                         <StockStatusChip type={s.type} status={s.status} short />
                         </div>
-                        <p className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</p>
+                        <p className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-bold font-number" style={{ color: 'var(--text-primary)' }}>
+                      <p className="text-sm tabular-nums" style={{ color: 'var(--text-primary)' }}>
                         {(s.price ?? s.ldcp).toFixed(2)}
                       </p>
                       {s.change_percent !== null ? (
-                        <p className="text-[11px] font-semibold font-number"
+                        <p className="text-[12px] tabular-nums"
                            style={{ color: s.change_percent >= 0 ? '#16a34a' : '#dc2626' }}>
                           {s.change_percent >= 0 ? '+' : ''}{(s.change_percent * 100).toFixed(2)}%
                         </p>
                       ) : (
-                        <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
                           {SECTOR_NAMES[s.sector] ?? s.sector}
                         </p>
                       )}
@@ -396,7 +379,7 @@ export default function StockBrowser() {
 
       {/* Result count */}
       {!loading && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums mb-3" style={{ color: 'var(--text-secondary)' }}>
           <span>Showing {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} securities
           {indexKey   && ` · ${INDEX_OPTIONS.find(o => o.value === indexKey)?.label}`}
           {sectorCode && ` · ${SECTOR_NAMES[sectorCode] ?? sectorCode}`}</span>
@@ -409,14 +392,13 @@ export default function StockBrowser() {
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-[13px]">
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
+            <tr className="bg-[var(--bg-hover)]">
               {COLS.map(col => (
                 <th key={col}
-                    className={`text-left py-2 px-2 text-[11px] font-bold uppercase
-                               tracking-wider whitespace-nowrap ${col === 'Watchlist' ? 'sticky right-0 z-[1] md:static bg-[var(--bg-card)] md:bg-transparent shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.25)] md:shadow-none text-center' : ''}`}
-                    style={{ color: 'var(--text-primary)' }}>
+                    className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${NUM_COLS.has(col) ? 'text-right' : 'text-left'} ${col === 'Watchlist' ? 'sticky right-0 z-[1] md:static bg-[var(--bg-hover)] text-center' : ''}`}
+                    >
                   {col === 'Watchlist' ? <><span className="md:hidden">+</span><span className="hidden md:inline">Watchlist</span></> : col}
                 </th>
               ))}
@@ -427,8 +409,8 @@ export default function StockBrowser() {
               Array.from({ length: 12 }).map((_, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid var(--bg-border)' }}>
                   {COLS.map((_, j) => (
-                    <td key={j} className="py-2.5 px-2">
-                      <div className="h-3 rounded animate-pulse"
+                    <td key={j} className="py-4 px-3">
+                      <div className="h-3 rounded"
                            style={{ backgroundColor: 'var(--bg-hover)' }} />
                     </td>
                   ))}
@@ -446,19 +428,15 @@ export default function StockBrowser() {
               pageItems.map(s => (
                 <tr
                   key={s.symbol}
-                  className="transition-colors"
-                  style={{ borderBottom: '1px solid var(--bg-border)' }}
-                  onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'var(--bg-hover)'}
-                  onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'transparent'}
+                  className={`group border-b border-[var(--bg-border)] last:border-b-0 hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE}`}
                 >
-                  <td className="py-2 px-2">
-                    <div className="flex items-center gap-2">
-                      <SymbolLogo symbol={s.symbol} size={34} />
+                  <td className="py-2.5 px-3">
+                    <div className="flex items-center gap-3">
+                      <SymbolLogo symbol={s.symbol} size={32} />
                       <div className="flex items-center gap-1">
                         <Link href={`/stocks/${s.symbol}`}
                               prefetch={false}
-                              className="font-bold hover:underline"
-                              style={{ color: '#FEA500' }}>
+                              className={`font-medium text-[var(--text-primary)] group-hover:text-[#986300] dark:group-hover:text-[#FEA500] transition-colors duration-150 ${FOCUS} rounded`}>
                           {s.symbol}
                         </Link>
                         {(s.listed_in?.includes('KMI30') || s.listed_in?.includes('KMIALLSHR')) && <KMIBadge />}
@@ -466,60 +444,61 @@ export default function StockBrowser() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-2 px-2 max-w-[160px] truncate">
-                    <Link href={`/stocks/${s.symbol}`} prefetch={false} className="hover:underline"
+                  <td className="py-2.5 px-3 max-w-[220px] truncate">
+                    <Link href={`/stocks/${s.symbol}`} prefetch={false} tabIndex={-1} className="hover:text-[var(--text-primary)] transition-colors duration-150"
                           style={{ color: 'var(--text-secondary)' }}>
                       {s.name}
                     </Link>
                   </td>
                   {/* Price: live close or fallback to ldcp */}
-                  <td className="py-2 px-2 font-number font-semibold"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--text-primary)' }}>
                     {formatPrice(s.price ?? s.ldcp)}
                   </td>
                   {/* Change */}
-                  <td className="py-2 px-2 font-number"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: s.change === null ? 'var(--text-muted)'
                               : s.change >= 0 ? '#16a34a' : '#dc2626' }}>
                     {s.change === null ? '—'
                       : `${s.change >= 0 ? '+' : ''}${s.change.toFixed(2)}`}
                   </td>
                   {/* % Change */}
-                  <td className="py-2 px-2 font-number font-semibold"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: s.change_percent === null ? 'var(--text-muted)'
                               : s.change_percent >= 0 ? '#16a34a' : '#dc2626' }}>
                     {s.change_percent === null ? '—'
                       : `${s.change_percent >= 0 ? '+' : ''}${(s.change_percent * 100).toFixed(2)}%`}
                   </td>
                   {/* Volume: live if available, else last-day close volume */}
-                  <td className="py-2 px-2 font-number"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--text-secondary)' }}>
                     {formatVolume(s.volume ?? s.ldcv)}
                   </td>
-                  <td className="py-2 px-2 font-number"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--text-secondary)' }}>
                     {formatPrice(s.high52)}
                   </td>
-                  <td className="py-2 px-2 font-number"
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--text-secondary)' }}>
                     {formatPrice(s.low52)}
                   </td>
-                  <td className="py-2 px-2 font-number font-semibold"
-                      style={{ color: '#16a34a' }}>
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
+                      style={{ color: 'var(--text-secondary)' }}>
                     {formatPrice(s.ucap)}
                   </td>
-                  <td className="py-2 px-2 text-center sticky right-0 z-[1] md:static bg-[var(--bg-card)] md:bg-transparent shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.25)] md:shadow-none">
+                  <td className="py-2.5 px-3 text-center sticky right-0 z-[1] md:static bg-[var(--bg-card)] group-hover:bg-[var(--bg-hover)] md:bg-transparent">
                     {inWl.has(s.symbol) ? (
                       <button type="button" onClick={() => removeFromWl(s.symbol)} disabled={wlBusy === s.symbol}
                         aria-label={`Remove ${s.symbol} from watchlist`}
-                        className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border transition-colors border-[#dc2626]/40 text-[#dc2626] bg-[#dc2626]/10 hover:bg-[#dc2626] hover:border-[#dc2626] hover:text-white disabled:opacity-60">
-                        {wlBusy === s.symbol ? <Loader2 size={14} className="animate-spin" /> : <Minus size={15} strokeWidth={2.6} />}
+                        title="In watchlist, click to remove"
+                        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[var(--bg-border)] bg-[var(--bg-hover)] text-[#986300] dark:text-[#FEA500] hover:text-[#dc2626] dark:hover:text-[#dc2626] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-60`}>
+                        {wlBusy === s.symbol ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Check size={16} strokeWidth={1.5} />}
                       </button>
                     ) : (
                       <button type="button" onClick={() => addToWl(s.symbol, s.price ?? s.ldcp)} disabled={wlBusy === s.symbol}
                         aria-label={`Add ${s.symbol} to watchlist`}
-                        className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border transition-colors border-[#FEA500]/45 text-[#FEA500] hover:bg-[#FEA500] hover:border-[#FEA500] hover:text-white disabled:opacity-60">
-                        {wlBusy === s.symbol ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} strokeWidth={2.6} />}
+                        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[var(--bg-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-60`}>
+                        {wlBusy === s.symbol ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Plus size={16} strokeWidth={1.5} />}
                       </button>
                     )}
                   </td>
@@ -532,9 +511,9 @@ export default function StockBrowser() {
 
       {/* Pagination */}
       {!loading && totalPages > 1 && (
-        <div className="mt-4 pt-3 flex items-center justify-between gap-2"
+        <div className="mt-4 pt-4 flex flex-wrap items-center justify-between gap-3"
              style={{ borderTop: '1px solid var(--bg-border)' }}>
-          <p className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
             Page {page} of {totalPages}
             {liveCount > 0 ? ` · ${liveCount} live · refreshes every 2 min` : ' · market closed'}
           </p>
@@ -542,9 +521,9 @@ export default function StockBrowser() {
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border transition-colors disabled:opacity-30" aria-label="Previous page"
-              style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)' }}>
-              <ChevronLeft size={14} /> Prev
+              className={`inline-flex items-center gap-1 h-8 px-3 rounded-lg text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-40 disabled:pointer-events-none`} aria-label="Previous page"
+>
+              <ChevronLeft size={16} strokeWidth={1.5} /> Prev
             </button>
 
             {(() => {
@@ -560,16 +539,14 @@ export default function StockBrowser() {
               }
               return pages.map((p, i) =>
                 p === '…' ? (
-                  <span key={`e${i}`} className="px-1 inline-flex items-center" style={{ color: 'var(--text-secondary)' }} aria-hidden="true"><MoreHorizontal size={14} /></span>
+                  <span key={`e${i}`} className="px-1 inline-flex items-center" style={{ color: 'var(--text-secondary)' }} aria-hidden="true"><MoreHorizontal size={16} strokeWidth={1.5} /></span>
                 ) : (
                   <button
                     key={p}
                     onClick={() => setPage(p as number)}
-                    className="w-7 h-7 rounded text-xs font-medium transition-colors"
-                    style={page === p
-                      ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: 'white' }
-                      : { backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)' }
-                    }>
+                    aria-current={page === p ? 'page' : undefined}
+                    className={`min-w-8 h-8 px-2 rounded-lg text-[13px] tabular-nums transition-colors duration-150 ${EASE} ${FOCUS}
+                      ${page === p ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium shadow-[inset_0_0_0_1px_var(--bg-border)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}`}>
                     {p}
                   </button>
                 )
@@ -579,16 +556,16 @@ export default function StockBrowser() {
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border transition-colors disabled:opacity-30" aria-label="Next page"
-              style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)' }}>
-              Next <ChevronRight size={14} />
+              className={`inline-flex items-center gap-1 h-8 px-3 rounded-lg text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-40 disabled:pointer-events-none`} aria-label="Next page"
+>
+              Next <ChevronRight size={16} strokeWidth={1.5} />
             </button>
           </div>
         </div>
       )}
       {!loading && totalPages <= 1 && (
-        <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
-          <p className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+        <div className="mt-4 pt-4">
+          <p className="text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
             {liveCount > 0
               ? `${liveCount} live · prices refresh every 2 min · reference data every 10 min`
               : 'Market closed · showing last session prices'}

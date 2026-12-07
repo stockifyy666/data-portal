@@ -5,6 +5,8 @@ import Link                              from 'next/link'
 import IndexPicker                       from '@/components/market/IndexPicker'
 import { cachedFetch }                   from '@/lib/utils/clientCache'
 import SymbolLogo                        from '@/components/ui/SymbolLogo'
+import { Check, ChevronDown }            from 'lucide-react'
+import { PANEL, RAISED, EASE, FOCUS, ACCENT } from '@/lib/ui/editorial'
 import type { StockQuote }               from '@/types/market'
 
 /* ── Constants ────────────────────────────────────────────────────── */
@@ -130,27 +132,29 @@ function SizeBySelect({ value, onChange }: { value: SizeBy; onChange: (v: SizeBy
   }, [open])
   const cur = SIZE_OPTS.find(o => o.value === value)!
   return (
-    <div ref={ref} className="relative ml-auto flex items-center gap-1.5">
-      <span className="text-[10.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>Box size</span>
-      <button type="button" onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md text-[10.5px] font-semibold transition-colors hover:border-[#FEA500]"
-        style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}>
+    <div ref={ref} className="relative ml-auto flex items-center gap-2">
+      <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Box size</span>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open}
+        className={`inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-lg border text-[12px] text-[var(--text-primary)] bg-[var(--bg-card)] transition-colors duration-200 ${EASE} ${FOCUS} ${
+          open ? 'border-[#FEA500]' : 'border-[var(--bg-border)] hover:bg-[var(--bg-hover)]'}`}>
         {cur.label}
-        <svg width="10" height="10" viewBox="0 0 20 20" fill="currentColor" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s', opacity: .7 }}>
-          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
-        </svg>
+        <ChevronDown size={14} strokeWidth={1.5} className={`text-[var(--text-secondary)] transition-transform duration-200 ${EASE} ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-30 w-[170px] rounded-lg p-1 shadow-xl"
-          style={{ background: 'color-mix(in srgb, var(--bg-card) 96%, transparent)', border: '1px solid var(--bg-border)' }}>
-          {SIZE_OPTS.map(o => (
-            <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false) }}
-              className="w-full text-left rounded-md px-2.5 py-1.5 transition-colors hover:bg-[var(--bg-hover)]"
-              style={{ background: o.value === value ? 'rgba(254,165,0,0.12)' : undefined }}>
-              <span className="block text-[11.5px] font-semibold" style={{ color: o.value === value ? '#D98E00' : 'var(--text-primary)' }}>{o.label}</span>
-              <span className="block text-[10px]" style={{ color: 'var(--text-secondary)' }}>{o.hint}</span>
-            </button>
-          ))}
+        <div role="listbox" className={`absolute right-0 top-full mt-1.5 z-30 w-[184px] rounded-xl p-1 border border-[var(--bg-border)] bg-[var(--bg-card)] ${RAISED}`}>
+          {SIZE_OPTS.map(o => {
+            const sel = o.value === value
+            return (
+              <button key={o.value} type="button" role="option" aria-selected={sel} onClick={() => { onChange(o.value); setOpen(false) }}
+                className={`w-full flex items-start gap-2 text-left rounded-lg px-2.5 py-2 transition-colors duration-150 ${FOCUS} ${sel ? 'bg-[var(--bg-hover)]' : 'hover:bg-[var(--bg-hover)]'}`}>
+                <span className="flex-1 min-w-0">
+                  <span className={`block text-[13px] ${sel ? 'font-medium' : ''}`} style={{ color: 'var(--text-primary)' }}>{o.label}</span>
+                  <span className="block text-[12px]" style={{ color: 'var(--text-secondary)' }}>{o.hint}</span>
+                </span>
+                {sel && <Check size={16} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${ACCENT}`} />}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>
@@ -227,22 +231,24 @@ export default function CombinedHeatmap() {
 
   /* ── Render ── */
   if (loading) return (
-    <div className="rounded-xl animate-pulse mt-4" style={{ height: CONTAINER_H_DESKTOP, backgroundColor: 'var(--bg-hover)' }} />
+    <div className={`${PANEL} p-4 sm:p-5`}>
+      <div className="rounded-xl" style={{ height: CONTAINER_H_DESKTOP, backgroundColor: 'var(--bg-hover)' }} />
+    </div>
   )
-  if (error) return <p className="text-sm py-6 text-center" style={{ color: 'var(--text-secondary)' }}>{error}</p>
+  if (error) return <p className={`${PANEL} text-sm py-10 text-center`} style={{ color: 'var(--text-secondary)' }}>{error}</p>
 
   return (
-    <div className="space-y-3">
+    <div className={`${PANEL} p-4 sm:p-5 space-y-4`}>
 
       {/* Index selector */}
       <IndexPicker options={INDICES} value={index} onChange={setIndex} />
 
       {/* Legend: continuous colour scale + box size */}
-      <div className="flex items-center gap-2.5 flex-wrap">
-        <span className="text-[10.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>Change</span>
-        <div className="flex items-center gap-1.5 text-[10px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Change</span>
+        <div className="flex items-center gap-2 text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
           <span>-5%</span>
-          <span className="block h-2.5 w-40 sm:w-56 rounded-full"
+          <span className="block h-2 w-40 sm:w-56 rounded-full"
             style={{ background: `linear-gradient(90deg, ${heatColor(-5)}, ${heatColor(-2)}, ${heatColor(0)}, ${heatColor(2)}, ${heatColor(5)})` }} />
           <span>+5%</span>
         </div>
@@ -250,7 +256,7 @@ export default function CombinedHeatmap() {
       </div>
 
       {/* Treemap canvas */}
-      <div ref={boxRef} className="relative w-full rounded-xl overflow-hidden select-none"
+      <div ref={boxRef} className="relative w-full rounded-lg overflow-hidden select-none"
         style={{ height: containerH, background: 'var(--bg-page)' }}
         onMouseLeave={() => setHover(null)}>
         {layout.map(({ sr, sec, header, stocks, avg }) => (
@@ -261,11 +267,11 @@ export default function CombinedHeatmap() {
                      background: 'color-mix(in srgb, var(--bg-card) 85%, #000)' }}>
             {/* Sector header strip */}
             {header > 0 && (
-              <div className="flex items-center justify-between gap-2 px-1.5 text-[10px] font-bold uppercase tracking-wide"
+              <div className="flex items-center justify-between gap-2 px-1.5 text-[11px] font-medium"
                 style={{ height: header, color: '#e5e7eb', background: 'rgba(15,17,23,0.85)' }}>
                 <span className="truncate">{sec.name}</span>
                 {sr.w > 120 && (
-                  <span className="shrink-0 tabular-nums normal-case" style={{ color: avg >= 0 ? '#4ade80' : '#f87171' }}>
+                  <span className="shrink-0 tabular-nums" style={{ color: avg >= 0 ? '#4ade80' : '#f87171' }}>
                     {avg >= 0 ? '+' : ''}{avg.toFixed(2)}%
                   </span>
                 )}
@@ -309,10 +315,10 @@ export default function CombinedHeatmap() {
                       </span>
                     )}
                     {showSym && (
-                      <span className="font-extrabold leading-none truncate max-w-[94%]" style={{ fontSize: fs, letterSpacing: '0.01em' }}>{stock.symbol}</span>
+                      <span className="font-semibold leading-none truncate max-w-[94%]" style={{ fontSize: fs }}>{stock.symbol}</span>
                     )}
                     {showPct && (
-                      <span className="font-semibold leading-none tabular-nums mt-[3px]" style={{ fontSize: Math.max(8, fs * 0.66), opacity: 0.95 }}>
+                      <span className="font-medium leading-none tabular-nums mt-[3px]" style={{ fontSize: Math.max(8, fs * 0.66), opacity: 0.95 }}>
                         {stock.changePct >= 0 ? '+' : ''}{stock.changePct.toFixed(2)}%
                       </span>
                     )}
@@ -336,20 +342,16 @@ export default function CombinedHeatmap() {
           const s = hover.stock
           const up = s.changePct >= 0
           return (
-            <div className="pointer-events-none absolute z-20 rounded-xl px-3 py-2.5 text-[11.5px]"
-              style={{ left: left < 0 ? 4 : left, top: Math.max(4, top), width: W,
-                background: 'color-mix(in srgb, var(--bg-card) 72%, transparent)',
-                backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-                border: '1px solid color-mix(in srgb, var(--text-primary) 14%, transparent)',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
+            <div className="pointer-events-none absolute z-20 rounded-xl px-3 py-2.5 text-[12px] border border-[var(--bg-border)] bg-[var(--bg-card)] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.25)]"
+              style={{ left: left < 0 ? 4 : left, top: Math.max(4, top), width: W }}>
               <div className="flex items-center gap-2 mb-2">
                 <SymbolLogo symbol={s.symbol} size={32} style={{ border: 'none', background: '#fff', padding: 4 }} />
                 <div className="min-w-0">
-                  <p className="font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{s.symbol}</p>
-                  <p className="text-[10.5px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</p>
+                  <p className="font-medium leading-tight" style={{ color: 'var(--text-primary)' }}>{s.symbol}</p>
+                  <p className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</p>
                 </div>
-                <span className="ml-auto font-bold tabular-nums px-1.5 py-0.5 rounded-md text-[11px]"
-                  style={{ background: up ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)', color: up ? '#22c55e' : '#ef4444' }}>
+                <span className="ml-auto self-start font-medium tabular-nums"
+                  style={{ color: up ? '#16a34a' : '#dc2626' }}>
                   {up ? '+' : ''}{s.changePct.toFixed(2)}%
                 </span>
               </div>
@@ -361,7 +363,7 @@ export default function CombinedHeatmap() {
               ].map(([k, v]) => (
                 <p key={k} className="flex justify-between gap-3 leading-5">
                   <span style={{ color: 'var(--text-secondary)' }}>{k}</span>
-                  <span className="font-semibold tabular-nums truncate" style={{ color: 'var(--text-primary)' }}>{v}</span>
+                  <span className="tabular-nums truncate" style={{ color: 'var(--text-primary)' }}>{v}</span>
                 </p>
               ))}
             </div>
@@ -369,8 +371,8 @@ export default function CombinedHeatmap() {
         })()}
       </div>
 
-      <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-        Grouped by sector · Box size = {sizeBy === 'mcap' ? 'market cap' : 'trading volume'} · Click any stock to open detail · Refreshes every 5 min
+      <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+        Grouped by sector · Box size shows {sizeBy === 'mcap' ? 'market cap' : 'trading volume'} · Click a stock to open it · Refreshes every 5 min
       </p>
     </div>
   )

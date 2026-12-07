@@ -11,6 +11,7 @@ import { formatPrice } from '@/lib/utils/format'
 import SymbolLogo from '@/components/ui/SymbolLogo'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import type { StockQuote } from '@/types/market'
+import { serif, EASE, FOCUS, ACCENT_HOVER } from '@/lib/ui/editorial'
 
 const ANIM = 220   // ms
 
@@ -87,66 +88,63 @@ export default function AddToWatchlistModal({ open, onClose, existing, onAdded }
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh]"
       style={{
         background: shown ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)',
-        backdropFilter: shown ? 'blur(3px)' : 'blur(0px)',
-        transition: `background ${ANIM}ms ease, backdrop-filter ${ANIM}ms ease`,
+        transition: `background ${ANIM}ms ease`,
       }}
       onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh]"
+      <div role="dialog" aria-modal="true" aria-labelledby="add-wl-title"
+        className="w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[75vh] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)]"
         style={{
           background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
           opacity:   shown ? 1 : 0,
-          transform: shown ? 'translateY(0) scale(1)' : 'translateY(-12px) scale(0.96)',
-          transition: `opacity ${ANIM}ms ease, transform ${ANIM}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+          transform: shown ? 'translateY(0)' : 'translateY(-8px)',
+          transition: `opacity ${ANIM}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${ANIM}ms cubic-bezier(0.22, 1, 0.36, 1)`,
         }}
         onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--bg-border)' }}>
-          <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Add stocks to watchlist</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-hover)]" style={{ color: 'var(--text-secondary)' }}>
-            <X size={16} />
+        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-1">
+          <h2 id="add-wl-title" className={`${serif.className} text-[22px] leading-tight font-normal text-[var(--text-primary)]`}>Add to watchlist</h2>
+          <button onClick={onClose} aria-label="Close"
+            className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`}>
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Search */}
-        <div className="px-4 py-3">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg"
-            style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
-            <Search size={14} style={{ color: 'var(--text-muted)' }} />
+        <div className="px-5 py-4">
+          <div className={`flex items-center gap-2 px-3 h-10 rounded-xl border border-[var(--bg-border)] bg-[var(--bg-hover)] focus-within:border-[#986300] dark:focus-within:border-[#FEA500] transition-colors duration-150 ${EASE}`}>
+            <Search size={16} strokeWidth={1.5} className="text-[var(--text-secondary)] shrink-0" />
             <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)}
-              placeholder="Search by symbol or company name…"
-              className="flex-1 bg-transparent outline-none text-sm"
-              style={{ color: 'var(--text-primary)' }} />
+              placeholder="Search" aria-label="Search by symbol or company"
+              className="flex-1 bg-transparent outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]" />
           </div>
         </div>
 
         {/* Results */}
-        <div className="overflow-y-auto px-2 pb-2">
+        <div className="overflow-y-auto px-3 pb-3">
           {quotes.length === 0 ? (
-            <div className="py-10 flex justify-center"><Loader2 size={18} className="animate-spin" style={{ color: '#FEA500' }} /></div>
+            <div className="py-10 flex justify-center"><Loader2 size={18} strokeWidth={1.5} className="animate-spin text-[var(--text-secondary)]" /></div>
           ) : results.length === 0 ? (
-            <p className="py-10 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>No stocks match “{q}”</p>
+            <p className="py-10 text-center text-[13px] text-[var(--text-secondary)]">No stocks match “{q}”</p>
           ) : results.map(x => {
             const inList = have.has(x.symbol)
             return (
-              <div key={x.symbol} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[var(--bg-hover)]">
-                <SymbolLogo symbol={x.symbol} size={28} />
+              <div key={x.symbol} className={`group flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE}`}>
+                <SymbolLogo symbol={x.symbol} size={32} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
+                  <p className={`text-sm font-medium flex items-center gap-2 text-[var(--text-primary)] ${ACCENT_HOVER} transition-colors duration-150`}>
                     {x.symbol}
                     {isKMI(x.indexKeys, x.symbol) && <KMIBadge />}
                   </p>
-                  <p className="text-xs font-medium truncate" style={{ color: 'color-mix(in srgb, var(--text-primary) 80%, transparent)' }}>{x.name}</p>
+                  <p className="text-[12px] truncate text-[var(--text-secondary)]">{x.name}</p>
                 </div>
-                <span className="text-xs font-number" style={{ color: 'var(--text-secondary)' }}>
+                <span className="text-[13px] tabular-nums text-[var(--text-secondary)]">
                   {x.price ? formatPrice(x.price) : ''}
                 </span>
                 <button onClick={() => !inList && add(x)} disabled={inList || adding === x.symbol}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-opacity disabled:cursor-default"
-                  style={inList
-                    ? { background: 'rgba(22,163,74,0.12)', color: '#16a34a' }
-                    : { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' }}>
-                  {adding === x.symbol ? <Loader2 size={12} className="animate-spin" />
-                    : inList ? <><Check size={12} /> Added</> : <><Plus size={12} /> Add</>}
+                  className={`h-8 min-w-[76px] inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-[13px] transition-colors duration-150 ${EASE} ${FOCUS} disabled:cursor-default
+                    ${inList ? 'text-[var(--text-secondary)]' : 'border border-[var(--bg-border)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[#986300] dark:hover:border-[#FEA500]'}`}>
+                  {adding === x.symbol ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
+                    : inList ? <><Check size={16} strokeWidth={1.5} className="text-[#16a34a]" /> Added</> : <><Plus size={16} strokeWidth={1.5} /> Add</>}
                 </button>
               </div>
             )

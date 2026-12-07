@@ -2,6 +2,7 @@
 
 import { FundamentalsView } from '../StockFundamentalsView'
 import { LoadingRows, SectionHeading } from '../stock-detail-helpers'
+import { PANEL } from '@/lib/ui/editorial'
 import type { Overview, StatementData } from '../stock-detail-types'
 
 interface Props {
@@ -13,19 +14,16 @@ interface Props {
 
 export function StockFundamentalsTab({ symbol, fundData, fundLoad, overview }: Props) {
   return (
-    <div className="space-y-4" style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--bg-border)',
-      borderRadius: '0.75rem',
-      padding: '1rem',
-      boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
-    }}>
-      <SectionHeading>Financial Ratios &amp; Metrics</SectionHeading>
+    <div className={`${PANEL} p-5 sm:p-6`}>
+      <SectionHeading>Ratios and metrics</SectionHeading>
+      <p className="text-[13px] -mt-2 mb-6" style={{ color: 'var(--text-secondary)' }}>
+        Latest twelve months against the last full year. Select a metric to see its history
+      </p>
       {fundLoad
         ? <LoadingRows />
         : fundData
           ? <FundamentalsView data={fundData} overview={overview} symbol={symbol} />
-          : <p className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No fundamentals data.</p>
+          : <p className="py-12 text-center text-[13px]" style={{ color: 'var(--text-secondary)' }}>No ratios reported for this company yet</p>
       }
     </div>
   )

@@ -17,8 +17,8 @@ type StatementData = {
 }
 type StmtType = 'income' | 'balance' | 'cashflow'
 
-const BAR = '#22c55e', NEG = '#ef4444'   // bars: green; negative values: red
-const COLORS = ['#FFBB55', '#3b82f6', '#15803d', '#a855f7', '#ef4444', '#06b6d4', '#eab308', '#ec4899', '#84cc16', '#6366f1', '#f97316', '#14b8a6']
+// Bars sit in a quiet neutral; the gold line carries the trend; red only marks a negative value
+const BAR = 'var(--text-muted)', BAR_OPACITY = 0.35, NEG = '#dc2626', TREND = '#FEA500'
 
 // Key lines shown by default, matched by label (labels differ between companies / banks)
 const DEFAULTS: Record<StmtType, RegExp[]> = {
@@ -91,18 +91,12 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
   const nameOf  = (p: StatementData['periods'][number]) =>
     p.quarter ? (narrow ? `${p.quarter} '${p.year.slice(-2)}` : `${p.year} ${p.quarter}`) : p.year
 
-  const colorOf = (label: string) => COLORS[selected.indexOf(label) % COLORS.length] ?? COLORS[0]
-
-  if (!lines.length) return <p className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No chartable data.</p>
+  if (!lines.length) return <p className="py-12 text-center text-[13px]" style={{ color: 'var(--text-secondary)' }}>Nothing to chart for this period</p>
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-        Source: Capital Stake{periods.some(p => /^(TTM|MRQ)$/i.test(p.year)) ? ' · striped bar = TTM / latest quarter' : ''}
-      </p>
-
       {/* One chart per line, 2 per row */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
         {selected.map(l => {
           const vals = (lines.find(f => f.label === l)?.values ?? []).slice(0, maxCols)
           const u    = unitFor(Math.max(0, ...vals.map(v => Math.abs(v ?? 0))))
@@ -112,13 +106,10 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
           })
           const c = BAR, sid = `stripe-${selected.indexOf(l)}`
           return (
-            <div key={l} className="rounded-xl p-2.5 sm:p-3 min-w-0 [&_*:focus]:outline-none" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <p className="flex items-center gap-1.5 text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: colorOf(l) }} />
-                  <span className="truncate" title={l}>{l}</span>
-                </p>
-                <span className="text-[11px] font-semibold shrink-0" style={{ color: 'var(--text-secondary)' }}>{u.label}</span>
+            <div key={l} className="rounded-xl border border-[var(--bg-border)] p-4 min-w-0 [&_*:focus]:outline-none">
+              <div className="flex items-baseline justify-between gap-3 mb-3">
+                <p className="text-[13px] font-medium truncate" style={{ color: 'var(--text-primary)' }} title={l}>{l}</p>
+                <span className="text-[12px] shrink-0" style={{ color: 'var(--text-secondary)' }}>{u.label}</span>
               </div>
               {/* Never squeeze the bars: below ~60px per period the chart scrolls sideways */}
               <div className="overflow-x-auto overscroll-x-contain -mx-1 px-1 pb-1">
@@ -127,31 +118,34 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
                   <ComposedChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }} barCategoryGap="30%">
                     <defs>
                       <pattern id={sid} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <rect width="5" height="5" fill={c} opacity="0.35" />
-                        <line x1="0" y1="0" x2="0" y2="5" stroke={c} strokeWidth="3" />
+                        <rect width="5" height="5" fill={c} opacity="0.12" />
+                        <line x1="0" y1="0" x2="0" y2="5" stroke={c} strokeOpacity={BAR_OPACITY} strokeWidth="3" />
                       </pattern>
                       <pattern id={`${sid}-neg`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <rect width="5" height="5" fill={NEG} opacity="0.35" />
+                        <rect width="5" height="5" fill={NEG} opacity="0.2" />
                         <line x1="0" y1="0" x2="0" y2="5" stroke={NEG} strokeWidth="3" />
                       </pattern>
                     </defs>
                     <CartesianGrid vertical={false} stroke="var(--bg-border)" strokeDasharray="3 4" />
-                    <XAxis dataKey="period" tick={{ fontSize: narrow ? 10 : 11, fontWeight: 600, fill: 'var(--text-primary)' }} axisLine={{ stroke: 'var(--bg-border)' }} tickLine={false} interval={0} />
-                    <YAxis tick={{ fontSize: narrow ? 10 : 11, fontWeight: 600, fill: 'var(--text-primary)' }} axisLine={false} tickLine={false} width={narrow ? 36 : 44} tickFormatter={(v: number) => fmtNum(v)} />
+                    <XAxis dataKey="period" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} axisLine={{ stroke: 'var(--bg-border)' }} tickLine={false} interval={0} />
+                    <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={narrow ? 36 : 44} tickFormatter={(v: number) => fmtNum(v)} />
                     <ReferenceLine y={0} stroke="var(--text-muted)" strokeOpacity={0.5} />
                     <Tooltip
                       cursor={{ fill: 'var(--bg-hover)', opacity: 0.5 }}
-                      contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 10, fontSize: 12 }}
-                      labelStyle={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: 4 }}
+                      contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 12, fontSize: 12, boxShadow: '0 8px 24px -8px rgba(0,0,0,0.2)' }}
+                      labelStyle={{ color: 'var(--text-primary)', fontWeight: 500, marginBottom: 4 }}
                       formatter={(v: unknown) => [v == null ? '—' : `${fmtNum(Number(v))} ${u.label}`, l]}
                     />
-                    <Bar dataKey="value" name={l} maxBarSize={40} radius={[6, 6, 0, 0]} fill={c} isAnimationActive={false}>
-                      {data.map((r, i) => (
-                        <Cell key={i} fill={(r.value ?? 0) < 0 ? (r.partial ? `url(#${sid}-neg)` : NEG) : (r.partial ? `url(#${sid})` : c)} />
-                      ))}
+                    <Bar dataKey="value" name={l} maxBarSize={40} radius={[4, 4, 0, 0]} fill={c} isAnimationActive={false}>
+                      {data.map((r, i) => {
+                        const neg = (r.value ?? 0) < 0
+                        return <Cell key={i}
+                          fill={neg ? (r.partial ? `url(#${sid}-neg)` : NEG) : (r.partial ? `url(#${sid})` : c)}
+                          fillOpacity={r.partial ? 1 : neg ? 0.8 : BAR_OPACITY} />
+                      })}
                     </Bar>
-                    <Line dataKey="value" type="monotone" stroke="#FEA500" strokeWidth={2} connectNulls
-                      dot={{ r: 3.5, fill: '#FEA500', stroke: '#FEA500' }} activeDot={{ r: 5 }} isAnimationActive={false}
+                    <Line dataKey="value" type="monotone" stroke={TREND} strokeWidth={1.75} connectNulls
+                      dot={{ r: 3, fill: 'var(--bg-card)', stroke: TREND, strokeWidth: 1.5 }} activeDot={{ r: 4.5, fill: TREND, stroke: TREND }} isAnimationActive={false}
                       legendType="none" tooltipType="none" />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -161,6 +155,9 @@ export function StatementChart({ data, stmtType, maxCols = 6 }: { data: Statemen
           )
         })}
       </div>
+      <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        {periods.some(p => /^(TTM|MRQ)$/i.test(p.year)) ? 'Striped bar is TTM or the latest quarter. ' : ''}Source: Capital Stake
+      </p>
     </div>
   )
 }

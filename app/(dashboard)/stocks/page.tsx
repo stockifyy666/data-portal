@@ -1,4 +1,5 @@
 import StockBrowser from '@/components/market/StockBrowser'
+import { serif } from '@/lib/ui/editorial'
 
 export const metadata = {
   title: 'Stocks — All PSX Securities',
@@ -6,13 +7,13 @@ export const metadata = {
 
 export default function StocksPage() {
   return (
-    <div className="space-y-5 animate-data">
+    <div className="space-y-6 animate-data">
       <div>
-        <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          PSX Securities
+        <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal text-[var(--text-primary)]`}>
+          Stocks
         </h1>
-        <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-          All listed securities on the Pakistan Stock Exchange
+        <p className="text-sm mt-2 text-[var(--text-secondary)]">
+          Every security listed on the Pakistan Stock Exchange
         </p>
       </div>
       <StockBrowser />

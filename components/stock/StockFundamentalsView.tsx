@@ -11,7 +11,8 @@
 // =============================================================================
 
 import { useState, useEffect, Fragment } from 'react'
-import { TrendingUp, TrendingDown } from 'lucide-react'
+import { X, ChevronRight } from 'lucide-react'
+import { serif, FOCUS, EASE } from '@/lib/ui/editorial'
 import type { Overview } from './stock-detail-types'
 import { headlineDps } from '@/lib/fundamentals/derived'
 
@@ -58,25 +59,23 @@ function fmtFundVal(label: string, val: number | null): string {
 }
 
 function TrendBar({ values }: { values: (number | null)[] }) {
-  const nums = values.filter((v): v is number => v != null)
-  if (nums.length < 2) return <span className="text-sm" style={{ color: 'var(--text-muted)' }}>—</span>
+  const nums = values.filter((v): v is number => v != null).slice(0, 6).reverse()   // oldest → newest
+  if (nums.length < 2) return <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>—</span>
   const min = Math.min(...nums), max = Math.max(...nums)
   const range = max - min || 1
+  const pts = nums.map((v, i) => [(i / (nums.length - 1)) * 58 + 3, 17 - ((v - min) / range) * 14] as const)
+  const [lx, ly] = pts[pts.length - 1]
   return (
-    <svg width="64" height="20" viewBox="0 0 64 20" className="shrink-0">
-      {nums.slice(0, 6).reverse().map((v, i, arr) => {
-        const x1 = (i / (arr.length - 1)) * 60 + 2
-        const x2 = ((i + 1) / (arr.length - 1)) * 60 + 2
-        const y1 = 18 - ((v - min) / range) * 16
-        const y2 = 18 - ((arr[i + 1] - min) / range) * 16
-        if (i === arr.length - 1) return null
-        const rising = arr[i + 1] >= v
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
-          stroke={rising ? '#16a34a' : '#dc2626'} strokeWidth="1.5" strokeLinecap="round" />
-      })}
+    <svg width="64" height="20" viewBox="0 0 64 20" className="shrink-0" aria-hidden>
+      <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--text-muted)"
+        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="2.5" fill="#FEA500" />
     </svg>
   )
 }
+
+/** "Important Ratios" → "Important ratios" */
+const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase()
 
 // ── Quarterly key metrics ────────────────────────────────────────────────────
 // Capital Stake's quarterly key-metrics endpoint isn't in our plan (403), so the
@@ -285,10 +284,13 @@ function MetricModal({
     return (
       <div>
         <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>Quarterly — by year{amount ? ` · Rs ${unit.l}` : ''}</p>
+          <p className="flex items-baseline gap-2">
+            <span className={`${serif.className} text-[18px] leading-tight`} style={{ color: 'var(--text-primary)' }}>Quarterly</span>
+            <span className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>by year{amount ? ` · Rs ${unit.l}` : ''}</span>
+          </p>
           <div className="flex items-center gap-3">
             {QS.map((q, i) => (
-              <span key={q} className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              <span key={q} className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
                 <span style={{ width: 9, height: 9, borderRadius: 2, background: Q_COLORS[i] }} />{q}
               </span>
             ))}
@@ -299,15 +301,15 @@ function MetricModal({
           <div style={{ minWidth: AXIS_W + years.length * MIN_GROUP, position: 'relative', height: LABEL + PLOT + BELOW + 24 }}>
             {ticks.map((v, i) => (
               <div key={i} style={{ position: 'absolute', left: AXIS_W, right: 0, top: yOf(v),
-                borderTop: v === 0 ? '1px solid rgba(148,163,184,0.45)' : '1px dashed var(--bg-border)',  }}>
-                <span style={{ position: 'absolute', right: '100%', marginRight: 6, top: -6, fontSize: 10, fontWeight: 600,
-                  color: 'var(--text-secondary)', whiteSpace: 'nowrap', lineHeight: 1 }}>{short(v)}</span>
+                borderTop: v === 0 ? '1px solid var(--text-muted)' : '1px dashed var(--bg-border)',  }}>
+                <span style={{ position: 'absolute', right: '100%', marginRight: 8, top: -6, fontSize: 11,
+                  color: 'var(--text-muted)', whiteSpace: 'nowrap', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{short(v)}</span>
               </div>
             ))}
             <div style={{ position: 'absolute', left: AXIS_W, right: 0, top: 0, bottom: 0, display: 'flex', gap: 8 }}>
               {years.map((y, yi) => (
                 <div key={y} style={{ position: 'relative', flex: '1 1 0', minWidth: MIN_GROUP,
-                  background: yi % 2 ? 'transparent' : 'rgba(127,127,127,0.04)', borderRadius: 6 }}>
+                  background: yi % 2 ? 'transparent' : 'var(--bg-hover)', borderRadius: 8 }}>
                   {byYear.get(y)!.map((v, qi) => {
                     if (v == null) return null
                     const pos = v >= 0
@@ -318,27 +320,27 @@ function MetricModal({
                     const left = `${1 + qi * slot + 2.25}%`
                     const width = `${slot - 4.5}%`
                     const latest = latestKey === `${y}-${qi}`
-                    const c = pos ? Q_COLORS[qi] : '#ef4444'
+                    const c = pos ? Q_COLORS[qi] : '#dc2626'
                     return (
                       <Fragment key={qi}>
                       {/* value above (or below, if negative) the bar */}
                       <span style={{ position: 'absolute', left, width, maxWidth: 72,
                         top: pos ? y1 - 14 : y1 + h + 2, textAlign: 'center', whiteSpace: 'nowrap',
                         display: 'flex', justifyContent: 'center', pointerEvents: 'none',
-                        fontSize: 9, fontWeight: latest ? 800 : 600, fontVariantNumeric: 'tabular-nums',
-                        color: latest ? c : 'var(--text-secondary)' }}>
+                        fontSize: 10, fontWeight: latest ? 500 : 400, fontVariantNumeric: 'tabular-nums',
+                        color: latest ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                         {short(v)}
                       </span>
                       <div title={`${y} ${QS[qi]}: ${fmtFundVal(row.label, v)}`}
                         style={{ position: 'absolute', left, width, maxWidth: 72, top: y1, height: h,
                           borderRadius: pos ? '4px 4px 0 0' : '0 0 4px 4px',
-                          background: c, opacity: latest ? 1 : 0.85,
-                          boxShadow: latest ? `0 0 0 2px var(--bg-card), 0 0 0 3px ${c}` : 'none' }} />
+                          background: c,
+                          boxShadow: latest ? '0 0 0 2px var(--bg-card), 0 0 0 3px #FEA500' : 'none' }} />
                       </Fragment>
                     )
                   })}
                   <span style={{ position: 'absolute', left: 0, right: 0, top: LABEL + PLOT + BELOW + 7, textAlign: 'center',
-                    fontSize: 10, fontWeight: 700, color: 'var(--text-secondary)' }}>{y}</span>
+                    fontSize: 11, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{y}</span>
                 </div>
               ))}
             </div>
@@ -346,20 +348,20 @@ function MetricModal({
         </div>
 
         {/* Year × Quarter table */}
-        <div className="overflow-x-auto rounded-xl" style={{ border: '1px solid var(--bg-border)' }}>
-          <table className="w-full text-[12px]" style={{ minWidth: 420 }}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]" style={{ minWidth: 420 }}>
             <thead>
-              <tr style={{ background: 'var(--bg-hover)' }}>
-                <th className="text-left py-2.5 px-3 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Year</th>
+              <tr className="bg-[var(--bg-hover)] text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                <th className="text-left py-2.5 px-3 font-normal rounded-l-lg">Year</th>
                 {QS.map((q, i) => (
-                  <th key={q} className="text-right py-2.5 px-3 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
+                  <th key={q} className="text-right py-2.5 px-3 font-normal">
                     <span className="inline-flex items-center gap-1.5 justify-end">
-                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: Q_COLORS[i] }} />{q}
+                      <span className="w-2 h-2 rounded-sm" style={{ background: Q_COLORS[i] }} />{q}
                     </span>
                   </th>
                 ))}
-                <th className="text-right py-2.5 px-3 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                  {isFlow ? 'Year total' : 'Year avg'}
+                <th className="text-right py-2.5 px-3 font-normal rounded-r-lg">
+                  {isFlow ? 'Year total' : 'Year average'}
                 </th>
               </tr>
             </thead>
@@ -369,22 +371,21 @@ function MetricModal({
                 const agg = yearAgg(arr)
                 const complete = arr.every(v => v != null)
                 return (
-                  <tr key={y} style={{ borderTop: '1px solid var(--bg-border)' }}>
-                    <td className="py-2 px-3 font-bold" style={{ color: 'var(--text-primary)' }}>{y}</td>
+                  <tr key={y} className="border-b border-[var(--bg-border)]">
+                    <td className="py-2.5 px-3 tabular-nums" style={{ color: 'var(--text-secondary)' }}>{y}</td>
                     {arr.map((v, qi) => {
                       const latest = latestKey === `${y}-${qi}`
                       return (
-                        <td key={qi} className="py-2 px-3 text-right font-number tabular-nums"
-                          style={{ color: v == null ? 'var(--text-secondary)' : v < 0 ? '#dc2626' : 'var(--text-primary)',
-                                   fontWeight: latest ? 800 : 500,
-                                   background: latest ? 'rgba(254,165,0,0.12)' : 'transparent' }}>
+                        <td key={qi} className={`py-2.5 px-3 text-right tabular-nums ${latest ? 'font-medium' : ''}`}
+                          style={{ color: v == null ? 'var(--text-muted)' : v < 0 ? '#dc2626' : 'var(--text-primary)',
+                                   background: latest ? 'rgba(254,165,0,0.10)' : 'transparent' }}>
                           {v == null ? '—' : fmtFundVal(row.label, v)}
                         </td>
                       )
                     })}
-                    <td className="py-2 px-3 text-right font-number tabular-nums font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                    <td className="py-2.5 px-3 text-right tabular-nums font-medium" style={{ color: 'var(--text-primary)' }}>
                       {agg == null ? '—' : fmtFundVal(row.label, agg)}
-                      {isFlow && !complete && agg != null && <span className="text-[10px] font-bold ml-1.5 px-1.5 py-0.5 rounded" style={{ color: '#FEA500', background: 'rgba(254,165,0,0.14)' }}>YTD</span>}
+                      {isFlow && !complete && agg != null && <span className="text-[11px] font-normal ml-1.5" style={{ color: 'var(--text-secondary)' }}>so far</span>}
                     </td>
                   </tr>
                 )
@@ -400,8 +401,8 @@ function MetricModal({
     const paired = buildPaired(ps, vals)
     if (!paired.length) return (
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text-primary)' }}>{title}</p>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>No data available</p>
+        <p className={`${serif.className} text-[18px] leading-tight mb-2`} style={{ color: 'var(--text-primary)' }}>{title}</p>
+        <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Nothing reported for this metric</p>
       </div>
     )
 
@@ -422,18 +423,18 @@ function MetricModal({
 
     return (
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text-primary)' }}>{title}</p>
-        <div className="overflow-x-auto mb-4 pb-1">
+        <p className={`${serif.className} text-[18px] leading-tight mb-4`} style={{ color: 'var(--text-primary)' }}>{title}</p>
+        <div className="overflow-x-auto mb-5 pb-1">
           <div style={{ minWidth: AXIS_W + paired.length * colW, position: 'relative', height: LABEL + PLOT + BELOW + 22 }}>
             {/* Gridlines + y-axis labels (behind bars) */}
             {ticks.map((v, i) => (
               <div key={i} style={{
                 position: 'absolute', left: AXIS_W, right: 0, top: yOf(v),
-                borderTop: v === 0 ? '1px solid rgba(148,163,184,0.45)' : '1px dashed var(--bg-border)',
+                borderTop: v === 0 ? '1px solid var(--text-muted)' : '1px dashed var(--bg-border)',
                  zIndex: 0,
               }}>
-                <span style={{ position: 'absolute', right: '100%', marginRight: 6, top: -6,
-                  fontSize: 10, fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap', lineHeight: 1 }}>
+                <span style={{ position: 'absolute', right: '100%', marginRight: 8, top: -6,
+                  fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                   {fmtFundVal(row.label, v)}
                 </span>
               </div>
@@ -447,29 +448,29 @@ function MetricModal({
                 const pos    = v >= 0
                 const y1     = yOf(Math.max(v, 0))
                 const h      = Math.max(2, Math.abs(yOf(v) - zeroY))
-                const color  = isLast ? (pos ? '#FEA500' : '#dc2626') : (pos ? '#16a34a' : '#ef4444')
+                // Latest period in gold, history in a quiet neutral, negatives in red
+                const color  = pos ? (isLast ? '#FEA500' : 'var(--text-muted)') : '#dc2626'
                 return (
                   <div key={i} style={{ position: 'relative', flex: '1 1 0', minWidth: colW }} title={`${d.label}: ${fmtFundVal(row.label, v)}`}>
                     {/* value label: above positive bars, below negative bars */}
                     <span style={{
                       position: 'absolute', left: 0, right: 0, textAlign: 'center',
                       top: pos ? y1 - 15 : y1 + h + 3,
-                      fontSize: 11, fontWeight: isLast ? 800 : 700, whiteSpace: 'nowrap',
-                      color: isLast ? color : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums',
+                      fontSize: 11, fontWeight: isLast ? 500 : 400, whiteSpace: 'nowrap',
+                      color: pos ? (isLast ? 'var(--text-primary)' : 'var(--text-secondary)') : '#dc2626', fontVariantNumeric: 'tabular-nums',
                     }}>
                       {fmtFundVal(row.label, v)}
                     </span>
                     <div style={{
                       position: 'absolute', left: '50%', transform: 'translateX(-50%)', width: '62%', maxWidth: 96, top: y1, height: h,
-                      borderRadius: pos ? '5px 5px 0 0' : '0 0 5px 5px',
-                      background: `linear-gradient(${pos ? '180deg' : '0deg'}, ${color}, ${color}${isLast ? 'cc' : '99'})`,
-                      boxShadow: isLast ? `0 0 0 1px ${color}55, 0 4px 14px ${color}40` : 'none',
+                      borderRadius: pos ? '4px 4px 0 0' : '0 0 4px 4px',
+                      background: color, opacity: isLast || !pos ? 1 : 0.45,
                       transition: 'top .3s, height .3s',
                     }} />
                     {/* period label */}
                     <span style={{
                       position: 'absolute', left: 0, right: 0, top: LABEL + PLOT + BELOW + 6, textAlign: 'center',
-                      fontSize: 11, fontWeight: isLast ? 800 : 600, whiteSpace: 'nowrap',
+                      fontSize: 11, fontWeight: isLast ? 500 : 400, whiteSpace: 'nowrap',
                       color: isLast ? 'var(--text-primary)' : 'var(--text-secondary)',
                     }}>
                       {d.label}
@@ -482,12 +483,12 @@ function MetricModal({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-[13px]">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
-                <th className="text-left py-2 pr-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Period</th>
-                <th className="text-right py-2 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Value</th>
-                <th className="text-right py-2 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Change</th>
+              <tr className="bg-[var(--bg-hover)] text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                <th className="text-left py-2.5 px-3 font-normal rounded-l-lg">Period</th>
+                <th className="text-right py-2.5 px-3 font-normal">Value</th>
+                <th className="text-right py-2.5 px-3 font-normal rounded-r-lg">Change</th>
               </tr>
             </thead>
             <tbody>
@@ -496,19 +497,17 @@ function MetricModal({
                 const change = d.value != null && prev != null ? d.value - prev : null
                 const up     = change != null ? change >= 0 : null
                 return (
-                  <tr key={i} style={{ borderBottom: '1px solid var(--bg-border)' }}>
-                    <td className="py-2.5 pr-4 text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>{d.label}</td>
-                    <td className="py-2.5 text-right text-[13px] font-bold font-number tabular-nums"
+                  <tr key={i} className="border-b border-[var(--bg-border)]">
+                    <td className="py-2.5 px-3 tabular-nums" style={{ color: 'var(--text-secondary)' }}>{d.label}</td>
+                    <td className={`py-2.5 px-3 text-right tabular-nums ${i === 0 ? 'font-medium' : ''}`}
                       style={{ color: (d.value ?? 0) < 0 ? '#dc2626' : 'var(--text-primary)' }}>
                       {fmtFundVal(row.label, d.value ?? null)}
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2.5 px-3 text-right tabular-nums">
                       {change == null ? (
-                        <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>—</span>
+                        <span style={{ color: 'var(--text-muted)' }}>—</span>
                       ) : (
-                        <span className="inline-flex items-center gap-0.5 text-[12px] font-bold font-number tabular-nums px-2 py-0.5 rounded-full"
-                          style={{ color: up ? '#16a34a' : '#dc2626', background: up ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)' }}>
-                          {up ? <TrendingUp size={12} strokeWidth={2.6} className="inline -mt-0.5" /> : <TrendingDown size={12} strokeWidth={2.6} className="inline -mt-0.5" />}{' '}
+                        <span style={{ color: up ? '#16a34a' : '#dc2626' }}>
                           {up ? '+' : ''}{fmtFundVal(row.label, change)}
                         </span>
                       )}
@@ -542,36 +541,33 @@ function MetricModal({
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col overflow-hidden"
+        role="dialog" aria-modal="true" aria-label={`${row.label} history`}
+        className="rounded-2xl w-full max-w-5xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden"
         style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--bg-border)', maxHeight: '88vh' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4"
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5"
           style={{ borderBottom: '1px solid var(--bg-border)', flexShrink: 0 }}>
-          <div>
-            <h2 className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>{row.label}</h2>
-            <p className="text-[13px] font-medium mt-0.5" style={{ color: 'var(--text-primary)', opacity: 0.8 }}>
-              Annual &amp; Quarterly history
-            </p>
+          <div className="min-w-0">
+            <h2 className={`${serif.className} text-[24px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>{row.label}</h2>
+            <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>Annual and quarterly history</p>
           </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:brightness-95"
-            style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-            ✕
+          <button onClick={onClose} aria-label="Close"
+            className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Scrollable body */}
-        <div className="overflow-auto p-5 flex-1 space-y-6">
-          {renderSection('Annual — Year by Year', periods, row.values)}
+        <div className="overflow-auto p-5 sm:p-6 flex-1 space-y-8">
+          {renderSection('Annual', periods, row.values)}
           <div style={{ borderTop: '1px solid var(--bg-border)' }} />
           {qLoading ? (
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text-primary)' }}>Quarterly</p>
+              <p className={`${serif.className} text-[18px] leading-tight mb-4`} style={{ color: 'var(--text-primary)' }}>Quarterly</p>
               <div className="flex gap-1.5">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="flex-1 h-20 rounded-lg animate-pulse" style={{ backgroundColor: 'var(--bg-hover)' }} />
+                  <div key={i} className="flex-1 h-20 rounded-lg" style={{ backgroundColor: 'var(--bg-hover)' }} />
                 ))}
               </div>
             </div>
@@ -579,11 +575,11 @@ function MetricModal({
             ? (renderQuarterly(qSeries.periods, qSeries.values) ?? renderSection('Quarterly', qSeries.periods, qSeries.values))
             : (
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'var(--text-primary)' }}>Quarterly</p>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                <p className={`${serif.className} text-[18px] leading-tight mb-2`} style={{ color: 'var(--text-primary)' }}>Quarterly</p>
+                <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
                   {PRICE_BASED.test(row.label)
-                    ? 'Annual only — this metric depends on the share price or dividends, which are not available per quarter.'
-                    : 'No quarterly data available for this metric'}
+                    ? 'Annual only. This metric depends on the share price or dividends, which are not reported per quarter.'
+                    : 'No quarterly figures for this metric'}
                 </p>
               </div>
             )
@@ -762,27 +758,26 @@ export function FundamentalsView({ data, overview, symbol }: {
 
       <div className="space-y-4">
         {live.values.size > 0 && (
-          <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: '#16a34a' }} />
-            TTM price ratios (P/E, P/B, Price/Sales, Dividend Yield) use the current price
-            {live.asOf ? ` Rs ${live.asOf.toFixed(2)}` : ''}. Dividend Yield uses the annual dividend (latest full year, or the last 12 months if higher). Yearly columns are as reported.
+          <p className="flex items-start gap-2 text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            <span className="inline-block w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: '#FEA500' }} />
+            <span>
+              Marked figures are recalculated at today&apos;s price{live.asOf ? <>, <span className="tabular-nums">Rs {live.asOf.toFixed(2)}</span></> : ''}.
+              Dividend yield uses the annual dividend, the latest full year or the last twelve months if higher. Yearly columns are as reported
+            </span>
           </p>
         )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {groups.map(group => (
-            <div key={group.heading}
-              className="rounded-2xl overflow-hidden"
-              style={{ border: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-card)' }}>
-              <div className="px-4 py-2.5 flex items-center justify-between"
-                style={{ borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-hover)' }}>
-                <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>
-                  {group.heading}
+            <div key={group.heading} className="rounded-xl border border-[var(--bg-border)] min-w-0 h-full flex flex-col">
+              <div className="px-4 pt-4 pb-3 flex items-baseline justify-between gap-3">
+                <h3 className={`${serif.className} text-[18px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
+                  {sentence(group.heading)}
                 </h3>
-                <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>Click a row for history</span>
+                <span className="text-[12px] tabular-nums" style={{ color: 'var(--text-muted)' }}>{group.rows.length}</span>
               </div>
               {/* Table: Metric · Trend · Latest · Previous · Change — row opens history */}
               <div className="overflow-x-auto">
-                <table className="w-full" style={{ minWidth: 440, tableLayout: 'fixed' }}>
+                <table className="w-full text-[13px] leading-5" style={{ minWidth: 440, tableLayout: 'fixed' }}>
                   {/* Same column widths in every card so Trend / TTM / Year / Change line up */}
                   <colgroup>
                     <col style={{ width: '40%' }} />
@@ -792,12 +787,12 @@ export function FundamentalsView({ data, overview, symbol }: {
                     <col style={{ width: '14%' }} />
                   </colgroup>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
-                      <th className="text-left py-2 pl-4 pr-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Metric</th>
-                      <th className="text-center py-2 px-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trend</th>
-                      <th className="text-right py-2 px-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{periods[0]?.year ?? 'Latest'}</th>
-                      <th className="text-right py-2 px-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{periods[1]?.year ?? 'Prev'}</th>
-                      <th className="text-right py-2 pl-2 pr-4 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Change</th>
+                    <tr className="text-[12px] border-y border-[var(--bg-border)] bg-[var(--bg-hover)]" style={{ color: 'var(--text-secondary)' }}>
+                      <th className="text-left py-2 pl-4 pr-2 font-normal">Metric</th>
+                      <th className="text-center py-2 px-2 font-normal">Trend</th>
+                      <th className="text-right py-2 px-2 font-normal tabular-nums">{periods[0]?.year ?? 'Latest'}</th>
+                      <th className="text-right py-2 px-2 font-normal tabular-nums">{periods[1]?.year ?? 'Previous'}</th>
+                      <th className="text-right py-2 pl-2 pr-4 font-normal">Change</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -809,32 +804,34 @@ export function FundamentalsView({ data, overview, symbol }: {
                       const up   = chg != null && chg > 0
                       return (
                         <tr key={row.label} onClick={() => setActiveRow(row)}
-                          className="cursor-pointer transition-colors"
+                          className={`group cursor-pointer hover:bg-[var(--bg-hover)] focus-visible:bg-[var(--bg-hover)] outline-none transition-colors duration-150 ${EASE}`}
                           style={{ borderTop: ri ? '1px solid var(--bg-border)' : 'none' }}
-                          onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                          tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setActiveRow(row) }}>
-                          <td className="py-2.5 pl-4 pr-2 text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>{row.label}</td>
+                          tabIndex={0} aria-label={`${row.label}: open history`}
+                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveRow(row) } }}>
+                          <td className="py-2.5 pl-4 pr-2 text-[13px]" style={{ color: 'var(--text-primary)' }}>
+                            <span className="inline-flex items-center gap-1">
+                              {row.label}
+                              <ChevronRight size={14} strokeWidth={1.5} className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" style={{ color: 'var(--text-secondary)' }} />
+                            </span>
+                          </td>
                           <td className="py-2.5 px-2"><div className="flex justify-center"><TrendBar values={row.values} /></div></td>
-                          <td className="py-2.5 px-2 text-right text-sm font-black font-number tabular-nums whitespace-nowrap"
+                          <td className="py-2.5 px-2 text-right text-[13px] font-medium tabular-nums whitespace-nowrap"
                             style={{ color: (ttm ?? 0) < 0 ? '#dc2626' : 'var(--text-primary)' }}
                             title={live.values.has(row.label) ? `At current price Rs ${live.asOf?.toFixed(2)}` : undefined}>
                             {live.values.has(row.label) && (
-                              <span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: '#16a34a' }} />
+                              <span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: '#FEA500' }} />
                             )}
                             {fmtFundVal(row.label, ttm)}
                           </td>
-                          <td className="py-2.5 px-2 text-right text-[12px] font-number tabular-nums whitespace-nowrap"
+                          <td className="py-2.5 px-2 text-right text-[13px] tabular-nums whitespace-nowrap"
                             style={{ color: 'var(--text-secondary)' }}>{fmtFundVal(row.label, prev)}</td>
-                          <td className="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                          <td className="py-2.5 pl-2 pr-4 text-right text-[13px] whitespace-nowrap">
                             {chg == null ? (
-                              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>—</span>
+                              <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>—</span>
                             ) : (
-                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold font-number tabular-nums px-2 py-0.5 rounded-full"
-                                style={{ color: flat ? 'var(--text-secondary)' : up ? '#16a34a' : '#dc2626',
-                                         background: flat ? 'var(--bg-hover)' : up ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)' }}>
-                                {!flat && (up ? <TrendingUp size={12} strokeWidth={2.6} /> : <TrendingDown size={12} strokeWidth={2.6} />)}
-                                {Math.abs(chg) >= 1000 ? '999+' : Math.abs(chg).toFixed(1)}%
+                              <span className="text-[13px] tabular-nums"
+                                style={{ color: flat ? 'var(--text-secondary)' : up ? '#16a34a' : '#dc2626' }}>
+                                {flat ? '' : up ? '+' : '−'}{Math.abs(chg) >= 1000 ? '999+' : Math.abs(chg).toFixed(1)}%
                               </span>
                             )}
                           </td>

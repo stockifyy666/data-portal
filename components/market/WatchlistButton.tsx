@@ -75,7 +75,7 @@ export default function WatchlistButton({ symbol, currentPrice = 0 }: Props) {
   }
 
   if (loading) {
-    return <div className="w-9 h-9 sm:w-36 rounded-lg animate-pulse shrink-0" style={{ backgroundColor: 'var(--bg-hover)' }} />
+    return <div className="w-9 h-9 sm:w-36 rounded-lg shrink-0" style={{ backgroundColor: 'var(--bg-hover)' }} />
   }
 
   if (!loggedIn) {

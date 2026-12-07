@@ -2,6 +2,7 @@
 
 import { ShareholdersView } from '../StockShareholdersView'
 import { LoadingRows, SectionHeading } from '../stock-detail-helpers'
+import { PANEL } from '@/lib/ui/editorial'
 import type { StatementData } from '../stock-detail-types'
 
 interface Props {
@@ -11,13 +12,13 @@ interface Props {
 
 export function StockShareholdersTab({ shData, shLoad }: Props) {
   return (
-    <div className="card">
-      <SectionHeading>Shareholder Pattern</SectionHeading>
+    <div className={`${PANEL} p-5 sm:p-6`}>
+      <SectionHeading>Shareholding pattern</SectionHeading>
       {shLoad
         ? <LoadingRows />
         : shData
           ? <ShareholdersView data={shData} />
-          : <p className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No shareholder data.</p>
+          : <p className="py-12 text-center text-[13px]" style={{ color: 'var(--text-secondary)' }}>No shareholding reported yet</p>
       }
     </div>
   )

@@ -5,49 +5,52 @@ import SectorHeatmap                    from '@/components/market/SectorHeatmap'
 import CombinedHeatmap                  from '@/components/market/CombinedHeatmap'
 import SectorPerformance                from '@/components/market/SectorPerformance'
 import { MarketClockPill }              from '@/components/market/MarketStatusBanner'
+import { serif, RAISED, EASE, FOCUS }   from '@/lib/ui/editorial'
 
 type HeatView = 'sector' | 'combined'
+const VIEWS: { id: HeatView; label: string }[] = [
+  { id: 'combined', label: 'Combined' },
+  { id: 'sector',   label: 'By sector' },
+]
+
 export default function HeatmapPage() {
   const [view, setView] = useState<HeatView>('combined')
 
   return (
-    <div className="space-y-5 animate-data">
+    <div className="space-y-6 animate-data">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-            Market Heatmap
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal`}
+              style={{ color: 'var(--text-primary)' }}>
+            Heatmap
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            PSX stocks — color shows % change today
+          <p className="text-sm mt-2" style={{ color: 'var(--text-secondary)' }}>
+            PSX stocks coloured by today&apos;s change
           </p>
         </div>
-        <MarketClockPill />
+        <MarketClockPill variant="editorial" />
       </div>
 
       {/* View toggle */}
-      <div className="flex gap-1 p-1 rounded-xl w-full sm:w-fit" style={{ backgroundColor: 'var(--bg-hover)' }}>
-        {([
-          { id: 'combined', label: 'Combined View' },
-          { id: 'sector',   label: 'Sector View'  },
-        ] as { id: HeatView; label: string }[]).map(t => (
-          <button
-            key={t.id}
-            onClick={() => setView(t.id)}
-            className="flex-1 sm:flex-none px-4 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-colors"
-            style={view === t.id
-              ? { background: 'linear-gradient(135deg, #FEA500, #986300)', color: 'white' }
-              : { color: 'var(--text-secondary)', backgroundColor: 'transparent' }}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div role="tablist" className="flex gap-1 p-1 rounded-xl w-full sm:w-fit bg-[var(--bg-hover)]">
+        {VIEWS.map(t => {
+          const on = view === t.id
+          return (
+            <button key={t.id} role="tab" aria-selected={on} onClick={() => setView(t.id)}
+              className={`flex-1 sm:flex-none px-4 py-2 sm:py-1.5 rounded-lg text-sm transition-colors duration-200 ${EASE} ${FOCUS} ${
+                on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}`
+                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+              {t.label}
+            </button>
+          )
+        })}
       </div>
 
       {view === 'sector'   && <SectorHeatmap />}
       {view === 'combined' && <CombinedHeatmap />}
 
-      {/* Sector Performance — combined view only */}
+      {/* Sector performance, combined view only */}
       {view === 'combined' && <SectorPerformance />}
     </div>
   )

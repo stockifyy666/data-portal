@@ -3,12 +3,13 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import { FaCaretUp, FaCaretDown } from 'react-icons/fa'
-import { TrendingUp, TrendingDown, Activity, RefreshCw, ArrowLeft, X, Layers, Minus, BarChart3, ChevronDown, Check } from 'lucide-react'
+import { RefreshCw, ArrowLeft, X, ChevronDown, Check } from 'lucide-react'
 import { cachedFetch, invalidate } from '@/lib/utils/clientCache'
 import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { formatVolume, formatCompactMC } from '@/lib/utils/format'
 import type { StockQuote } from '@/types/market'
+import { serif, FIG, PANEL, RAISED, EASE, FOCUS, ACCENT, ACCENT_HOVER } from '@/lib/ui/editorial'
 
 // ─── Sector palette — corporate: gold lead + navy, teal, slate, bronze ─────
 const SECTOR_PALETTE = [
@@ -226,34 +227,34 @@ function SectorWheel({
           {focusSl ? (
             <>
               <span style={{ width: 8, height: 8, borderRadius: 2, background: focusSl.color, opacity: focusSl.shade, marginBottom: 6 }} />
-              <p className="wheel-txt-label" style={{ fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+              <p className="wheel-txt-label" style={{ color: 'var(--text-secondary)' }}>
                 {focusSl.label}
               </p>
               {focusSl.sub && <p className="wheel-txt-small truncate max-w-full" style={{ color: 'var(--text-secondary)' }}>{focusSl.sub}</p>}
-              <p className="wheel-txt-big" style={{ fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+              <p className={`wheel-txt-big ${FIG}`} style={{ fontWeight: 400, color: 'var(--text-primary)' }}>
                 {focusSl.share.toFixed(1)}%
               </p>
-              <p className="wheel-txt-small" style={{ fontWeight: 700, color: focusSl.chg >= 0 ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums' }}>
+              <p className="wheel-txt-small" style={{ color: focusSl.chg >= 0 ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums' }}>
                 {fmtPct(focusSl.chg)}
               </p>
             </>
           ) : (
             <>
-              <p className="wheel-txt-label" style={{ fontWeight: 700, letterSpacing: '.08em', color: drill ? selSd!.color : 'var(--text-secondary)', textTransform: 'uppercase' }}>
+              <p className="wheel-txt-label" style={{ color: 'var(--text-secondary)' }}>
                 {drill ? selected : 'Market cap'}
               </p>
-              <p className="wheel-txt-big" style={{ fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+              <p className={`wheel-txt-big ${FIG}`} style={{ fontWeight: 400, color: 'var(--text-primary)' }}>
                 {formatCompactMC(totalValue)}
               </p>
-              <p className="wheel-txt-small" style={{ fontWeight: 700, color: weightedChg >= 0 ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums' }}>
+              <p className="wheel-txt-small" style={{ color: weightedChg >= 0 ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums' }}>
                 {fmtPct(weightedChg)} today
               </p>
               <p className="wheel-txt-small" style={{ color: 'var(--text-secondary)' }}>
                 {slices.length} {drill ? (slices.length === 1 ? 'company' : 'companies') : 'sectors'}
               </p>
               {drill && (
-                <p className="wheel-txt-small inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)', marginTop: 4, fontWeight: 600 }}>
-                  <ArrowLeft size={11} strokeWidth={2.5} /> Click to go back
+                <p className="wheel-txt-small inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
+                  <ArrowLeft size={12} strokeWidth={1.5} /> Click to go back
                 </p>
               )}
             </>
@@ -265,15 +266,15 @@ function SectorWheel({
       <div className="min-w-0" style={{ opacity: 0.2 + sweep * 0.8, transform: `translateX(${(1 - sweep) * 10}px)` }}>
         <div className="flex items-center justify-between pb-2 mb-1 gap-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
           {drill ? (
-            <button onClick={() => onSelect(null)} className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide"
+            <button onClick={() => onSelect(null)} className={`inline-flex items-center gap-1.5 text-[13px] hover:text-[var(--text-primary)] transition-colors duration-150 rounded ${FOCUS}`}
               style={{ color: 'var(--text-secondary)' }}>
-              <ArrowLeft size={13} strokeWidth={2.5} /> ALL SECTORS
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>/ {selected}</span>
+              <ArrowLeft size={16} strokeWidth={1.5} /> All sectors
+              <span className="text-[var(--text-primary)]">/ {selected}</span>
             </button>
           ) : (
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--text-secondary)' }}>TOP SECTORS BY WEIGHT</span>
+            <span className="text-[13px] text-[var(--text-secondary)]">Top sectors by weight</span>
           )}
-          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--text-secondary)' }}>CHG</span>
+          <span className="text-[13px] text-[var(--text-secondary)]">Today</span>
         </div>
         {(drill ? slices : top).map(sl => {
           const on = hovered === sl.key
@@ -283,18 +284,18 @@ function SectorWheel({
             <button key={sl.key}
               onMouseEnter={() => setHovered(sl.key)} onMouseLeave={() => setHovered(null)}
               onClick={() => clickSlice(sl)}
-              className="w-full text-left py-2 px-2 -mx-2 rounded-md transition-colors"
+              className={`w-full text-left py-2.5 px-2 -mx-2 rounded-lg transition-colors duration-150 ${FOCUS}`}
               style={{ background: on ? 'var(--bg-hover)' : 'transparent' }}>
               <div className="flex items-center gap-2.5">
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: sl.color, opacity: sl.shade, flexShrink: 0 }} />
-                <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-baseline sm:gap-2" style={{ fontSize: 12, fontWeight: on ? 700 : 600, color: 'var(--text-primary)' }}>
+                <span style={{ width: 10, height: 10, borderRadius: 999, background: sl.color, opacity: sl.shade, flexShrink: 0 }} />
+                <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-baseline sm:gap-2" style={{ fontSize: 13, fontWeight: on ? 500 : 400, color: 'var(--text-primary)' }}>
                   <span className="truncate">{sl.label}</span>
-                  {sl.sub && <span className="truncate text-[10px] sm:text-xs" style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{sl.sub}</span>}
+                  {sl.sub && <span className="truncate text-[12px]" style={{ color: 'var(--text-secondary)' }}>{sl.sub}</span>}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', width: 44, textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', width: 48, textAlign: 'right', flexShrink: 0 }}>
                   {sl.share.toFixed(1)}%
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: up ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums', width: 56, textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ fontSize: 12, color: up ? 'var(--color-up)' : 'var(--color-down)', fontVariantNumeric: 'tabular-nums', width: 56, textAlign: 'right', flexShrink: 0 }}>
                   {fmtPct(sl.chg)}
                 </span>
               </div>
@@ -305,12 +306,12 @@ function SectorWheel({
           )
         })}
         {!drill && restShare > 0 && (
-          <p className="pt-2" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-            + {slices.length - top.length} other sectors · {restShare.toFixed(1)}% · click a slice to see its companies
+          <p className="pt-3" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            {slices.length - top.length} more sectors make up {restShare.toFixed(1)}%. Click a slice to see its companies
           </p>
         )}
         {drill && (
-          <p className="pt-2" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Click a company to open its page</p>
+          <p className="pt-3" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Click a company to open its page</p>
         )}
       </div>
     </div>
@@ -414,13 +415,13 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
     ctx.beginPath(); ctx.moveTo(PAD.left, PAD.top); ctx.lineTo(W - PAD.right, PAD.top); ctx.stroke()
     ctx.beginPath(); ctx.moveTo(PAD.left, PAD.top + cH); ctx.lineTo(W - PAD.right, PAD.top + cH); ctx.stroke()
     ctx.setLineDash([])
-    ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+    ctx.fillStyle = textMut; ctx.font = `400 12px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
     ctx.fillText(`+${absMax.toFixed(2)}`, PAD.left - 6, PAD.top)
     ctx.fillText(`-${absMax.toFixed(2)}`, PAD.left - 6, PAD.top + cH)
 
     // Zero line (gold, solid)
-    ctx.strokeStyle = 'rgba(254,165,0,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([])
-    ctx.beginPath(); ctx.moveTo(PAD.left, z0); ctx.lineTo(W - PAD.right, z0); ctx.stroke()
+    ctx.strokeStyle = textMut; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.setLineDash([])
+    ctx.beginPath(); ctx.moveTo(PAD.left, z0); ctx.lineTo(W - PAD.right, z0); ctx.stroke(); ctx.globalAlpha = 1
 
     const MIN_COL = isSector ? (narrow ? 58 : COL_SECTOR) : narrow ? 38 : COL_STOCK                      // px per column needed for readable labels
     const cols = Math.max(1, Math.min(totalCols, Math.floor(cW / MIN_COL)))
@@ -436,10 +437,7 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
       const barTop = up ? z0 - bh : z0
 
       // No shadow blur — keeps bars sharp and crisp
-      const grad = ctx.createLinearGradient(0, barTop, 0, barTop + bh)
-      if (up) { grad.addColorStop(0, '#22c55e'); grad.addColorStop(1, '#166534') }
-      else    { grad.addColorStop(0, '#ef4444'); grad.addColorStop(1, '#7f1d1d') }
-      ctx.fillStyle = grad
+      ctx.fillStyle = up ? '#16a34a' : '#dc2626' 
 
       const r = Math.min(4, bW / 2)
       ctx.beginPath()
@@ -456,9 +454,6 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
       }
       ctx.closePath(); ctx.fill()
 
-      // Sheen
-      ctx.fillStyle = 'rgba(255,255,255,0.12)'
-      ctx.fillRect(bx + 1, barTop, bW - 2, 2)
 
       // Labels — all outside the bar, symbol uses theme primary color so it's always readable
       const fs = Math.min(13.5, Math.max(10, gW / 4))
@@ -470,8 +465,8 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
       const fit = (text: string, size: number) => {
         const maxW = gW - 6
         let sz = size
-        ctx.font = `700 ${sz}px ${FONT}`
-        while (sz > 8 && ctx.measureText(text).width > maxW) { sz -= 0.5; ctx.font = `700 ${sz}px ${FONT}` }
+        ctx.font = `500 ${sz}px ${FONT}`
+        while (sz > 8 && ctx.measureText(text).width > maxW) { sz -= 0.5; ctx.font = `500 ${sz}px ${FONT}` }
         let t = text
         while (t.length > 2 && ctx.measureText(t).width > maxW) t = t.slice(0, -2) + '…'
         return t
@@ -482,11 +477,11 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
         // Green bars: symbol just above bar top, pts above symbol
         ctx.fillStyle = textPri; fit(label, sf)
         ctx.textBaseline = 'bottom'; ctx.fillText(label, cx2, barTop - GAP)
-        ctx.fillStyle = '#16a34a'; ctx.font = `700 ${fs}px ${FONT}`
+        ctx.fillStyle = '#16a34a'; ctx.font = `500 ${fs}px ${FONT}`
         ctx.textBaseline = 'bottom'; ctx.fillText(ptsStr, cx2, barTop - GAP - sf - LINE)
       } else {
         // Red bars: pts just below bar, symbol below pts
-        ctx.fillStyle = '#dc2626'; ctx.font = `700 ${fs}px ${FONT}`
+        ctx.fillStyle = '#dc2626'; ctx.font = `500 ${fs}px ${FONT}`
         ctx.textBaseline = 'top'; ctx.fillText(ptsStr, cx2, barTop + bh + GAP)
         ctx.fillStyle = textPri; fit(label, sf)
         ctx.textBaseline = 'top'; ctx.fillText(label, cx2, barTop + bh + GAP + fs + LINE)
@@ -501,12 +496,12 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
 
     // Y-axis label
     if (!narrow) { ctx.save(); ctx.translate(12, PAD.top + cH / 2); ctx.rotate(-Math.PI / 2)
-    ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    ctx.fillText('Index Points', 0, 0); ctx.restore() }
+    ctx.fillStyle = textMut; ctx.font = `400 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText('Index points', 0, 0); ctx.restore() }
 
     // Note how many are shown when the width forces a cut
     if (cols < totalCols) {
-      ctx.fillStyle = textMut; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
+      ctx.fillStyle = textMut; ctx.font = `400 12px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
       ctx.fillText(`Top ${cols} of ${totalCols} shown`, W - PAD.right, 6)
     }
   }, [gainers, losers, totalCols, bars, theme, sizeTick])  // theme from useTheme() triggers redraw on dark/light switch
@@ -536,42 +531,39 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
           position: 'absolute',
           ...(tip.flipLeft ? { right: `calc(100% - ${tip.x}px + 14px)` } : { left: tip.x + 14 }),
           top: tip.y, transform: tip.up ? 'translateY(-100%)' : undefined, pointerEvents: 'none', zIndex: 20,
-          // Frosted glass, same recipe as the dashboard chart tooltip
-          // More opaque + stronger blur so the bright bars behind don't wash out the text
-          background: 'color-mix(in srgb, var(--bg-card) 82%, transparent)',
-          backdropFilter: 'blur(20px) saturate(140%)', WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-          border: '1px solid color-mix(in srgb, var(--text-primary) 14%, transparent)',
-          borderRadius: 12, padding: '10px 14px', fontSize: 11, lineHeight: 1.85,
-          boxShadow: '0 12px 32px -10px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.25)', minWidth: 200,
+          background: 'var(--bg-card)',
+          border: '1px solid var(--bg-border)',
+          borderRadius: 12, padding: '12px 16px', fontSize: 12, lineHeight: 1.8,
+          boxShadow: '0 12px 32px -12px rgba(0,0,0,0.25)', minWidth: 220,
         }}>
-          <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)', marginBottom: 6 }}>
+          <div style={{ fontWeight: 500, fontSize: 14, color: 'var(--text-primary)', marginBottom: 6 }}>
             {isSector
-              ? <span style={{ color: '#FEA500' }}>{tip.name}</span>
+              ? <span>{tip.name}</span>
               : <>
-                  <Link prefetch={false} href={`/stocks/${tip.symbol}`} style={{ color: '#FEA500', textDecoration: 'none' }}>{tip.symbol}</Link>
-                  <span style={{ fontWeight: 400, fontSize: 10, color: 'var(--text-secondary)', marginLeft: 8 }}>{tip.name}</span>
+                  <Link prefetch={false} href={`/stocks/${tip.symbol}`} style={{ color: 'var(--text-primary)', textDecoration: 'none' }}>{tip.symbol}</Link>
+                  <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>{tip.name}</span>
                 </>}
           </div>
           {[
-            ['Index Points', `${tip.pts >= 0 ? '+' : ''}${tip.pts.toFixed(2)}`,  tip.pts >= 0 ? '#16a34a' : '#dc2626'],
-            [isSector ? 'Avg % Chg' : '% Px Chg', fmtPct(tip.pct), tip.pct >= 0 ? '#16a34a' : '#dc2626'],
+            ['Index points', `${tip.pts >= 0 ? '+' : ''}${tip.pts.toFixed(2)}`,  tip.pts >= 0 ? '#16a34a' : '#dc2626'],
+            [isSector ? 'Average change' : 'Price change', fmtPct(tip.pct), tip.pct >= 0 ? '#16a34a' : '#dc2626'],
             ['Weight',       `${tip.weight.toFixed(2)}%`,                          'var(--text-secondary)'],
-            ['Mkt Cap (000s)', `PKR ${tip.mc.toLocaleString('en-PK')}`,            'var(--text-secondary)'],
+            ['Market cap (000s)', `PKR ${tip.mc.toLocaleString('en-PK')}`,            'var(--text-secondary)'],
             [isSector ? 'Stocks' : 'Sector', tip.sector,                                            'var(--text-secondary)'],
           ].map(([l, v, c]) => (
             <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{l}</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{l}</span>
               {isSector && l === 'Stocks' ? (() => {
                 const [n, up, dn, top] = String(v).split('|')
                 return (
-                  <span style={{ fontWeight: 600, color: c, fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ color: c, fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     {n}
                     <span style={{ display: 'inline-flex', alignItems: 'center', color: '#16a34a' }}><FaCaretUp size={12} />{up}</span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', color: '#dc2626' }}><FaCaretDown size={12} />{dn}</span>
-                    {top && <span>· top <span style={{ color: '#FEA500', fontWeight: 700 }}>{top}</span></span>}
+                    {top && <span>· top <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{top}</span></span>}
                   </span>
                 )
-              })() : <span style={{ fontWeight: 600, color: c, fontVariantNumeric: 'tabular-nums' }}>{v}</span>}
+              })() : <span style={{ color: c, fontVariantNumeric: 'tabular-nums' }}>{v}</span>}
             </div>
           ))}
         </div>
@@ -620,21 +612,20 @@ function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
   const compact = (v: number) => v >= 1e9 ? `${(v / 1e9).toFixed(2)} Bn` : v >= 1e6 ? `${(v / 1e6).toFixed(2)} Mn` : v.toLocaleString('en-US')
   const up = level.change >= 0
   const UP = '#16a34a', DN = '#dc2626'
-  const Pill = ({ d }: { d: number }) => {
+  const Delta = ({ d }: { d: number }) => {
     const p = prev ? (d / prev) * 100 : 0
     const u = d >= 0
     return (
-      <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-bold tabular-nums font-number"
-        style={{ background: u ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)', color: u ? UP : DN }}>
-        {u ? <TrendingUp size={10} /> : <TrendingDown size={10} />}{sgn(d)}{n2(d)} ({sgn(p)}{p.toFixed(2)}%)
-      </span>
+      <p className="mt-1 text-[12px] tabular-nums" style={{ color: u ? UP : DN }}>
+        {sgn(d)}{n2(d)} ({sgn(p)}{p.toFixed(2)}%)
+      </p>
     )
   }
   const Stat = ({ k, v, title, pill }: { k: string; v: string; title?: string; pill?: number | null }) => (
     <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{k}</p>
-      <p className="text-[15px] sm:text-[17px] font-number tabular-nums leading-tight mt-1.5 truncate tracking-[0.02em]" title={title ?? v} style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{v}</p>
-      {pill != null && <Pill d={pill} />}
+      <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>{k}</p>
+      <p className={`${FIG} text-[20px] sm:text-[22px] leading-tight mt-1 truncate`} title={title ?? v} style={{ color: 'var(--text-primary)' }}>{v}</p>
+      {pill != null && <Delta d={pill} />}
     </div>
   )
   // Where today's level sits in the day's range (0 = low, 100 = high)
@@ -642,57 +633,54 @@ function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
   const Divider = () => <div className="lg:hidden xl:block h-px" style={{ background: 'var(--bg-border)' }} />
 
   return (
-    <div className={bare ? 'h-full flex flex-col' : 'card'} style={bare ? undefined : { padding: 16 }}>
-      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-        TODAY&apos;S SUMMARY — {label}
-      </p>
+    <div className={bare ? 'h-full flex flex-col' : `${PANEL} p-5`}>
+      <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
+        Today&apos;s summary
+      </h2>
+      <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>{label}</p>
 
       {/* Hero: index level + change */}
-      <div className="mt-3 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5"
-        style={{ background: up ? 'linear-gradient(135deg, rgba(22,163,74,0.10), rgba(22,163,74,0.02))' : 'linear-gradient(135deg, rgba(220,38,38,0.10), rgba(220,38,38,0.02))', border: `1px solid ${up ? 'rgba(22,163,74,0.22)' : 'rgba(220,38,38,0.22)'}` }}>
-        <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Index</p>
-        <div className="flex items-end justify-between gap-3 flex-wrap mt-0.5">
-          <p className="text-[22px] sm:text-[26px] font-number tabular-nums leading-none" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{n2(current)}</p>
-          <span className="inline-flex items-center gap-1 text-[13px] font-bold font-number tabular-nums" style={{ color: up ? UP : DN }}>
-            {up ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+      <div className="mt-4 rounded-xl px-4 py-4" style={{ background: 'var(--bg-hover)' }}>
+        <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Index level</p>
+        <div className="flex items-baseline justify-between gap-3 flex-wrap mt-1">
+          <p className={`${FIG} text-[32px] sm:text-[36px] leading-none`} style={{ color: 'var(--text-primary)' }}>{n2(current)}</p>
+          <span className="text-[13px] tabular-nums" style={{ color: up ? UP : DN }}>
             {sgn(level.change)}{n2(level.change)} ({sgn(pct)}{pct.toFixed(2)}%)
           </span>
         </div>
       </div>
 
-      <div className={`mt-4 grid gap-4 lg:grid-cols-3 ${bare ? 'xl:grid-cols-1' : ''}`}>
-        {/* Activity */}
+      <div className={`mt-5 grid gap-5 lg:grid-cols-3 ${bare ? 'xl:grid-cols-1' : ''}`}>
         <div className="grid grid-cols-2 gap-x-4">
           <Stat k="Volume" v={compact(volume)} title={Math.round(volume).toLocaleString('en-US')} />
           <Stat k="Value traded" v={`PKR ${compact(value * 1000)}`} title={`PKR ${n2(value)} (000's)`} />
         </div>
-        {<Divider />}
-        {/* Open / prev close */}
+        <Divider />
         <div className="grid grid-cols-2 gap-x-4">
           <Stat k="Open" v={open != null ? n2(open) : '—'} />
-          <Stat k="Prev. close" v={n2(prev)} />
+          <Stat k="Previous close" v={n2(prev)} />
         </div>
-        {<Divider />}
-        {/* Day range */}
+        <Divider />
         <div>
           <div className="grid grid-cols-2 gap-x-4">
             <Stat k="Low"  v={low  != null ? n2(low)  : '—'} pill={low  != null ? low  - prev : null} />
             <div className="text-right"><Stat k="High" v={high != null ? n2(high) : '—'} pill={high != null ? high - prev : null} /></div>
           </div>
           {rangePos != null && (
-            <div className="mt-3">
-              <div className="relative h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${DN}, #f59e0b, ${UP})`, opacity: 0.85 }}>
-                <span className="absolute top-1/2 w-3 h-3 rounded-full -translate-y-1/2 -translate-x-1/2"
-                  style={{ left: `${rangePos}%`, background: 'var(--bg-card)', border: '2px solid var(--text-primary)' }} />
+            <div className="mt-4">
+              <div className="relative h-1.5 rounded-full" style={{ background: 'var(--bg-hover)' }}>
+                <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${rangePos}%`, background: 'color-mix(in srgb, var(--text-secondary) 45%, transparent)' }} />
+                <span className="absolute top-1/2 w-3 h-3 rounded-full -translate-y-1/2 -translate-x-1/2 bg-[#FEA500]"
+                  style={{ left: `${rangePos}%`, boxShadow: '0 0 0 2px var(--bg-card)' }} />
               </div>
-              <p className="mt-1.5 text-[10.5px] font-medium text-center" style={{ color: 'var(--text-secondary)' }}>Today&apos;s range · current {n2(current)}</p>
+              <p className="mt-2 text-[12px] text-center tabular-nums" style={{ color: 'var(--text-secondary)' }}>Today&apos;s range, now at {n2(current)}</p>
             </div>
           )}
         </div>
       </div>
 
-      <p className="mt-auto pt-4 text-[11px] font-medium leading-snug" style={{ color: 'var(--text-secondary)' }}>
-        Value traded = Σ price × volume of member stocks. Hover a figure for the exact value.
+      <p className="mt-auto pt-5 text-[12px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
+        Value traded is the sum of price × volume across member stocks. Hover a figure for the exact value.
       </p>
     </div>
   )
@@ -922,145 +910,84 @@ export default function IndicesPage() {
     <div className="space-y-5 animate-data" style={{ overflowX: 'hidden' }}>
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 w-full sm:w-auto sm:flex-1 sm:basis-[240px]">
-          <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Activity size={20} style={{ color: '#FEA500' }} />
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal text-[var(--text-primary)]`}>
             Indices
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            PSX index breakdown — sector wheel &amp; top contributors
+          <p className="text-sm mt-2 text-[var(--text-secondary)]">
+            How each PSX index is built today, by sector and by the stocks moving it
           </p>
         </div>
-        <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-none justify-end">
-          {/* Index selector — dropdown below xl (phones, tablets, small laptops with sidebar), segmented buttons on desktop */}
+        <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto sm:flex-none justify-end">
+          {/* Index selector: dropdown below xl, segmented bar on desktop */}
           <IndexDropdown value={indexKey} onChange={setIndexKey} options={INDEX_OPTIONS} />
-          <div className="hidden xl:flex rounded-lg border overflow-hidden" style={{ borderColor: 'var(--bg-border)' }}>
-            {INDEX_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setIndexKey(opt.value)}
-                style={{
-                  padding: '6px 10px', fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                  whiteSpace: 'nowrap', flexShrink: 0,
-                  background: indexKey === opt.value
-                    ? 'linear-gradient(135deg,#FEA500,#986300)'
-                    : 'var(--bg-card)',
-                  color: indexKey === opt.value ? '#fff' : 'var(--text-secondary)',
-                  border: 'none',
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="hidden xl:flex gap-1 p-1 rounded-xl bg-[var(--bg-hover)]" role="tablist" aria-label="Index">
+            {INDEX_OPTIONS.map(opt => {
+              const on = indexKey === opt.value
+              return (
+                <button key={opt.value} role="tab" aria-selected={on} onClick={() => setIndexKey(opt.value)}
+                  className={`h-8 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-150 ${EASE} ${FOCUS}
+                    ${on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+                  {opt.label}
+                </button>
+              )
+            })}
           </div>
           <button
             onClick={() => load()}
             disabled={loading}
             aria-label="Refresh"
-            className="shrink-0 flex items-center gap-1.5 px-2.5 py-2 xl:py-1.5 rounded-lg text-xs"
-            style={{
-              background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
-              color: 'var(--text-secondary)', cursor: 'pointer',
-            }}
+            className={`shrink-0 h-10 flex items-center gap-2 px-3 rounded-xl border border-[var(--bg-border)] text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-60`}
           >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={16} strokeWidth={1.5} className={loading ? 'animate-spin' : ''} />
             <span className="hidden xl:inline">Refresh</span>
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center" style={{ minHeight: 300 }}>
-          <div className="animate-spin rounded-full border-2 border-t-amber-500"
-               style={{ width: 36, height: 36, borderColor: 'var(--bg-border)', borderTopColor: '#FEA500' }} />
+        <div className={`${PANEL} flex items-center justify-center`} style={{ minHeight: 300 }}>
+          <RefreshCw size={18} strokeWidth={1.5} className="animate-spin text-[var(--text-secondary)]" />
         </div>
       ) : !indexStocks.length ? (
-        <div className="card p-8 text-center" style={{ color: 'var(--text-secondary)' }}>
+        <div className={`${PANEL} p-8 text-center text-sm`} style={{ color: 'var(--text-secondary)' }}>
           No data available for {indexKey}
         </div>
       ) : (
         <>
-          {/* KPI Row */}
+          {/* KPI row */}
           {kse && (
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-2.5">
+            <dl className={`${PANEL} overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-px bg-[var(--bg-border)]`}>
               {[
-                {
-                  label: `${kse.label} Change`,
-                  value: `${kse.totalPts >= 0 ? '+' : ''}${kse.totalPts.toFixed(2)} pts`,
-                  sub: up ? 'Index up today' : 'Index down today',
-                  color: up ? '#16a34a' : '#dc2626',
-                  Icon: up ? TrendingUp : TrendingDown,
-                },
-                {
-                  label: 'Components',
-                  value: kse.count.toLocaleString(),
-                  sub: `across ${sectors.size} sectors`,
-                  color: '#FEA500',
-                  Icon: Layers,
-                },
-                {
-                  label: 'Gainers',
-                  value: kse.gainers,
-                  sub: kse.count ? `${Math.round((kse.gainers / kse.count) * 100)}% of stocks` : '',
-                  color: '#16a34a',
-                  Icon: TrendingUp,
-                },
-                {
-                  label: 'Losers',
-                  value: kse.losers,
-                  sub: kse.count ? `${Math.round((kse.losers / kse.count) * 100)}% of stocks` : '',
-                  color: '#dc2626',
-                  Icon: TrendingDown,
-                },
-                {
-                  label: 'Unchanged',
-                  value: kse.unchanged,
-                  sub: kse.count ? `${Math.round((kse.unchanged / kse.count) * 100)}% of stocks` : '',
-                  color: '#94a3b8',
-                  Icon: Minus,
-                },
-                {
-                  label: 'Volume',
-                  value: formatVolume(kse.totalVol),
-                  sub: 'shares traded',
-                  color: '#3b82f6',
-                  Icon: BarChart3,
-                },
-              ].map(({ label, value, sub, color, Icon }) => (
-                <div key={label} className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-default transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20"
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-                  {/* Arrow-badge tile — same style as the dashboard index cards */}
-                  <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
-                    <Icon size={18} strokeWidth={2.2} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] xl:text-[13px]" title={label} style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
-                      {label}
-                    </p>
-                    <p className="truncate text-[clamp(16px,1.15vw,22px)] leading-tight font-number tabular-nums" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
-                      {value}
-                    </p>
-                    {sub && <p className="truncate text-[11px] 2xl:text-[12.5px] mt-0.5" style={{ color, fontWeight: 700 }}>{sub}</p>}
-                  </div>
+                { label: `${kse.label} change`, value: `${kse.totalPts >= 0 ? '+' : ''}${kse.totalPts.toFixed(2)}`, sub: 'points vs previous close', color: up ? '#16a34a' : '#dc2626' },
+                { label: 'Components', value: kse.count.toLocaleString(), sub: `across ${sectors.size} sectors`, color: undefined },
+                { label: 'Gainers', value: String(kse.gainers), sub: kse.count ? `${Math.round((kse.gainers / kse.count) * 100)}% of stocks` : '', color: '#16a34a' },
+                { label: 'Losers', value: String(kse.losers), sub: kse.count ? `${Math.round((kse.losers / kse.count) * 100)}% of stocks` : '', color: '#dc2626' },
+                { label: 'Unchanged', value: String(kse.unchanged), sub: kse.count ? `${Math.round((kse.unchanged / kse.count) * 100)}% of stocks` : '', color: undefined },
+                { label: 'Volume', value: formatVolume(kse.totalVol), sub: 'shares traded', color: undefined },
+              ].map(({ label, value, sub, color }) => (
+                <div key={label} className="px-5 py-4 sm:px-6 sm:py-5 min-w-0 bg-[var(--bg-card)]">
+                  <dt className="truncate text-[13px] text-[var(--text-secondary)]" title={label}>{label}</dt>
+                  <dd className={`${FIG} truncate mt-1 text-[28px] leading-[1.15] ${color ? '' : 'text-[var(--text-primary)]'}`} style={color ? { color } : undefined}>{value}</dd>
+                  {sub && <p className="truncate text-[12px] mt-1 text-[var(--text-secondary)]">{sub}</p>}
                 </div>
               ))}
-            </div>
+            </dl>
           )}
 
           {/* Summary (left) · Sector wheel (middle) · Top sectors by weight (right) */}
-          <div className="card grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]" style={{ padding: 16 }}>
-            <div className="xl:pr-6 xl:border-r pb-5 xl:pb-0 border-b xl:border-b-0" style={{ borderColor: 'var(--bg-border)' }}>
+          <div className={`${PANEL} grid gap-6 xl:gap-8 xl:grid-cols-[360px_minmax(0,1fr)] p-5 sm:p-6`}>
+            <div className="xl:pr-8 xl:border-r pb-6 xl:pb-0 border-b xl:border-b-0" style={{ borderColor: 'var(--bg-border)' }}>
               <TodaySummary bare indexKey={indexKey} label={kse?.label ?? indexKey} level={indexLevels[indexKey]} stocks={indexStocks} />
             </div>
             <div className="min-w-0">
-            <div style={{ marginBottom: 8 }}>
-              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                SECTOR ALLOCATION — {kse?.label}
-              </p>
-              <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                Weighted by market cap · hover or click a sector to explore
+            <div className="mb-4">
+              <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
+                Sector allocation
+              </h2>
+              <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                {kse?.label}, weighted by market cap. Hover or click a sector to explore
               </p>
             </div>
             <SectorWheel
@@ -1074,45 +1001,45 @@ export default function IndicesPage() {
 
           {/* Drill-down panel — full width below wheel */}
           {selected && (
-            <div className="card" style={{ padding: 16 }}>
+            <section className={`${PANEL} p-5 sm:p-6`}>
               {!selData ? (
-                <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  <span style={{ fontSize: 24 }}>📭</span>
-                  <p style={{ marginTop: 8, fontWeight: 600, color: 'var(--text-primary)' }}>{selected}</p>
-                  <p style={{ fontSize: 13 }}>No {kse?.label} stocks in this sector</p>
+                <div className="py-8 text-center">
+                  <p className={`${serif.className} text-[22px]`} style={{ color: 'var(--text-primary)' }}>{selected}</p>
+                  <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>No {kse?.label} stocks in this sector</p>
                 </div>
               ) : (
                 <>
-                  {/* Sector KPI bar — header row + responsive stat grid */}
-                  <div className="rounded-[10px] p-3 sm:px-5 sm:py-3.5 mb-3.5 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-8"
-                    style={{ background: selData.color + '14', border: `1px solid ${selData.color}44` }}>
-                    <div className="flex items-center justify-between gap-3 lg:contents">
-                      <div className="truncate text-sm sm:text-[15px] font-bold" style={{ color: selData.color }}>{selected}</div>
+                  <div className="flex flex-col lg:flex-row lg:items-end gap-4 lg:gap-10 mb-5">
+                    <div className="flex items-start justify-between gap-3 lg:contents">
+                      <div className="min-w-0">
+                        <h2 className={`${serif.className} text-[24px] leading-tight font-normal flex items-center gap-3`} style={{ color: 'var(--text-primary)' }}>
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: selData.color }} />
+                          <span className="truncate">{selected}</span>
+                        </h2>
+                        <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>Companies in {kse?.label}, biggest movers first</p>
+                      </div>
                       <button onClick={() => setSelected(null)}
-                        className="inline-flex items-center gap-1 shrink-0 lg:order-last lg:ml-auto"
-                        style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11,
-                          background: 'var(--bg-hover)', border: '1px solid var(--bg-border)',
-                          color: 'var(--text-secondary)', cursor: 'pointer' }}>
-                        <X size={12} /> Close
+                        className={`shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-[var(--bg-border)] text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS} lg:order-last lg:ml-auto`}>
+                        <X size={16} strokeWidth={1.5} /> Close
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 lg:flex lg:gap-8">
+                    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-3 lg:flex lg:gap-10">
                       {[
-                        ['Stocks',        String(selData.stocks.length), 'var(--text-primary)'],
-                        ['Avg Change',    fmtPct(selData.pctChange),     selData.pctChange >= 0 ? '#4ade80' : '#f87171'],
-                        ['Mkt Cap',       formatCompactMC(selData.marketCap), '#60a5fa'],
-                        ['Mkt Cap (USD)', usdPkr ? formatCompactMC(selData.marketCap / usdPkr).replace('Rs ', '$') : '—', '#60a5fa'],
+                        ['Stocks',             String(selData.stocks.length), undefined],
+                        ['Average change',     fmtPct(selData.pctChange),     selData.pctChange >= 0 ? '#16a34a' : '#dc2626'],
+                        ['Market cap',         formatCompactMC(selData.marketCap), undefined],
+                        ['Market cap (USD)',   usdPkr ? formatCompactMC(selData.marketCap / usdPkr).replace('Rs ', '$') : '—', undefined],
                       ].map(([l, v, c]) => (
                         <div key={String(l)} className="min-w-0">
-                          <div style={{ fontSize: 9, color: 'var(--text-secondary)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 2 }}>{l}</div>
-                          <div className="text-[15px] sm:text-[17px] truncate" style={{ fontWeight: 700, color: String(c), fontVariantNumeric: 'tabular-nums' }}>{v}</div>
+                          <dt className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>{l}</dt>
+                          <dd className={`${FIG} text-[22px] leading-tight mt-1 truncate`} style={{ color: c ?? 'var(--text-primary)' }}>{v}</dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                   </div>
 
                   {/* Stock grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(260px,100%),1fr))', gap: 8 }}>
+                  <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(260px,100%),1fr))' }}>
                     {selData.stocks
                       .slice().sort((a, b) => Math.abs(b.changePct ?? 0) - Math.abs(a.changePct ?? 0))
                       .map(q => {
@@ -1120,25 +1047,14 @@ export default function IndicesPage() {
                         const up2 = chg >= 0
                         return (
                           <Link prefetch={false} key={q.symbol} href={`/stocks/${q.symbol}`}
-                            style={{
-                              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                              padding: '10px 14px', borderRadius: 8, textDecoration: 'none',
-                              background: 'var(--bg-hover)', border: '1px solid var(--bg-border)',
-                            }}
-                          >
-                            <div>
-                              <div style={{ fontWeight: 700, fontSize: 13, color: '#FEA500' }}>{q.symbol}</div>
-                              <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 1 }}>
-                                {(q.name ?? '').slice(0, 24)}
-                              </div>
+                            className={`group flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`}>
+                            <div className="min-w-0">
+                              <div className={`text-[13px] font-medium text-[var(--text-primary)] ${ACCENT_HOVER} transition-colors duration-150`}>{q.symbol}</div>
+                              <div className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>{q.name ?? ''}</div>
                             </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-                                {q.price?.toFixed(2) ?? '—'}
-                              </div>
-                              <div style={{ fontSize: 11, fontWeight: 600, color: up2 ? '#4ade80' : '#f87171', fontVariantNumeric: 'tabular-nums' }}>
-                                {fmtPct(chg)}
-                              </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-[13px] tabular-nums" style={{ color: 'var(--text-primary)' }}>{q.price?.toFixed(2) ?? '—'}</div>
+                              <div className="text-[12px] tabular-nums" style={{ color: up2 ? '#16a34a' : '#dc2626' }}>{fmtPct(chg)}</div>
                             </div>
                           </Link>
                         )
@@ -1146,34 +1062,37 @@ export default function IndicesPage() {
                   </div>
                 </>
               )}
-            </div>
+            </section>
           )}
 
           {/* Top Points Contributors */}
-          <div className="card" style={{ padding: 16 }}>
-            <div className="flex flex-wrap items-start justify-between gap-3" style={{ marginBottom: 10 }}>
+          <section className={`${PANEL} p-5 sm:p-6`}>
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
               <div>
-                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                  TOP POINTS CONTRIBUTORS — {kse?.label}
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  {contribBy === 'stock' ? 'Stocks ranked by absolute index point impact' : 'Sectors ranked by index points added or taken away'}
+                <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
+                  Points contributors
+                </h2>
+                <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                  {kse?.label}: {contribBy === 'stock' ? 'stocks ranked by index points added or taken away' : 'sectors ranked by index points added or taken away'}
                 </p>
                 {updatedAt && (
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                    Live · updated {updatedAt.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes every minute
+                  <p className="mt-1 inline-flex items-center gap-2 text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                    Updated {updatedAt.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}, refreshes every minute
                   </p>
                 )}
               </div>
-              <div className="flex gap-1 p-1 rounded-lg w-full sm:w-auto" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                {([['stock', 'By stock'], ['sector', 'By sector']] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setContribBy(k)} aria-pressed={contribBy === k}
-                    className="flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors"
-                    style={contribBy === k ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                    {l}
-                  </button>
-                ))}
+              <div className="flex gap-1 p-1 rounded-xl w-full sm:w-auto bg-[var(--bg-hover)]" role="tablist" aria-label="Group by">
+                {([['stock', 'By stock'], ['sector', 'By sector']] as const).map(([k, l]) => {
+                  const on = contribBy === k
+                  return (
+                    <button key={k} role="tab" aria-selected={on} onClick={() => setContribBy(k)}
+                      className={`flex-1 sm:flex-none h-8 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-150 ${EASE} ${FOCUS}
+                        ${on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+                      {l}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -1181,40 +1100,40 @@ export default function IndicesPage() {
             <div className="md:hidden space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-4">
               {/* Gainers */}
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}><TrendingUp size={12} /> Top Point Contributors</p>
-                <div className="space-y-1.5">
+                <h3 className="text-[14px] font-medium mb-2 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}><span className="w-2 h-2 rounded-full bg-[#16a34a]" /> Adding points</h3>
+                <div className="space-y-2">
                   {(contribBy === 'stock' ? (topContribsSplit?.g ?? []) : sectorBars.filter(b => b.pts >= 0)).slice(0, 8).map((b, _i, arr) => (
-                    <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.15)' }}>
+                    <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ border: '1px solid var(--bg-border)' }}>
                       {contribBy === 'stock'
-                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
-                        : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
+                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className={`font-medium text-[13px] shrink-0 w-16 truncate text-[var(--text-primary)] rounded ${FOCUS}`}>{b.symbol}</Link>
+                        : <span className="text-[13px] shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#22c55e' }} />
+                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#16a34a' }} />
                         </div>
                       </div>
-                      <span className="text-xs font-bold font-number shrink-0" style={{ color: '#4ade80' }}>+{b.pts.toFixed(2)}</span>
-                      <span className="text-[10px] font-semibold font-number shrink-0" style={{ color: '#16a34a' }}>{fmtPct(b.pct)}</span>
+                      <span className="text-[13px] tabular-nums shrink-0" style={{ color: '#16a34a' }}>+{b.pts.toFixed(2)}</span>
+                      <span className="text-[12px] tabular-nums shrink-0" style={{ color: 'var(--text-secondary)' }}>{fmtPct(b.pct)}</span>
                     </div>
                   ))}
                 </div>
               </div>
               {/* Losers */}
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#dc2626' }}><TrendingDown size={12} /> Top Point Decliners</p>
-                <div className="space-y-1.5">
+                <h3 className="text-[14px] font-medium mb-2 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}><span className="w-2 h-2 rounded-full bg-[#dc2626]" /> Taking points away</h3>
+                <div className="space-y-2">
                   {(contribBy === 'stock' ? (topContribsSplit?.l ?? []) : sectorBars.filter(b => b.pts < 0)).slice(0, 8).map((b, _i, arr) => (
-                    <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.15)' }}>
+                    <div key={b.symbol} className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ border: '1px solid var(--bg-border)' }}>
                       {contribBy === 'stock'
-                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className="font-bold text-xs shrink-0 w-16 truncate" style={{ color: '#FEA500', textDecoration: 'none' }}>{b.symbol}</Link>
-                        : <span className="font-bold text-xs shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
+                        ? <Link prefetch={false} href={`/stocks/${b.symbol}`} className={`font-medium text-[13px] shrink-0 w-16 truncate text-[var(--text-primary)] rounded ${FOCUS}`}>{b.symbol}</Link>
+                        : <span className="text-[13px] shrink-0 w-[42%] truncate" style={{ color: 'var(--text-primary)' }} title={b.name}>{b.name}</span>}
                       <div className="flex-1 min-w-0">
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-border)' }}>
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#ef4444' }} />
+                          <div className="h-full rounded-full" style={{ width: `${Math.min(Math.abs(b.pts) / Math.abs(arr[0]?.pts || 1) * 100, 100)}%`, backgroundColor: '#dc2626' }} />
                         </div>
                       </div>
-                      <span className="text-xs font-bold font-number shrink-0" style={{ color: '#f87171' }}>{b.pts.toFixed(2)}</span>
-                      <span className="text-[10px] font-semibold font-number shrink-0" style={{ color: '#dc2626' }}>{fmtPct(b.pct)}</span>
+                      <span className="text-[13px] tabular-nums shrink-0" style={{ color: '#dc2626' }}>{b.pts.toFixed(2)}</span>
+                      <span className="text-[12px] tabular-nums shrink-0" style={{ color: 'var(--text-secondary)' }}>{fmtPct(b.pct)}</span>
                     </div>
                   ))}
                 </div>
@@ -1225,7 +1144,7 @@ export default function IndicesPage() {
             <div className="hidden md:block">
               <ContribHistogram key={contribBy} bars={contribBy === 'stock' ? topContribs : sectorBars} isSector={contribBy === 'sector'} />
             </div>
-          </div>
+          </section>
 
 
         </>
@@ -1254,29 +1173,22 @@ function IndexDropdown({ value, onChange, options }: {
   return (
     <div ref={ref} className="xl:hidden relative flex-1 sm:flex-none sm:w-52 min-w-0">
       <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open} aria-label="Select index"
-        className="w-full flex items-center justify-between gap-2 rounded-xl pl-3.5 pr-3 py-2 text-sm font-semibold transition-all"
-        style={{
-          background: open ? '#FEA50012' : 'var(--bg-card)',
-          border: `1px solid ${open ? '#FEA500' : 'var(--bg-border)'}`,
-          boxShadow: open ? '0 0 0 3px #FEA50022' : 'none',
-          color: 'var(--text-primary)',
-        }}>
+        className={`w-full h-10 flex items-center justify-between gap-2 rounded-xl border pl-3.5 pr-3 text-sm transition-colors duration-150 ${EASE} ${FOCUS}
+          ${open ? 'border-[#986300] dark:border-[#FEA500]' : 'border-[var(--bg-border)] hover:bg-[var(--bg-hover)]'} bg-[var(--bg-card)] text-[var(--text-primary)]`}>
         <span className="truncate">{current?.label ?? 'Select index'}</span>
-        <ChevronDown size={15} className="shrink-0 transition-transform" style={{ color: '#FEA500', transform: open ? 'rotate(180deg)' : 'none' }} />
+        <ChevronDown size={16} strokeWidth={1.5} className={`shrink-0 text-[var(--text-secondary)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <ul role="listbox" className="absolute left-0 right-0 mt-1.5 z-50 max-h-72 overflow-y-auto rounded-xl p-1 shadow-2xl"
-          style={{ background: 'linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 55%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--bg-card) 40%, transparent))', backdropFilter: 'blur(28px) saturate(180%)', WebkitBackdropFilter: 'blur(28px) saturate(180%)', border: '1px solid rgba(255,255,255,0.14)', boxShadow: '0 20px 50px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)' }}>
+        <ul role="listbox" className="absolute left-0 right-0 mt-2 z-50 max-h-72 overflow-y-auto rounded-xl p-1 border border-[var(--bg-border)] bg-[var(--bg-card)] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.25)]">
           {options.map(o => {
             const on = o.value === value
             return (
               <li key={o.value} role="option" aria-selected={on}>
                 <button type="button" onClick={() => { onChange(o.value); setOpen(false) }}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors hover:bg-[var(--bg-hover)]"
-                  style={{ color: on ? '#FEA500' : 'var(--text-primary)', fontWeight: on ? 700 : 500, background: on ? '#FEA50014' : undefined }}>
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors duration-150 ${on ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}`}>
                   <span className="truncate">{o.label}</span>
-                  {on && <Check size={14} className="shrink-0" />}
+                  {on && <Check size={16} strokeWidth={1.5} className={`shrink-0 ${ACCENT}`} />}
                 </button>
               </li>
             )

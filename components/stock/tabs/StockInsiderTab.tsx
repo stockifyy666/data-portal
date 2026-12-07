@@ -4,9 +4,10 @@
 // which reads the stored insider table (synced Mon–Fri 5 PM PKT) — no Capital Stake call.
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, ArrowDownRight, Repeat, Gift, Inbox, Users } from 'lucide-react'
+import { Inbox } from 'lucide-react'
 import { SectionHeading, LoadingRows } from '../stock-detail-helpers'
 import Pagination from '@/components/ui/Pagination'
+import { FIG, PANEL, EASE, FOCUS } from '@/lib/ui/editorial'
 
 const PER = 50
 
@@ -36,17 +37,9 @@ function typeLabel(t: string) {
   return t.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || '—'
 }
 
-function TypeBadge({ type }: { type: string }) {
-  const style =
-    type === 'buy'  ? { color: '#16a34a', background: 'rgba(22,163,74,.12)' } :
-    type === 'sell' ? { color: '#dc2626', background: 'rgba(220,38,38,.12)' } :
-                      { color: 'var(--text-secondary)', background: 'var(--bg-hover)' }
-  const Icon = type === 'buy' ? ArrowUpRight : type === 'sell' ? ArrowDownRight : Repeat
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap" style={style}>
-      <Icon size={11} /> {typeLabel(type)}
-    </span>
-  )
+function TypeLabel({ type }: { type: string }) {
+  const color = type === 'buy' ? '#16a34a' : type === 'sell' ? '#dc2626' : 'var(--text-secondary)'
+  return <span className="text-[13px] whitespace-nowrap" style={{ color }}>{typeLabel(type)}</span>
 }
 
 export function StockInsiderTab({ symbol }: { symbol: string }) {
@@ -91,94 +84,100 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
 
   const signed = (v: number) => `${v >= 0 ? '+' : '−'}${fmtValue(Math.abs(v))}`
 
-  const CARDS: { id: Filter; label: string; value: string; sub: string; accent: string; Icon: typeof Repeat }[] = [
-    { id: 'all',   label: 'All transactions', Icon: Users,          accent: '#f59e0b',
-      value: nf.format(rows.length), sub: `${s.people} insider${s.people === 1 ? '' : 's'} · Net ${signed(s.net)} PKR` },
-    { id: 'buy',   label: 'Insider buying',   Icon: ArrowUpRight,   accent: '#10b981',
-      value: `${fmtValue(s.buy)} PKR`,  sub: `${s.nBuy} buy${s.nBuy === 1 ? '' : 's'}` },
-    { id: 'sell',  label: 'Insider selling',  Icon: ArrowDownRight, accent: '#ef4444',
-      value: `${fmtValue(s.sell)} PKR`, sub: `${s.nSell} sell${s.nSell === 1 ? '' : 's'}` },
-    { id: 'other', label: 'Other',            Icon: Gift,           accent: '#06b6d4',
-      value: nf.format(s.nOther),       sub: `ESOS, gifts & transfers · ${fmtValue(s.otherSh)} shares` },
+  const CARDS: { id: Filter; label: string; value: string; sub: string; tone?: string }[] = [
+    { id: 'all',   label: 'All transactions', value: nf.format(rows.length),
+      sub: `${s.people} insider${s.people === 1 ? '' : 's'} · net ${signed(s.net)} PKR` },
+    { id: 'buy',   label: 'Bought', value: fmtValue(s.buy),  tone: s.buy  ? '#16a34a' : undefined,
+      sub: `PKR · ${s.nBuy} buy${s.nBuy === 1 ? '' : 's'}` },
+    { id: 'sell',  label: 'Sold',   value: fmtValue(s.sell), tone: s.sell ? '#dc2626' : undefined,
+      sub: `PKR · ${s.nSell} sell${s.nSell === 1 ? '' : 's'}` },
+    { id: 'other', label: 'Other',  value: nf.format(s.nOther),
+      sub: `ESOS, gifts and transfers · ${fmtValue(s.otherSh)} shares` },
   ]
 
-  if (loading) return <div className="card"><SectionHeading>Insider Transactions</SectionHeading><LoadingRows n={8} /></div>
+  const heading = (
+    <>
+      <SectionHeading>Insider transactions</SectionHeading>
+      <p className="text-[13px] -mt-2 mb-6" style={{ color: 'var(--text-secondary)' }}>
+        Filings by directors, executives and major holders. Updated every working day at 5 PM PKT
+      </p>
+    </>
+  )
+
+  if (loading) return <div className={`${PANEL} p-5 sm:p-6`}>{heading}<LoadingRows n={8} /></div>
 
   if (!rows.length) {
     return (
-      <div className="card py-14 text-center" style={{ color: 'var(--text-secondary)' }}>
-        <Inbox size={24} className="mx-auto mb-2 opacity-60" />
-        <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-          {error ? 'Insider data is not available right now' : `No insider transactions for ${symbol}`}
-        </p>
-        <p className="text-xs mt-1">{error ? 'Please try again in a moment.' : 'No filings by directors or major holders on record.'}</p>
+      <div className={`${PANEL} p-5 sm:p-6`}>
+        {heading}
+        <div className="py-10 text-center">
+          <Inbox size={18} strokeWidth={1.5} className="mx-auto mb-3" style={{ color: 'var(--text-muted)' }} />
+          <p className="text-[14px]" style={{ color: 'var(--text-primary)' }}>
+            {error ? 'Insider data is not available right now' : `No insider transactions for ${symbol}`}
+          </p>
+          <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+            {error ? 'Try again in a moment' : 'No filings by directors or major holders on record'}
+          </p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
-      {/* KPI cards — click to filter */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {CARDS.map(({ id, label, value, sub, accent, Icon }) => {
+    <div className={`${PANEL} p-5 sm:p-6`}>
+      {heading}
+
+      {/* Summary: each cell filters the table */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+        {CARDS.map(({ id, label, value, sub, tone }) => {
           const active = filter === id
           return (
             <button key={id} onClick={() => setFilter(active && id !== 'all' ? 'all' : id)} aria-pressed={active}
-              className="text-left rounded-xl p-3.5 relative overflow-hidden min-w-0 transition-all hover:-translate-y-0.5"
-              style={{
-                background: `linear-gradient(135deg, ${accent}1f, ${accent}08)`,
-                border:     `1px solid ${active ? accent : `${accent}40`}`,
-                boxShadow:  active ? `0 0 0 3px ${accent}26` : 'none',
-              }}>
-              <div className="absolute -top-5 -right-5 w-16 h-16 rounded-full" style={{ background: `${accent}22` }} />
-              <div className="flex items-center gap-1.5 relative">
-                <span className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: `${accent}2e`, color: accent }}>
-                  <Icon size={13} strokeWidth={2.4} />
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--text-secondary)' }}>{label}</span>
-              </div>
-              <p className="text-xl font-black font-number tabular-nums mt-2 relative truncate" style={{ color: 'var(--text-primary)' }}>{value}</p>
-              <p className="text-[11px] font-medium truncate relative mt-0.5" style={{ color: 'var(--text-secondary)' }}>{sub}</p>
+              className={`relative text-left p-4 min-w-0 transition-colors duration-150 ${EASE} ${FOCUS} focus-visible:-outline-offset-2 ${
+                active ? 'bg-[var(--bg-hover)]' : 'bg-[var(--bg-card)] hover:bg-[var(--bg-hover)]'}`}>
+              {active && <span className="absolute left-0 right-0 top-0 h-0.5 bg-[#FEA500]" aria-hidden />}
+              <p className="text-[12px]" style={{ color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{label}</p>
+              <p className={`${FIG} text-[28px] leading-tight mt-1 truncate`} style={{ color: tone ?? 'var(--text-primary)' }}>{value}</p>
+              <p className="text-[12px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }} title={sub}>{sub}</p>
             </button>
           )
         })}
       </div>
 
       {/* Table */}
-      <div className="card !p-0 overflow-x-auto">
-        <table className="w-full text-xs">
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full text-[13px]">
           <thead>
-            <tr style={{ color: 'var(--text-secondary)', borderBottom: '1px solid var(--bg-border)' }}>
-              <th className="pl-3 pr-1 py-2.5 font-semibold text-right w-10">#</th>
+            <tr className="bg-[var(--bg-hover)] text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              <th className="pl-3 pr-1 py-2.5 font-normal text-right w-10 rounded-l-lg">#</th>
               {['Date', 'Insider', 'Type', 'Shares', 'Price', 'Value (PKR)', 'Market', 'Notice'].map((h, i) => (
-                <th key={h} className={`px-3 py-2.5 font-semibold whitespace-nowrap ${i >= 3 && i <= 5 ? 'text-right' : 'text-left'}`}>{h}</th>
+                <th key={h} className={`px-3 py-2.5 font-normal whitespace-nowrap last:rounded-r-lg ${i >= 3 && i <= 5 ? 'text-right' : 'text-left'}`}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 ? (
-              <tr><td colSpan={9} className="px-3 py-10 text-center" style={{ color: 'var(--text-secondary)' }}>No transactions of this type.</td></tr>
+              <tr><td colSpan={9} className="px-3 py-12 text-center" style={{ color: 'var(--text-secondary)' }}>No transactions of this type</td></tr>
             ) : pageRows.map((r, i) => (
-              <tr key={r.id} className="transition-colors hover:bg-[var(--bg-hover)]" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-                <td className="pl-3 pr-1 py-2.5 text-right tabular-nums font-number" style={{ color: 'var(--text-muted)' }}>{page * PER + i + 1}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{fmtDate(r.date)}</td>
-                <td className="px-3 py-2.5">
-                  <div className="font-medium truncate max-w-[240px]" style={{ color: 'var(--text-primary)' }} title={r.name}>{r.name}</div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>{r.role}</div>
+              <tr key={r.id} className="border-b border-[var(--bg-border)] transition-colors hover:bg-[var(--bg-hover)]">
+                <td className="pl-3 pr-1 py-3 text-right tabular-nums" style={{ color: 'var(--text-muted)' }}>{page * PER + i + 1}</td>
+                <td className="px-3 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>{fmtDate(r.date)}</td>
+                <td className="px-3 py-3">
+                  <div className="font-medium truncate max-w-[260px]" style={{ color: 'var(--text-primary)' }} title={r.name}>{r.name}</div>
+                  <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{r.role}</div>
                 </td>
-                <td className="px-3 py-2.5"><TypeBadge type={r.type} /></td>
-                <td className="px-3 py-2.5 text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>{nf.format(r.shares)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.price ? pf.format(r.price) : '—'}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums font-semibold" style={{ color: 'var(--text-primary)' }}>{r.price ? fmtValue(r.price * r.shares) : '—'}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{r.market}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{fmtDate(r.noticeDate)}</td>
+                <td className="px-3 py-3"><TypeLabel type={r.type} /></td>
+                <td className="px-3 py-3 text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>{nf.format(r.shares)}</td>
+                <td className="px-3 py-3 text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.price ? pf.format(r.price) : '—'}</td>
+                <td className="px-3 py-3 text-right tabular-nums font-medium" style={{ color: 'var(--text-primary)' }}>{r.price ? fmtValue(r.price * r.shares) : '—'}</td>
+                <td className="px-3 py-3 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{r.market}</td>
+                <td className="px-3 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>{fmtDate(r.noticeDate)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <Pagination page={page} total={shown.length} per={PER} onPage={setPage} />
       </div>
-      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Updated every working day at 5:00 PM PKT.</p>
+      <Pagination page={page} total={shown.length} per={PER} onPage={setPage} />
     </div>
   )
 }

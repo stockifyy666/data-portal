@@ -10,6 +10,7 @@ import StockSearch   from '@/components/market/StockSearchModal'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
 import WhatsNewToast from '@/components/layout/WhatsNewToast'
+import { EASE, FOCUS } from '@/lib/ui/editorial'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -45,17 +46,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Image src={logo} alt="Stockifyy" width={132} height={37} priority style={{ height: 'auto' }}
                 className={`max-w-none absolute left-4 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-0' : 'opacity-100'}`} />
               <span role="img" aria-hidden className={`block w-14 h-14 absolute left-1 top-1/2 -translate-y-1/2 transition-opacity duration-[180ms] ${collapsed ? 'opacity-100 group-hover/logo:opacity-0' : 'opacity-0'}`}
-                style={{ background: 'linear-gradient(135deg,#FEA500,#986300)',
+                style={{ background: '#FEA500',
                   WebkitMask: 'url(/images/favicon.ico) center / contain no-repeat', mask: 'url(/images/favicon.ico) center / contain no-repeat' }} />
             </Link>
             <button onClick={toggleSidebar} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} title={collapsed ? 'Open sidebar' : 'Close sidebar'}
-              className={`group absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all duration-200
+              className={`absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-lg transition-[opacity,background-color,color] duration-150 ${EASE} ${FOCUS}
                          ${collapsed ? 'opacity-0 group-hover/logo:opacity-100 focus-visible:opacity-100' : 'opacity-100'}
-                         border-[var(--bg-border)] text-[var(--text-secondary)] bg-[var(--bg-hover)]
-                         hover:border-[#FEA500] hover:text-[#FEA500] hover:bg-[#FEA500]/10 hover:shadow-[0_0_0_3px_rgba(254,165,0,0.15)]
-                         active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEA500]/50`}>
-              <ChevronsLeft size={17} strokeWidth={2.4}
-                className={`transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? 'rotate-180 group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5'}`} />
+                         text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]`}>
+              <ChevronsLeft size={18} strokeWidth={1.5}
+                className={`transition-transform duration-[180ms] ${EASE} ${collapsed ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </div>
@@ -65,11 +64,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           className="flex md:hidden items-center px-4 relative w-full"
           style={{ backgroundColor: 'var(--bg-sidebar)' }}
         >
-          <button onClick={() => setOpen(true)} className="p-1 rounded" style={{ color: 'var(--text-primary)' }}>
-            <Menu size={22} />
+          <button onClick={() => setOpen(true)} aria-label="Open menu"
+            className={`-ml-2 w-10 h-10 inline-flex items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
+            <Menu size={20} strokeWidth={1.5} />
           </button>
           <div className="absolute left-1/2 -translate-x-1/2">
-            <Link href="/dashboard">
+            <Link href="/dashboard" className={`rounded ${FOCUS}`}>
               <Image src={logo} alt="Stockifyy" width={150} height={150} style={{ height: 'auto' }} />
             </Link>
           </div>

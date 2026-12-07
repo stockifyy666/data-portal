@@ -61,21 +61,21 @@ function PremiumCard({ label, entries, getValue, fmt, lowerBetter = false }: {
       <div className="flex items-center justify-between px-4 py-2.5"
         style={{ background: 'var(--bg-hover)', borderBottom: '1px solid var(--bg-border)' }}>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>{label}</span>
+          <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{label}</span>
           {selfVal != null && (
-            <span className="text-xs font-bold" style={{ color: '#FEA500' }}>{fmt(selfVal)}</span>
+            <span className="text-xs font-medium" style={{ color: '#FEA500' }}>{fmt(selfVal)}</span>
           )}
         </div>
         {rank != null && (
-          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
-            style={{ background: 'linear-gradient(135deg,rgba(254,165,0,0.15),rgba(152,99,0,0.15))', color: '#FEA500', border: '1px solid rgba(254,165,0,0.3)' }}>
+          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full"
+            style={{ background: 'var(--bg-hover)', color: 'var(--text-primary)', border: '1px solid var(--bg-border)' }}>
             #{rank} / {vals.length}
           </span>
         )}
       </div>
       {rank != null && (
         <div style={{ height: 3, background: 'var(--bg-border)' }}>
-          <div style={{ height: '100%', width: `${rankBarW}%`, background: 'linear-gradient(90deg,#FEA500,#986300)', transition: 'width 0.4s ease' }} />
+          <div style={{ height: '100%', width: `${rankBarW}%`, background: '#FEA500', transition: 'width 0.4s ease' }} />
         </div>
       )}
       <div style={{ background: 'var(--bg-card)' }}>
@@ -98,7 +98,7 @@ function PremiumCard({ label, entries, getValue, fmt, lowerBetter = false }: {
               <div style={{ width: 20, flexShrink: 0, textAlign: 'center', position: 'relative', zIndex: 1 }}>
                 {i < 3
                   ? <span style={{ fontSize: 11 }}>{MEDALS[i]}</span>
-                  : <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
+                  : <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
                 }
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, width: 84, flexShrink: 0, position: 'relative', zIndex: 1 }}>
@@ -119,7 +119,7 @@ function SectionGroup({ title, children }: { title: string; children: React.Reac
   return (
     <div>
       <div className="flex items-center gap-2 mb-2 px-1">
-        <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>{title}</span>
+        <span className="text-[11px] font-medium" style={{ color: 'var(--text-primary)' }}>{title}</span>
         <div className="flex-1 h-px" style={{ background: 'var(--bg-border)' }} />
       </div>
       <div className="space-y-2">{children}</div>
@@ -143,16 +143,16 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
 
   if (peersLoad) {
     return (
-      <div className="card space-y-3">
+      <div className="rounded-2xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-10 rounded animate-pulse" style={{ backgroundColor: 'var(--bg-hover)' }} />
+          <div key={i} className="h-10 rounded" style={{ backgroundColor: 'var(--bg-hover)' }} />
         ))}
       </div>
     )
   }
 
   if (peers.length === 0) {
-    return <div className="card text-sm py-8 text-center" style={{ color: 'var(--text-secondary)' }}>No peer data available.</div>
+    return <div className="rounded-2xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] text-sm py-8 text-center" style={{ color: 'var(--text-secondary)' }}>No peer data available.</div>
   }
 
   const selfPrice = overview?.price ?? 0
@@ -263,17 +263,17 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
           const negVal = c.self != null && c.self < 0
           return (
             <div key={c.label} className="rounded-xl p-3 sm:p-4 relative overflow-hidden min-w-0"
-              style={{ background: `linear-gradient(135deg, ${c.accent}1f, ${c.accent}08)`, border: `1px solid ${c.accent}40` }}>
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
               <div className="absolute -top-5 -right-5 w-16 h-16 rounded-full" style={{ background: `${c.accent}22` }} />
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 relative">
                 <span className="flex items-center gap-1.5 min-w-0">
                   <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${c.accent}2e`, color: c.accent }}>
                     <c.icon size={14} strokeWidth={2.4} />
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-wider leading-tight" style={{ color: 'var(--text-primary)' }}>{c.label}</span>
+                  <span className="text-[11px] font-medium leading-tight" style={{ color: 'var(--text-primary)' }}>{c.label}</span>
                 </span>
                 {diff != null && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap"
                     style={same
                       ? { background: 'var(--bg-hover)', color: 'var(--text-secondary)' }
                       : good
@@ -288,7 +288,7 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
                   </span>
                 )}
               </div>
-              <p className="text-xl sm:text-2xl font-black font-number tabular-nums mt-2.5 sm:mt-3 relative truncate"
+              <p className="text-xl sm:text-2xl font-medium tabular-nums mt-2.5 sm:mt-3 relative truncate"
                 style={{ color: negVal ? '#dc2626' : 'var(--text-primary)' }}>{c.val}</p>
               <p className="text-[11px] font-medium leading-snug relative mt-0.5" style={{ color: 'var(--text-secondary)' }}>{c.sub}</p>
             </div>
@@ -297,9 +297,9 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
       </div>
 
       {/* Comparison card */}
-      <div className="card" style={{ padding: '1rem' }}>
+      <div className="rounded-2xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" style={{ padding: '1rem' }}>
         <div className="flex items-center justify-between mb-4 px-1">
-          <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Sector Comparison</span>
+          <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>Sector Comparison</span>
         </div>
         <div className="space-y-5">
           <SectionGroup title="Price & Market">

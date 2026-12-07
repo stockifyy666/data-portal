@@ -13,6 +13,7 @@ import { getAllStocks } from '@/lib/news/sectorNews'
 import SymbolLogo        from '@/components/ui/SymbolLogo'
 import StockStatusChip   from '@/components/ui/StockStatusChip'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
+import { serif, FOCUS } from '@/lib/ui/editorial'
 
 type Params = { symbol: string }
 
@@ -56,14 +57,13 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
   } catch { /* name is optional */ }
 
   return (
-    <div className="space-y-5 animate-data">
+    <div className="space-y-6 animate-data">
 
       {/* Back */}
       <Link href="/stocks"
-            className="inline-flex items-center gap-1.5 text-sm transition-colors"
-            style={{ color: 'var(--text-secondary)' }}>
-        <ArrowLeft size={14} />
-        All Stocks
+            className={`inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded ${FOCUS}`}>
+        <ArrowLeft size={16} strokeWidth={1.5} />
+        All stocks
       </Link>
 
       {/* Header */}
@@ -71,22 +71,22 @@ export default async function StockDetailPage({ params }: { params: Promise<Para
         {/* Logo on the left; symbol, company name and exchange stacked on the right */}
         <div className="flex items-center gap-4 min-w-0">
           <div className="shrink-0">
-            <SymbolLogo symbol={symbol} size={72} />
+            <SymbolLogo symbol={symbol} size={64} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-black leading-tight" style={{ color: 'var(--text-primary)' }}>
+              <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.05] tracking-[-0.01em] font-normal`} style={{ color: 'var(--text-primary)' }}>
                 {symbol}
               </h1>
               <StockStatusChip type={stockType} status={stockStatus} size="md" />
               {isKMI(indexKeys, symbol) && <KMIBadge size={24} />}
             </div>
             {!!companyName && (
-              <p className="text-sm font-semibold mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm mt-1 truncate" style={{ color: 'var(--text-primary)' }}>
                 {companyName}
               </p>
             )}
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
               Pakistan Stock Exchange
             </p>
           </div>

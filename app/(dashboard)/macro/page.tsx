@@ -1,16 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import SymbolLogo from '@/components/ui/SymbolLogo'
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell,
 } from 'recharts'
-import {
-  DollarSign, Percent, Droplets, TrendingUp, TrendingDown,
-  AlertCircle, Calendar, Shield, Building2, ArrowLeftRight,
-  RefreshCw, Globe, Info, BarChart3, Landmark, Wallet, Send, Coins,
-} from 'lucide-react'
+import { AlertCircle, RefreshCw, Info } from 'lucide-react'
+import { serif, FIG, PANEL, EASE, FOCUS, ACCENT, ACCENT_HOVER } from '@/lib/ui/editorial'
 
 // Live fallbacks while fetching
 const LIVE_FALLBACK = {
@@ -128,161 +125,148 @@ function formatVal(key: string, val: number) {
   return `${val.toFixed(2)}%`
 }
 
-function getIcon(key: string) {
-  if (key === 'usdPkr')      return DollarSign
-  if (key === 'sbpRate')     return Percent
-  if (key === 'oilBrent')    return Droplets
-  if (key === 'wti')         return Droplets
-  if (key === 'inflation')   return TrendingDown
-  if (key === 'gdpGrowth')   return TrendingUp
-  return Globe
-}
 
 const LIVE_IDS = new Set(['usdPkr', 'oilBrent', 'gold', 'wti', 'sbpRate', 'inflation', 'forex', 'currentAcct', 'gdpGrowth', 'remittances', 'kse100'])
 
-// ── KPI skeleton ──────────────────────────────────────────────────────────────
+// ── KPI card (editorial: label, serif figure, change or note) ───────────────
 function KpiSkeleton() {
   return (
-    <div className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 animate-pulse"
-      style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-      <div className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl shrink-0" style={{ background: 'var(--bg-hover)' }} />
-      <div className="flex-1 space-y-2">
-        <div className="h-3 w-20 rounded" style={{ background: 'var(--bg-hover)' }} />
-        <div className="h-6 w-28 rounded" style={{ background: 'var(--bg-hover)' }} />
-        <div className="h-3 w-32 rounded" style={{ background: 'var(--bg-hover)' }} />
-      </div>
+    <div className="rounded-xl border border-[var(--bg-border)] px-4 py-4 space-y-3">
+      <div className="h-3 w-20 rounded bg-[var(--bg-hover)]" />
+      <div className="h-6 w-28 rounded bg-[var(--bg-hover)]" />
+      <div className="h-3 w-32 rounded bg-[var(--bg-hover)]" />
     </div>
   )
 }
 
-// Icon per metric, used when the figure has no daily change to show
-const KPI_ICONS: Record<string, React.ElementType> = {
-  kse100: BarChart3, usdPkr: DollarSign, sbpRate: Landmark, inflation: Percent,
-  oilBrent: Droplets, gold: Coins, wti: Droplets, forex: Wallet, currentAcct: ArrowLeftRight,
-  gdpGrowth: TrendingUp, remittances: Send,
-}
-
-// Arrow-badge card (same style as the dashboard index cards):
-// icon tile on the left; label, value and detail line on the right.
 function KpiCard({ id, d, loading }: { id: string; d: { value: number; change: number; label: string; note: string } | null; loading?: boolean }) {
   if (!d) return <KpiSkeleton />
   const moving = d.change !== 0
-  const up     = moving ? d.change > 0 : d.value >= 0
+  const up     = d.change > 0
   const neg    = !moving && d.value < 0
-  const fg = moving ? (up ? '#16a34a' : '#dc2626') : neg ? '#dc2626' : '#FEA500'
-  const bg = moving ? (up ? 'rgba(22,163,74,0.13)' : 'rgba(220,38,38,0.13)')
-           : neg ? 'rgba(220,38,38,0.13)' : 'rgba(254,165,0,0.14)'
-  const Icon = moving ? (up ? TrendingUp : TrendingDown) : (KPI_ICONS[id] ?? BarChart3)
   const isLive = LIVE_IDS.has(id)
 
   return (
-    <div className="rounded-xl px-2.5 py-3 xl:px-3 2xl:px-4 2xl:py-3.5 flex items-center gap-2 xl:gap-2.5 2xl:gap-3 min-w-0 cursor-default transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:shadow-black/20"
-      style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', opacity: loading ? 0.7 : 1 }}
+    <div className={`rounded-xl border border-[var(--bg-border)] bg-[var(--bg-card)] px-4 py-4 min-w-0 cursor-default transition-opacity duration-150 ${EASE}`}
+      style={{ opacity: loading ? 0.7 : 1 }}
       title={d.note}>
-      <span className="w-8 h-8 xl:w-10 xl:h-10 2xl:w-12 2xl:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: bg, color: fg }}>
-        <Icon size={18} strokeWidth={2.2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <p className="text-[12px] xl:text-[13px] truncate" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{d.label}</p>
-          {isLive && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#22c55e' }} title="Live data" />}
-        </div>
-        <p className="text-[clamp(16px,1.15vw,22px)] leading-tight font-number tabular-nums truncate" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
-          {formatVal(id, d.value)}
-        </p>
-        {moving ? (
-          <p className="text-[11px] 2xl:text-[12.5px] font-number tabular-nums mt-0.5 whitespace-nowrap" style={{ color: fg, fontWeight: 700 }}>
-            {up ? '+' : ''}{d.change.toFixed(2)}% today
-            {id === 'gold' && d.note.startsWith('≈') && (
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}> · {d.note}</span>
-            )}
-          </p>
-        ) : (
-          <p className="text-[11px] 2xl:text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{d.note}</p>
-        )}
+      <div className="flex items-center gap-2 min-w-0">
+        <p className="text-[13px] truncate text-[var(--text-secondary)]">{d.label}</p>
+        {isLive && <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#16a34a]" title="Live data" />}
       </div>
+      <p className={`${FIG} mt-1 text-[24px] xl:text-[26px] leading-[1.15] truncate`}
+        style={{ color: neg ? '#dc2626' : 'var(--text-primary)' }}>
+        {formatVal(id, d.value)}
+      </p>
+      {moving ? (
+        <p className="text-[12px] tabular-nums mt-1 whitespace-nowrap truncate" style={{ color: up ? '#16a34a' : '#dc2626' }}>
+          {up ? '+' : ''}{d.change.toFixed(2)}% today
+          {id === 'gold' && d.note.startsWith('≈') && (
+            <span className="text-[var(--text-secondary)]"> · {d.note}</span>
+          )}
+        </p>
+      ) : (
+        <p className="text-[12px] mt-1 truncate text-[var(--text-secondary)]">{d.note}</p>
+      )}
     </div>
   )
 }
 
 // ── Section wrapper ───────────────────────────────────────────────────────────
-function Section({ title, subtitle, icon: Icon, children }: {
-  title: string; subtitle: string; icon: React.ElementType; children: React.ReactNode
+function Section({ title, subtitle, children }: {
+  title: string; subtitle: string; children: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl overflow-hidden"
-      style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-      <div className="px-4 py-3 sm:px-5 sm:py-4 flex items-center gap-3"
-        style={{ borderBottom: '1px solid var(--bg-border)' }}>
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: 'linear-gradient(135deg,#FEA500,#986300)' }}>
-          <Icon size={14} className="text-white" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{title}</p>
-          <p className="text-[11px] truncate" style={{ color: 'var(--text-subtitle)' }}>{subtitle}</p>
-        </div>
-      </div>
-      <div className="p-3 sm:p-5">{children}</div>
+    <section className={`${PANEL} overflow-hidden`}>
+      <header className="px-5 pt-5 pb-4 sm:px-6 sm:pt-6 border-b border-[var(--bg-border)]">
+        <h2 className={`${serif.className} text-[22px] sm:text-[24px] leading-tight font-normal text-[var(--text-primary)]`}>{title}</h2>
+        <p className="text-[13px] mt-1 text-[var(--text-secondary)]">{subtitle}</p>
+      </header>
+      <div className="p-5 sm:p-6">{children}</div>
+    </section>
+  )
+}
+
+// ── Stat: label, serif figure, comparison line ───────────────────────────────
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'up' | 'down' | 'accent' }) {
+  const color = tone === 'up' ? '#16a34a' : tone === 'down' ? '#dc2626' : undefined
+  return (
+    <div className="rounded-xl bg-[var(--bg-hover)] px-4 py-4 min-w-0">
+      <p className="text-[13px] text-[var(--text-secondary)]">{label}</p>
+      <p className={`${FIG} mt-1 text-[26px] leading-[1.1] truncate ${tone === 'accent' ? ACCENT : color ? '' : 'text-[var(--text-primary)]'}`}
+        style={color ? { color } : undefined}>{value}</p>
+      <p className="text-[12px] mt-1 text-[var(--text-secondary)] truncate">{sub}</p>
     </div>
   )
 }
 
-// ── Mini sparkline (canvas) ───────────────────────────────────────────────────
-function ReservesBar({ data }: { data: typeof RESERVES_DATA }) {
-  const max = Math.max(...data.map(d => d.total))
+function SubHead({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="space-y-2 mt-2">
-      {data.map((d, i) => {
-        const sbpW  = (d.sbp  / max) * 100
-        const totW  = (d.total / max) * 100
-        const isLast = i === data.length - 1
-        return (
-          <div key={d.month} className="flex items-center gap-3">
-            <span className="text-[10px] w-12 shrink-0 font-medium"
-              style={{ color: isLast ? '#FEA500' : 'var(--text-secondary)' }}>{d.month}</span>
-            <div className="flex-1 relative h-5 rounded-md overflow-hidden"
-              style={{ backgroundColor: 'var(--bg-hover)' }}>
-              {/* total bar */}
-              <div className="absolute left-0 top-0 h-full rounded-md"
-                style={{ width: `${totW}%`, backgroundColor: 'var(--bg-hover)' }} />
-              {/* sbp bar */}
-              <div className="absolute left-0 top-0 h-full rounded-md transition-all"
-                style={{ width: `${sbpW}%`, backgroundColor: isLast ? '#FEA500' : 'var(--text-secondary)' }} />
+    <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+      <h3 className="text-[14px] font-medium text-[var(--text-primary)]">{children}</h3>
+      {right}
+    </div>
+  )
+}
+
+/** Sideways scroller for charts: bars keep a readable width on phones instead of squeezing.
+ *  Starts scrolled to the right so the latest period is in view. */
+function ChartScroller({ minWidth, children }: { minWidth: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { const el = ref.current; if (el) el.scrollLeft = el.scrollWidth }, [])
+  return (
+    <div ref={ref} className="overflow-x-auto overscroll-x-contain -mx-1 px-1 pb-2">
+      <div style={{ minWidth }}>{children}</div>
+    </div>
+  )
+}
+
+function SourceNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[12px] mt-5 pt-4 border-t border-[var(--bg-border)] flex items-start gap-2 text-[var(--text-secondary)]">
+      <Info size={16} strokeWidth={1.5} className="shrink-0" /> <span>{children}</span>
+    </p>
+  )
+}
+
+function KmiTag() {
+  return <span className="text-[11px] px-1.5 rounded-md border border-[var(--bg-border)] text-[var(--text-secondary)]">KMI</span>
+}
+
+// Live stock card used by the Rupee and CPEC sections
+function StockTile({ symbol, title, sub, q, side }: {
+  symbol: string; title: string; sub?: string
+  q?: { price: number; changePct: number; shariah: boolean; name: string }
+  side?: React.ReactNode
+}) {
+  const chg = q ? q.changePct * 100 : null
+  const up  = (chg ?? 0) >= 0
+  return (
+    <a href={`/stocks/${symbol}`}
+      className={`group rounded-xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-4 flex flex-col gap-3 min-w-0 hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <SymbolLogo symbol={symbol} size={40} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className={`text-sm font-medium text-[var(--text-primary)] ${ACCENT_HOVER} transition-colors duration-150`}>{symbol}</span>
+              {q?.shariah && <KmiTag />}
             </div>
-            <span className="text-[10px] w-16 text-right font-number font-semibold"
-              style={{ color: isLast ? '#FEA500' : 'var(--text-primary)' }}>
-              ${d.sbp}B / ${d.total}B
-            </span>
+            <p className="text-[13px] truncate text-[var(--text-secondary)]">{title}</p>
           </div>
-        )
-      })}
-      <div className="flex items-center gap-4 mt-3 pt-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: 'var(--text-secondary)' }}/>
-          <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>SBP Reserves</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}/>
-          <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>Total (SBP + Banks)</span>
-        </div>
+        {side}
       </div>
-    </div>
-  )
-}
-
-// ── Exposure badge ────────────────────────────────────────────────────────────
-function ExposureBadge({ level }: { level: string }) {
-  const cfg = {
-    High:   { bg: '#22c55e18', color: '#16a34a', border: '#22c55e30' },
-    Medium: { bg: '#f59e0b18', color: '#d97706', border: '#f59e0b30' },
-    Low:    { bg: '#94a3b818', color: '#64748b', border: '#94a3b830' },
-  }[level] ?? { bg: '', color: '', border: '' }
-  return (
-    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-      style={{ backgroundColor: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
-      {level}
-    </span>
+      <div className="flex items-end justify-between gap-3">
+        <p className={`${FIG} text-[22px] leading-none text-[var(--text-primary)]`}>{q ? q.price.toFixed(2) : '—'}</p>
+        {chg != null && (
+          <p className="text-[12px] tabular-nums" style={{ color: up ? '#16a34a' : '#dc2626' }}>
+            {up ? '+' : ''}{chg.toFixed(2)}% today
+          </p>
+        )}
+      </div>
+      {sub && <p className="text-[12px] leading-snug pt-3 mt-auto border-t border-[var(--bg-border)] text-[var(--text-secondary)]">{sub}</p>}
+    </a>
   )
 }
 
@@ -404,38 +388,37 @@ export default function MacroDashboard() {
     ? Math.max(0, Math.ceil((new Date(NEXT_MPC.meeting + 'T00:00:00').getTime() - today.getTime()) / 86400000))
     : 0
 
+  const nextTranche = IMF_TRANCHES.find(t => t.status === 'upcoming')
+
   return (
     <div className="space-y-6 animate-data pb-8">
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-            Pakistan Macro Dashboard
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal text-[var(--text-primary)]`}>
+            Pakistan macro
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            IMF · SBP · PKR · Oil · Inflation — all in one place
+          <p className="text-sm mt-2 text-[var(--text-secondary)]">
+            IMF programme, SBP policy, reserves, the rupee and commodities
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] flex items-center gap-1.5"
-            style={{ color: 'var(--text-secondary)' }}>
-            <RefreshCw size={10} className={liveLoading ? 'animate-spin' : ''} />
-            Updated: {lastUpdated || '—'}
+        <div className="flex items-center gap-3">
+          <span className="text-[12px] tabular-nums text-[var(--text-secondary)]">
+            Updated {lastUpdated || '—'}
           </span>
           <button
             onClick={fetchLive}
             disabled={liveLoading}
-            className="text-[10px] px-2 py-1 rounded-full font-semibold flex items-center gap-1 transition-opacity hover:opacity-70"
-            style={{ backgroundColor: '#22c55e18', color: '#16a34a', border: '1px solid #22c55e30' }}>
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
-            9 Live
+            className={`h-8 px-3 rounded-lg border border-[var(--bg-border)] text-[13px] flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-60`}>
+            <RefreshCw size={16} strokeWidth={1.5} className={liveLoading ? 'animate-spin' : ''} />
+            Refresh
           </button>
         </div>
       </div>
 
-      {/* KPI grid — 5 per row on laptop+, 1 col on mobile */}
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+      {/* KPI grid */}
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         <KpiCard id="kse100"      d={MACRO_DATA.kse100}      loading={liveLoading} />
         <KpiCard id="usdPkr"      d={MACRO_DATA.usdPkr}      loading={liveLoading} />
         <KpiCard id="sbpRate"     d={MACRO_DATA.sbpRate}     loading={liveLoading} />
@@ -448,125 +431,93 @@ export default function MacroDashboard() {
         <KpiCard id="remittances" d={MACRO_DATA.remittances} loading={liveLoading} />
       </div>
 
-      {/* Alert banner — IMF next tranche */}
-      <div className="rounded-2xl px-5 py-4 flex items-center gap-4"
-        style={{ backgroundColor: '#f59e0b12', border: '1px solid #f59e0b40' }}>
-        <AlertCircle size={18} style={{ color: '#d97706', flexShrink: 0 }} />
-        <div className="flex-1">
-          <p className="text-sm font-bold" style={{ color: '#d97706' }}>
-            IMF 4th EFF Review — Staff-Level Agreement Reached, ~$1.0B Pending Board Approval
+      {/* IMF note */}
+      <div className={`${PANEL} px-5 py-4 sm:px-6 flex items-start gap-3`}>
+        <AlertCircle size={18} strokeWidth={1.5} className={`${ACCENT} shrink-0 mt-0.5`} />
+        <div className="min-w-0">
+          <p className="text-[15px] font-medium text-[var(--text-primary)]">
+            IMF 4th review: staff-level agreement reached, about $1.0B awaits Board approval
           </p>
-          <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            Banking, Cement, and Fertilizer stocks historically rally on tranche approvals.
-            SBP reserves at $21.57B (Nov 6, 2026) — supported by IMF and other inflows.
+          <p className="text-[13px] mt-1 text-[var(--text-secondary)]">
+            Banking, cement and fertilizer stocks have historically rallied on tranche approvals.
+            SBP reserves stand at $21.57B (Nov 6, 2026), supported by IMF and other inflows.
           </p>
         </div>
       </div>
 
-      {/* 2-col grid */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 gap-6">
 
         {/* ── IMF Program Tracker ─────────────────────────────────────────── */}
-        <Section title="IMF Program Tracker" subtitle="Extended Fund Facility (EFF) · $7.0B · Sep 2024 – 2027" icon={Shield}>
-
-          {/* ── 4 KPI stats ── */}
-          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4" style={{ gap:10, marginBottom:20 }}>
-            {[
-              { label:'Total Program', value:'$7.0B',   sub:'EFF commitment',   color:'var(--text-primary)' },
-              { label:'Disbursed',     value:`~$${IMF_DISBURSED}B`, sub:`${IMF_RECEIVED.length} of ${IMF_TRANCHES.length} tranches`, color:'#16a34a' },
-              { label:'Remaining',     value:`~$${(IMF_TOTAL - IMF_DISBURSED).toFixed(1)}B`, sub:`${IMF_TRANCHES.length - IMF_RECEIVED.length} tranches left`, color:'#f59e0b' },
-              { label:'Program End',   value:'Late 2027', sub:'37-month EFF', color:'var(--text-secondary)' },
-            ].map((k) => (
-              <div key={k.label} className="card" style={{ padding:'16px 18px' }}>
-                <p style={{ fontSize:10, fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'.07em', marginBottom:8 }}>{k.label}</p>
-                <p style={{ fontSize:22, fontWeight:800, color:k.color, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{k.value}</p>
-                <p style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)', marginTop:6 }}>{k.sub}</p>
-              </div>
-            ))}
+        <Section title="IMF programme" subtitle="Extended Fund Facility · $7.0B · Sep 2024 to 2027">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <Stat label="Total programme" value="$7.0B" sub="EFF commitment" />
+            <Stat label="Disbursed" value={`~$${IMF_DISBURSED}B`} sub={`${IMF_RECEIVED.length} of ${IMF_TRANCHES.length} tranches`} tone="up" />
+            <Stat label="Remaining" value={`~$${(IMF_TOTAL - IMF_DISBURSED).toFixed(1)}B`} sub={`${IMF_TRANCHES.length - IMF_RECEIVED.length} tranches left`} />
+            <Stat label="Programme end" value="Late 2027" sub="37-month EFF" />
           </div>
 
-          {/* ── Progress bar ── */}
-          <div style={{ marginBottom:20 }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:8 }}>
-              <span style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)' }}>Disbursement Progress</span>
-              <span style={{ fontSize:11, fontWeight:700, color:'#16a34a', fontVariantNumeric:'tabular-nums' }}>~${IMF_DISBURSED}B of ${IMF_TOTAL.toFixed(1)}B — {IMF_PCT}%</span>
+          {/* Progress */}
+          <div className="mb-6">
+            <SubHead right={<span className="text-[13px] tabular-nums text-[var(--text-secondary)]">~${IMF_DISBURSED}B of ${IMF_TOTAL.toFixed(1)}B · {IMF_PCT}%</span>}>
+              Disbursement progress
+            </SubHead>
+            <div className="h-2 rounded-full bg-[var(--bg-hover)] overflow-hidden flex">
+              <div className="h-full bg-[#16a34a]" style={{ width: `${IMF_PCT}%` }} />
+              <div className="h-full bg-[#FEA500]" style={{ width: `${(IMF_PENDING / IMF_TOTAL) * 100}%` }} />
             </div>
-            <div style={{ height:8, borderRadius:999, backgroundColor:'var(--bg-border)', overflow:'hidden', display:'flex' }}>
-              <div style={{ width:`${IMF_PCT}%`, background:'#16a34a', borderRadius:999 }}/>
-              <div style={{ width:`${(IMF_PENDING / IMF_TOTAL) * 100}%`, background:'#f59e0b', opacity:.6 }}/>
-            </div>
-            <div style={{ display:'flex', gap:16, marginTop:6 }}>
-              <span style={{ fontSize:10, color:'var(--text-secondary)' }}><span style={{ color:'#16a34a' }}>●</span> Received ({IMF_RECEIVED.length})</span>
-              <span style={{ fontSize:10, color:'var(--text-secondary)' }}><span style={{ color:'#f59e0b' }}>●</span> In Progress ({IMF_TRANCHES.filter(t => t.status === 'upcoming').length})</span>
-              <span style={{ fontSize:10, color:'var(--text-secondary)' }}><span style={{ color:'var(--bg-border)' }}>●</span> Pending ({IMF_TRANCHES.filter(t => t.status === 'future').length})</span>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-[12px] text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[#16a34a]" />Received ({IMF_RECEIVED.length})</span>
+              <span className="inline-flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[#FEA500]" />In progress ({IMF_TRANCHES.filter(t => t.status === 'upcoming').length})</span>
+              <span className="inline-flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[var(--bg-border)]" />Scheduled ({IMF_TRANCHES.filter(t => t.status === 'future').length})</span>
             </div>
           </div>
 
-          {/* ── Tranche timeline ── */}
-          <div style={{ borderTop:'1px solid var(--bg-border)', paddingTop:16 }}>
-            <p style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)', marginBottom:12, textTransform:'uppercase', letterSpacing:'.06em' }}>Tranche Timeline</p>
-            <div className="grid grid-cols-2 min-[480px]:grid-cols-4 xl:grid-cols-7" style={{ gap:6, gridAutoRows:'1fr' }}>
+          {/* Tranche timeline */}
+          <div className="pt-5 border-t border-[var(--bg-border)]">
+            <SubHead>Tranche timeline</SubHead>
+            <ol className="grid grid-cols-2 min-[480px]:grid-cols-4 xl:grid-cols-7 gap-3" style={{ gridAutoRows: '1fr' }}>
               {IMF_TRANCHES.map((t, i) => {
                 const received = t.status === 'received'
                 const isNext   = t.status === 'upcoming'
-                const isFuture = t.status === 'future'
-                const amtC     = received ? '#16a34a' : isNext ? '#f59e0b' : 'var(--text-secondary)'
-                const dotColor = received ? '#16a34a' : isNext ? '#f59e0b' : 'var(--bg-border)'
+                const dot      = received ? '#16a34a' : isNext ? '#FEA500' : 'var(--bg-border)'
                 return (
-                  <div key={i} style={{ opacity: isFuture ? .75 : 1, display:'flex', flexDirection:'column' }}>
-                    {/* Connector line */}
-                    <div style={{ display:'flex', alignItems:'center', marginBottom:8 }}>
-                      <div style={{ width:12, height:12, borderRadius:'50%', backgroundColor: dotColor, flexShrink:0, border: isFuture ? '2px solid var(--bg-border)' : 'none', boxSizing:'border-box' }}/>
-                      {i < IMF_TRANCHES.length - 1 && <div style={{ flex:1, height:1, backgroundColor:'var(--bg-border)' }}/>}
+                  <li key={i} className="flex flex-col">
+                    <div className="flex items-center mb-3">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: dot }} />
+                      {i < IMF_TRANCHES.length - 1 && <span className="flex-1 h-px ml-2 bg-[var(--bg-border)]" />}
                     </div>
-                    {/* Card */}
-                    <div className="macro-card" style={{ padding:'10px', borderRadius:10, backgroundColor:'var(--bg-hover)', border:'1px solid var(--bg-border)', flex:1, display:'flex', flexDirection:'column' }}>
-                      <p style={{ fontSize:9, fontWeight:700, color:'var(--text-secondary)', textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>{t.tranche}</p>
-                      <p style={{ fontSize:14, fontWeight:800, color:amtC, fontVariantNumeric:'tabular-nums', lineHeight:1, marginBottom:4 }}>~${t.amt.toFixed(1)}B</p>
-                      <p style={{ fontSize:11, color: isNext ? '#f59e0b' : 'var(--text-secondary)', fontWeight: isNext ? 800 : 600, marginBottom:4 }}>{t.date}</p>
-                      <p style={{ fontSize:10.5, color:'var(--text-secondary)', lineHeight:1.4, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' }}>{t.note}</p>
+                    <div className={`flex-1 rounded-xl px-3 py-3 border ${isNext ? 'border-[#FEA500] bg-[var(--bg-card)]' : 'border-[var(--bg-border)] bg-[var(--bg-hover)]'}`}>
+                      <p className="text-[12px] text-[var(--text-secondary)]">{t.tranche}</p>
+                      <p className={`${FIG} text-[20px] leading-tight mt-1`} style={{ color: received ? '#16a34a' : 'var(--text-primary)' }}>~${t.amt.toFixed(1)}B</p>
+                      <p className={`text-[12px] mt-1 tabular-nums ${isNext ? `${ACCENT} font-medium` : 'text-[var(--text-secondary)]'}`}>{t.date}</p>
+                      <p className="text-[12px] mt-1 leading-snug text-[var(--text-secondary)] line-clamp-2">{t.note}</p>
                     </div>
-                  </div>
+                  </li>
                 )
               })}
-            </div>
+            </ol>
           </div>
 
-          <p style={{ fontSize:11, marginTop:14, color:'var(--text-secondary)', display:'flex', alignItems:'center', gap:4 }}>
-            <Info size={11}/> USD values approximate (EFF is denominated in SDR). Source: IMF press releases; future dates estimated.
-          </p>
+          <SourceNote>USD values are approximate (the EFF is denominated in SDR). Source: IMF press releases; future dates are estimates.</SourceNote>
         </Section>
 
-        {/* ── SBP Policy Rate History ──────────────────────────────────────── */}
-        <Section title="SBP Policy Rate History" subtitle="Monetary Policy Committee · FY27" icon={Calendar}>
-
-          {/* ── Stats strip ── */}
-          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4" style={{ gap:10, marginBottom:20 }}>
-            {[
-              { label:'Current Rate',  value:'12.00%',      sub:'Effective Oct 27, 2026', color:'var(--text-primary)' },
-              { label:'Last Decision', value:'+50bps',      sub:'Hike · MPC Oct 26, 2026 (9–1 vote)', color:'#dc2626' },
-              { label:'Next MPC',      value: NEXT_MPC ? fmtMpcDate(NEXT_MPC.meeting) : 'TBA', sub: NEXT_MPC ? (daysToMPC === 0 ? 'Today' : `${daysToMPC} days away`) : 'FY28 calendar pending', color:'#f59e0b' },
-              { label:'Rate Corridor', value:'11%–13%',     sub:'Floor · Ceiling (O/N repo)', color:'var(--text-primary)' },
-            ].map((k) => (
-              <div key={k.label} className="card" style={{ padding:'14px 16px' }}>
-                <p style={{ fontSize:10, fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'.07em', marginBottom:7 }}>{k.label}</p>
-                <p style={{ fontSize:20, fontWeight:800, color:k.color, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{k.value}</p>
-                <p style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)', marginTop:6 }}>{k.sub}</p>
-              </div>
-            ))}
+        {/* ── SBP Policy Rate ──────────────────────────────────────────────── */}
+        <Section title="SBP policy rate" subtitle="Monetary Policy Committee · FY27">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <Stat label="Current rate" value="12.00%" sub="Effective Oct 27, 2026" />
+            <Stat label="Last decision" value="+50bps" sub="Hike · MPC Oct 26, 2026 (9–1 vote)" tone="down" />
+            <Stat label="Next MPC" value={NEXT_MPC ? fmtMpcDate(NEXT_MPC.meeting) : 'TBA'}
+              sub={NEXT_MPC ? (daysToMPC === 0 ? 'Today' : `${daysToMPC} days away`) : 'FY28 calendar pending'} tone="accent" />
+            <Stat label="Rate corridor" value="11%–13%" sub="Floor and ceiling (O/N repo)" />
           </div>
 
-          {/* ── SBP FY27 advance calendar ── */}
-          <p style={{ fontSize:10, fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'.07em', margin:'4px 0 8px' }}>
-            FY27 MPC Calendar &amp; Communications
-          </p>
-          <div style={{ overflowX:'auto', border:'1px solid var(--bg-border)', borderRadius:8 }}>
-            <table style={{ width:'100%', minWidth:720, borderCollapse:'collapse', fontSize:11 }}>
+          <SubHead>FY27 MPC calendar and communications</SubHead>
+          <div className="overflow-x-auto rounded-xl border border-[var(--bg-border)]">
+            <table className="w-full min-w-[720px] border-collapse text-[13px]">
               <thead>
-                <tr style={{ background:'var(--bg-hover)' }}>
-                  {['MPC Meeting','Policy Statement','Analyst Briefing','Press Conference','Minutes (week ending)','Monetary Policy Report'].map(h => (
-                    <th key={h} style={{ textAlign:'left', padding:'9px 12px', fontSize:9, fontWeight:700, textTransform:'uppercase',
-                      letterSpacing:'.07em', color:'var(--text-secondary)', whiteSpace:'nowrap' }}>{h}</th>
+                <tr className="bg-[var(--bg-hover)]">
+                  {['MPC meeting', 'Policy statement', 'Analyst briefing', 'Press conference', 'Minutes (week ending)', 'Monetary Policy Report'].map(h => (
+                    <th key={h} className="text-left px-4 py-2.5 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)]">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -575,15 +526,14 @@ export default function MacroDashboard() {
                   const isNext = m === NEXT_MPC
                   const past   = new Date(m.meeting + 'T23:59:59') < today
                   return (
-                    <tr key={m.meeting} style={{ borderTop:'1px solid var(--bg-border)',
-                      background: isNext ? 'rgba(245,158,11,0.08)' : 'transparent', opacity: past ? .85 : 1 }}>
-                      <td style={{ padding:'8px 12px', fontWeight:700, whiteSpace:'nowrap', fontVariantNumeric:'tabular-nums',
-                        color: isNext ? '#f59e0b' : 'var(--text-primary)' }}>
-                        {fmtMpcDate(m.meeting)}{isNext && <span style={{ marginLeft:6, fontSize:9 }}>NEXT</span>}
+                    <tr key={m.meeting} className={`border-t border-[var(--bg-border)] ${isNext ? 'bg-[var(--bg-hover)]' : ''}`}>
+                      <td className={`px-4 py-2.5 whitespace-nowrap tabular-nums ${isNext ? 'font-medium text-[var(--text-primary)]' : past ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'}`}>
+                        {fmtMpcDate(m.meeting)}
+                        {isNext && <span className={`ml-2 text-[12px] ${ACCENT}`}>Next</span>}
                       </td>
                       {[m.statement, m.briefing, m.presser, m.minutes, m.mpr].map((v, j) => (
-                        <td key={j} style={{ padding:'8px 12px', whiteSpace:'nowrap', fontVariantNumeric:'tabular-nums',
-                          color: v === '–' ? 'var(--text-muted)' : 'var(--text-primary)' }}>{v}</td>
+                        <td key={j} className="px-4 py-2.5 whitespace-nowrap tabular-nums"
+                          style={{ color: v === '–' ? 'var(--text-muted)' : past ? 'var(--text-secondary)' : 'var(--text-primary)' }}>{v}</td>
                       ))}
                     </tr>
                   )
@@ -592,231 +542,142 @@ export default function MacroDashboard() {
             </table>
           </div>
 
-          <p style={{ fontSize:10, marginTop:10, color:'var(--text-secondary)', display:'flex', alignItems:'center', gap:4 }}>
-            <Info size={9}/> Dates from SBP&apos;s FY27 advance MPC calendar. Rate corridor: 11.00%–13.00%.
-          </p>
+          <SourceNote>Dates from SBP&apos;s FY27 advance MPC calendar. Rate corridor: 11.00%–13.00%.</SourceNote>
         </Section>
 
-        {/* ── Foreign Reserves Monitor ─────────────────────────────────────── */}
-        <Section title="Foreign Reserves Monitor" subtitle="SBP weekly data — USD billions" icon={Building2}>
+        {/* ── Foreign Reserves ─────────────────────────────────────────────── */}
+        <Section title="Foreign reserves" subtitle="SBP weekly data, USD billions">
           {(() => {
-            const maxTotal     = Math.max(...RESERVES_DATA.map(d => d.total))
             const latest       = RESERVES_DATA[RESERVES_DATA.length - 1]
             const first        = RESERVES_DATA[0]
-            const gain6m       = +(latest.sbp - first.sbp).toFixed(1)
+            const gain         = +(latest.sbp - first.sbp).toFixed(1)
             const banksPortion = +(latest.total - latest.sbp).toFixed(1)
             const sbpPct       = +((latest.sbp / latest.total) * 100).toFixed(1)
             const bankPct      = +(100 - sbpPct).toFixed(1)
 
             return (
               <>
-                {/* ── KPI row ── */}
-                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4" style={{ gap:10, marginBottom:24 }}>
-                  {[
-                    { label:'Total Reserves',   value:`$${latest.total}B`, sub:`SBP + commercial banks · ${latest.month}`, accent: false },
-                    { label:'SBP Holdings',     value:`$${latest.sbp}B`,   sub:`${sbpPct}% of total`,                     accent: false },
-                    { label:'Commercial Banks', value:`$${banksPortion}B`, sub:`${bankPct}% of total`,                    accent: false },
-                    { label:'Change', value:`${gain6m >= 0 ? '+' : '−'}$${Math.abs(gain6m)}B`, sub:`SBP holdings · ${first.month} → ${latest.month}`, accent: true },
-                  ].map((k) => (
-                    <div key={k.label} className="card" style={{ padding:'16px 20px' }}>
-                      <p style={{ fontSize:10, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'.07em', marginBottom:10, fontWeight:700 }}>{k.label}</p>
-                      <p style={{ fontSize:22, fontWeight:700, lineHeight:1, fontVariantNumeric:'tabular-nums', color: k.accent ? '#16a34a' : 'var(--text-primary)', marginBottom:6 }}>{k.value}</p>
-                      <p style={{ fontSize:11, color: k.accent ? '#16a34a' : 'var(--text-secondary)' }}>{k.sub}</p>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                  <Stat label="Total reserves" value={`$${latest.total}B`} sub={`SBP and commercial banks · ${latest.month}`} />
+                  <Stat label="SBP holdings" value={`$${latest.sbp}B`} sub={`${sbpPct}% of total`} />
+                  <Stat label="Commercial banks" value={`$${banksPortion}B`} sub={`${bankPct}% of total`} />
+                  <Stat label="SBP change" value={`${gain >= 0 ? '+' : '−'}$${Math.abs(gain)}B`} sub={`${first.month} to ${latest.month}`} tone={gain >= 0 ? 'up' : 'down'} />
                 </div>
 
-                {/* ── Reserve Composition ── */}
-                <div style={{ marginBottom:24 }}>
-                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:12, flexWrap:'wrap' }}>
-                    <span style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)', textTransform:'uppercase', letterSpacing:'.06em' }}>
-                      Reserve Composition — {latest.month}
-                    </span>
-                    <span style={{ fontSize:12, color:'var(--text-secondary)', flexShrink:0 }}>
-                      Total <strong style={{ color:'var(--text-primary)', fontVariantNumeric:'tabular-nums' }}>${latest.total}B</strong>
-                    </span>
+                {/* Composition */}
+                <div className="mb-6">
+                  <SubHead right={<span className="text-[13px] text-[var(--text-secondary)]">Total <span className="tabular-nums text-[var(--text-primary)]">${latest.total}B</span></span>}>
+                    Composition, {latest.month}
+                  </SubHead>
+                  <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5 mb-4">
+                    <div className="h-full bg-[#FEA500]" style={{ width: `${sbpPct}%` }} />
+                    <div className="h-full flex-1 bg-[var(--bg-border)]" />
                   </div>
-                  {/* Segmented bar */}
-                  <div style={{ display:'flex', height:10, borderRadius:6, overflow:'hidden', gap:2, marginBottom:14 }}>
-                    <div style={{ width:`${sbpPct}%`, background:'#FEA500', borderRadius:'6px 0 0 6px', transition:'width .4s' }}/>
-                    <div style={{ flex:1, background:'var(--bg-border)', borderRadius:'0 6px 6px 0' }}/>
-                  </div>
-                  {/* Legend */}
-                  <div style={{ display:'flex', gap:28 }}>
+                  <div className="flex gap-8">
                     <div>
-                      <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
-                        <div style={{ width:10, height:10, borderRadius:2, background:'#FEA500', flexShrink:0 }}/>
-                        <span style={{ fontSize:11, color:'var(--text-secondary)' }}>SBP Holdings</span>
-                      </div>
-                      <p style={{ fontSize:18, fontWeight:700, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', paddingLeft:16 }}>${latest.sbp}B <span style={{ fontSize:12, fontWeight:400, color:'var(--text-secondary)' }}>{sbpPct}%</span></p>
+                      <p className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]"><span className="w-2 h-2 rounded-full bg-[#FEA500]" />SBP holdings</p>
+                      <p className={`${FIG} text-[22px] mt-1 pl-4 text-[var(--text-primary)]`}>${latest.sbp}B <span className="font-sans text-[13px] text-[var(--text-secondary)]">{sbpPct}%</span></p>
                     </div>
-                    <div style={{ width:1, background:'var(--bg-border)' }}/>
+                    <div className="w-px bg-[var(--bg-border)]" />
                     <div>
-                      <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
-                        <div style={{ width:10, height:10, borderRadius:2, background:'var(--bg-border)', flexShrink:0, border:'1px solid var(--text-muted)' }}/>
-                        <span style={{ fontSize:11, color:'var(--text-secondary)' }}>Commercial Banks</span>
-                      </div>
-                      <p style={{ fontSize:18, fontWeight:700, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', paddingLeft:16 }}>${banksPortion}B <span style={{ fontSize:12, fontWeight:400, color:'var(--text-secondary)' }}>{bankPct}%</span></p>
+                      <p className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]"><span className="w-2 h-2 rounded-full bg-[var(--text-muted)]" />Commercial banks</p>
+                      <p className={`${FIG} text-[22px] mt-1 pl-4 text-[var(--text-primary)]`}>${banksPortion}B <span className="font-sans text-[13px] text-[var(--text-secondary)]">{bankPct}%</span></p>
                     </div>
                   </div>
                 </div>
 
-                {/* ── Monthly Trend chart ── */}
-                <div>
-                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:12, flexWrap:'wrap' }}>
-                    <span style={{ fontSize:12, fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:'.06em' }}>
-                      Monthly Trend · {RESERVES_DATA[0]?.month.split(' ')[1] ? `20${RESERVES_DATA[0].month.split(' ')[1]}` : ''}
-                    </span>
-                    <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' }}>
-                      <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-                        <div style={{ width:10, height:10, borderRadius:2, background:'#FEA500' }}/>
-                        <span style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)' }}>SBP Holdings</span>
-                      </div>
-                      <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-                        <div style={{ width:10, height:10, borderRadius:2, background:'var(--text-secondary)', opacity:.5 }}/>
-                        <span style={{ fontSize:11, fontWeight:600, color:'var(--text-secondary)' }}>Commercial Banks</span>
-                      </div>
+                {/* Monthly trend */}
+                <div className="pt-5 border-t border-[var(--bg-border)]">
+                  <SubHead right={
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="w-2 h-2 rounded-full bg-[#FEA500]" />Latest SBP</span>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="w-2 h-2 rounded-full bg-[var(--text-secondary)]" />SBP holdings</span>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className="w-2 h-2 rounded-full bg-[var(--bg-border)]" />Commercial banks</span>
                     </div>
-                  </div>
-                  <ResponsiveContainer width="100%" height={200}>
+                  }>
+                    Monthly trend{RESERVES_DATA[0]?.month.split(' ')[1] ? `, 20${RESERVES_DATA[0].month.split(' ')[1]}` : ''}
+                  </SubHead>
+                  {/* ~52px per month (bar + gap + label) plus the axis; scrolls on phones */}
+                  <ChartScroller minWidth={48 + RESERVES_DATA.length * 52}>
+                  <ResponsiveContainer width="100%" height={240}>
                     <BarChart
                       data={RESERVES_DATA.map((d, i) => ({
-                        month:   d.month,
-                        sbp:     d.sbp,
-                        banks:   +(d.total - d.sbp).toFixed(1),
-                        isLast:  i === RESERVES_DATA.length - 1,
+                        month:  d.month,
+                        sbp:    d.sbp,
+                        banks:  +(d.total - d.sbp).toFixed(1),
+                        isLast: i === RESERVES_DATA.length - 1,
                       }))}
-                      margin={{ top:4, right:0, left:-6, bottom:0 }}
-                      barCategoryGap="16%"
+                      margin={{ top: 4, right: 0, left: -6, bottom: 0 }}
+                      barCategoryGap="20%"
                     >
-                      <CartesianGrid vertical={false} stroke="var(--bg-border)" strokeDasharray="3 3" />
-                      <XAxis
-                        dataKey="month"
-                        interval={0}
-                        tickFormatter={(m: string) => m.split(' ')[0]}
-                        tick={{ fontSize:10, fill:'var(--text-secondary)', fontWeight:600 }}
-                        axisLine={false} tickLine={false}
-                      />
-                      <YAxis
-                        width={40}
-                        tick={{ fontSize:10, fill:'var(--text-secondary)', fontWeight:600 }}
-                        axisLine={false} tickLine={false}
-                        tickFormatter={(v: number) => `$${v}B`}
-                        domain={[0, 'auto']}
-                        tickCount={5}
-                      />
+                      <CartesianGrid vertical={false} stroke="var(--bg-border)" />
+                      <XAxis dataKey="month" interval={0} tickFormatter={(m: string) => m.split(' ')[0]}
+                        tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false} />
+                      <YAxis width={44} tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false}
+                        tickFormatter={(v: number) => `$${v}B`} domain={[0, 'auto']} tickCount={5} />
                       <Tooltip
-                        cursor={{ fill:'var(--bg-hover)', radius: 4 }}
-                        contentStyle={{
-                          background:'var(--bg-card)', border:'1px solid var(--bg-border)',
-                          borderRadius:6, fontSize:11, color:'var(--text-primary)', boxShadow:'0 4px 12px rgba(0,0,0,.08)',
-                        }}
-                        formatter={(value, name) => [
-                          `$${value}B`,
-                          name === 'sbp' ? 'SBP Holdings' : 'Commercial Banks',
-                        ]}
-                        labelStyle={{ fontWeight:700, marginBottom:6, color:'var(--text-primary)', fontSize:12 }}
-                        itemStyle={{ color:'var(--text-secondary)', padding:'1px 0' }}
+                        cursor={{ fill: 'var(--bg-hover)', radius: 4 }}
+                        contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 10, fontSize: 12, color: 'var(--text-primary)', boxShadow: '0 8px 24px -8px rgba(0,0,0,.18)' }}
+                        formatter={(value, name) => [`$${value}B`, name === 'sbp' ? 'SBP holdings' : 'Commercial banks']}
+                        labelStyle={{ fontWeight: 500, marginBottom: 4, color: 'var(--text-primary)', fontSize: 13 }}
+                        itemStyle={{ color: 'var(--text-secondary)', padding: '1px 0' }}
                       />
-                      <Bar dataKey="sbp" stackId="a" radius={[0,0,3,3]} maxBarSize={48}>
-                        {RESERVES_DATA.map((d, i) => {
-                          const isLast = i === RESERVES_DATA.length - 1
-                          return <Cell key={d.month} fill={isLast ? '#FEA500' : '#FEA500'} fillOpacity={isLast ? 1 : 0.55} />
-                        })}
+                      <Bar dataKey="sbp" stackId="a" radius={[0, 0, 3, 3]} maxBarSize={44}>
+                        {RESERVES_DATA.map((d, i) => (
+                          <Cell key={d.month} fill={i === RESERVES_DATA.length - 1 ? '#FEA500' : 'var(--text-secondary)'} fillOpacity={i === RESERVES_DATA.length - 1 ? 1 : 0.55} />
+                        ))}
                       </Bar>
-                      <Bar dataKey="banks" stackId="a" radius={[3,3,0,0]} maxBarSize={48}>
-                        {RESERVES_DATA.map((d, i) => {
-                          const isLast = i === RESERVES_DATA.length - 1
-                          return <Cell key={d.month} fill="#64748b" fillOpacity={isLast ? 0.7 : 0.35} />
-                        })}
-                      </Bar>
+                      <Bar dataKey="banks" stackId="a" radius={[3, 3, 0, 0]} maxBarSize={44} fill="var(--bg-border)" />
                     </BarChart>
                   </ResponsiveContainer>
+                  </ChartScroller>
                 </div>
 
-                <p style={{ fontSize:10, marginTop:14, color:'var(--text-secondary)', display:'flex', alignItems:'center', gap:4 }}>
-                  <Info size={9}/> Source: SBP weekly liquid FX reserves (latest week ended Nov 06, 2026).
-                </p>
+                <SourceNote>Source: SBP weekly liquid FX reserves (latest week ended Nov 06, 2026).</SourceNote>
               </>
             )
           })()}
         </Section>
 
-        {/* ── Rupee Impact Analysis ────────────────────────────────────────── */}
-        <Section title="Rupee Impact Analysis" subtitle="Who gains and who loses when the rupee weakens" icon={ArrowLeftRight}>
+        {/* ── Rupee Impact ─────────────────────────────────────────────────── */}
+        <Section title="Rupee impact" subtitle="Who gains and who loses when the rupee weakens">
           {(() => {
             const fx = MACRO_DATA.usdPkr
             const Group = ({ type }: { type: 'Exporter' | 'Importer' }) => {
               const exp = type === 'Exporter'
-              const accent = exp ? '#16a34a' : '#dc2626'
               return (
                 <div>
-                  <div className="flex items-start gap-2 mb-3">
-                    <span className="shrink-0 mt-0.5">{exp ? <TrendingUp size={15} color={accent} /> : <TrendingDown size={15} color={accent} />}</span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
-                        {exp ? 'Exporters' : 'Importers'}
-                      </p>
-                      <p className="text-xs leading-snug mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                        {exp ? 'Earn in USD — benefit when PKR falls' : 'Pay in USD — costs rise when PKR falls'}
-                      </p>
-                    </div>
+                  <div className="mb-3">
+                    <h3 className="text-[14px] font-medium text-[var(--text-primary)] flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full" style={{ background: exp ? '#16a34a' : '#dc2626' }} />
+                      {exp ? 'Exporters' : 'Importers'}
+                    </h3>
+                    <p className="text-[13px] mt-1 text-[var(--text-secondary)]">
+                      {exp ? 'Earn in USD and benefit when the rupee falls' : 'Pay in USD and see costs rise when the rupee falls'}
+                    </p>
                   </div>
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3">
-                    {PKR_IMPACT.filter(x => x.type === type).map(x => {
-                      const q = rupeeQuotes[x.symbol]
-                      const chg = q ? q.changePct * 100 : null
-                      const up = (chg ?? 0) >= 0
-                      return (
-                        <a key={x.symbol} href={`/stocks/${x.symbol}`}
-                          className="rounded-xl px-4 py-3.5 flex items-center gap-3 min-w-0 transition-colors"
-                          style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
-                          onMouseEnter={e => (e.currentTarget.style.borderColor = `${accent}66`)}
-                          onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--bg-border)')}>
-                          <SymbolLogo symbol={x.symbol} size={44} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-sm" style={{ color: '#FEA500', fontWeight: 800 }}>{x.symbol}</span>
-                              {q?.shariah && (
-                                <span className="text-[9px] font-bold px-1.5 rounded-full"
-                                  style={{ color: '#16a34a', background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.3)' }}>KMI</span>
-                              )}
-                            </div>
-                            <p className="text-xs truncate" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{x.note}</p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-[15px] tabular-nums" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
-                              {q ? q.price.toFixed(2) : '—'}
-                            </p>
-                            {chg != null && (
-                              <p className="text-xs tabular-nums" style={{ color: up ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
-                                {up ? '+' : ''}{chg.toFixed(2)}%
-                              </p>
-                            )}
-                          </div>
-                        </a>
-                      )
-                    })}
+                    {PKR_IMPACT.filter(x => x.type === type).map(x => (
+                      <StockTile key={x.symbol} symbol={x.symbol} title={x.note} q={rupeeQuotes[x.symbol]} />
+                    ))}
                   </div>
                 </div>
               )
             }
             return (
-              <div className="space-y-5">
-                {/* Live rupee */}
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl px-4 py-3"
-                  style={{ background: 'rgba(254,165,0,0.07)', border: '1px solid rgba(254,165,0,0.25)' }}>
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#FEA500' }}>USD / PKR now</span>
-                  <span className="text-xl tabular-nums" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-xl bg-[var(--bg-hover)] px-4 py-3">
+                  <span className="text-[13px] text-[var(--text-secondary)]">USD / PKR now</span>
+                  <span className={`${FIG} text-[26px] leading-none text-[var(--text-primary)]`}>
                     {fx && fx.value > 0 ? fx.value.toFixed(2) : '—'}
                   </span>
                   {fx && fx.change !== 0 && (
-                    <span className="text-[13px] tabular-nums" style={{ color: fx.change > 0 ? '#dc2626' : '#16a34a', fontWeight: 700 }}>
+                    <span className="text-[13px] tabular-nums" style={{ color: fx.change > 0 ? '#dc2626' : '#16a34a' }}>
                       {fx.change > 0 ? '+' : ''}{fx.change.toFixed(2)}% · rupee {fx.change > 0 ? 'weaker' : 'stronger'}
                     </span>
                   )}
-                  <span className="text-xs ml-auto" style={{ color: 'var(--text-secondary)' }}>
-                    A weaker rupee favours exporters and hurts importers.
+                  <span className="text-[13px] sm:ml-auto text-[var(--text-secondary)]">
+                    A weaker rupee favours exporters and hurts importers
                   </span>
                 </div>
                 <Group type="Exporter" />
@@ -825,78 +686,29 @@ export default function MacroDashboard() {
             )
           })()}
 
-          <p className="text-[11px] mt-4 flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
-            <Info size={11}/> Prices and moves are live. FX exposure is general guidance, not a forecast or investment advice.
-          </p>
+          <SourceNote>Prices and moves are live. FX exposure is general guidance, not a forecast or investment advice.</SourceNote>
+        </Section>
+
+        {/* ── CPEC ─────────────────────────────────────────────────────────── */}
+        <Section title="CPEC beneficiaries" subtitle="Listed companies linked to China–Pakistan Economic Corridor projects">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3">
+            {CPEC_STOCKS.map(x => {
+              const q = rupeeQuotes[x.symbol]
+              const dot = x.exposure === 'High' ? '#16a34a' : x.exposure === 'Medium' ? '#FEA500' : 'var(--text-muted)'
+              return (
+                <StockTile key={x.symbol} symbol={x.symbol} title={q?.name ?? x.sector} q={q}
+                  sub={`${x.sector} · ${x.note}`}
+                  side={
+                    <span className="shrink-0 inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-[var(--bg-border)] text-[12px] text-[var(--text-secondary)]">
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: dot }} />{x.exposure}
+                    </span>
+                  } />
+              )
+            })}
+          </div>
+          <SourceNote>Prices are live. Exposure ratings are general guidance from public project information, not investment advice.</SourceNote>
         </Section>
       </div>
-
-      {/* ── CPEC Beneficiary Stocks ──────────────────────────────────────────── */}
-      <Section title="CPEC Beneficiary Stocks" subtitle="Listed companies linked to China–Pakistan Economic Corridor projects" icon={TrendingUp}>
-        {(() => {
-          const EXPO: Record<string, { fg: string; bg: string; bd: string }> = {
-            High:   { fg: '#16a34a', bg: 'rgba(22,163,74,0.12)',  bd: 'rgba(22,163,74,0.3)' },
-            Medium: { fg: '#d97706', bg: 'rgba(245,158,11,0.13)', bd: 'rgba(245,158,11,0.35)' },
-            Low:    { fg: 'var(--text-secondary)', bg: 'var(--bg-hover)', bd: 'var(--bg-border)' },
-          }
-          return (
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3">
-              {CPEC_STOCKS.map(x => {
-                const q   = rupeeQuotes[x.symbol]
-                const chg = q ? q.changePct * 100 : null
-                const up  = (chg ?? 0) >= 0
-                const ex  = EXPO[x.exposure]
-                return (
-                  <a key={x.symbol} href={`/stocks/${x.symbol}`}
-                    className="rounded-xl p-4 flex flex-col gap-3 min-w-0 transition-colors"
-                    style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(254,165,0,0.5)')}
-                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--bg-border)')}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <SymbolLogo symbol={x.symbol} size={44} />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm" style={{ color: '#FEA500', fontWeight: 800 }}>{x.symbol}</span>
-                            {q?.shariah && (
-                              <span className="text-[9px] font-bold px-1.5 rounded-full"
-                                style={{ color: '#16a34a', background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.3)' }}>KMI</span>
-                            )}
-                          </div>
-                          <p className="text-[13px] truncate" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{q?.name ?? x.sector}</p>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0"
-                        style={{ color: ex.fg, background: ex.bg, border: `1px solid ${ex.bd}` }}>{x.exposure}</span>
-                    </div>
-
-                    <div className="flex items-end justify-between gap-2">
-                      <div>
-                        <p className="text-xl tabular-nums leading-none" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
-                          {q ? q.price.toFixed(2) : '—'}
-                        </p>
-                        {chg != null && (
-                          <p className="text-xs tabular-nums mt-1" style={{ color: up ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
-                            {up ? '+' : ''}{chg.toFixed(2)}% today
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>{x.sector}</span>
-                    </div>
-
-                    <p className="text-xs leading-snug pt-2.5 mt-auto" style={{ color: 'var(--text-secondary)', borderTop: '1px solid var(--bg-border)' }}>
-                      {x.note}
-                    </p>
-                  </a>
-                )
-              })}
-            </div>
-          )
-        })()}
-        <p className="text-[11px] mt-4 flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
-          <Info size={11}/> Prices are live. Exposure ratings are general guidance from public project information, not investment advice.
-        </p>
-      </Section>
 
     </div>
   )

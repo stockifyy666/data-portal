@@ -11,7 +11,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import TickerSkeleton from './TickerSkeleton'
-import { TrendingUp, TrendingDown } from 'lucide-react'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import { useMarketPoll } from '@/lib/hooks/useMarketPoll'
 
@@ -29,19 +28,13 @@ function fmt(n: number, dp = 2) {
 function TickerCell({ item }: { item: TickerItem }) {
   const up = item.change >= 0
   return (
-    <span className="inline-flex items-center gap-2.5 px-5 shrink-0 select-none"
-      style={{ borderRight: '1px solid var(--bg-border)' }}>
-      <span className="text-[11px] tracking-wide" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ticker), var(--font-inter), sans-serif', fontWeight: 800 }}>
-        {item.symbol}
-      </span>
-      <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-        {fmt(item.price)}
-      </span>
-      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold"
-        style={{ color: up ? '#16a34a' : '#dc2626' }}>
-        {up ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+    <span className="inline-flex items-baseline gap-2 px-5 shrink-0 select-none text-[12px] tabular-nums whitespace-nowrap">
+      <span className="font-medium text-[var(--text-primary)]">{item.symbol}</span>
+      <span className="text-[var(--text-secondary)]">{fmt(item.price)}</span>
+      <span style={{ color: up ? '#16a34a' : '#dc2626' }}>
         {up ? '+' : ''}{fmt(item.change)} ({up ? '+' : ''}{fmt(item.changePct * 100)}%)
       </span>
+      <span aria-hidden className="ml-3 w-1 h-1 rounded-full self-center" style={{ background: 'var(--bg-border)' }} />
     </span>
   )
 }
@@ -82,8 +75,8 @@ export default function StockTicker() {
 
   if (!items.length) return (
     <TickerSkeleton badge={<>
-      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-      <span className="text-[9px] font-black tracking-widest uppercase" style={{ color: '#16a34a' }}>Live</span>
+      <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+      <span className="text-[12px] text-[var(--text-secondary)]">Live</span>
     </>} />
   )
 
@@ -103,10 +96,8 @@ export default function StockTicker() {
       {/* Live badge */}
       <div className="flex items-center justify-center gap-1.5 w-[84px] shrink-0 h-full"
         style={{ borderRight: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-sidebar)' }}>
-        <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-        <span className="text-[9px] font-black tracking-widest uppercase" style={{ color: '#16a34a' }}>
-          Live
-        </span>
+        <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+        <span className="text-[12px] text-[var(--text-secondary)]">Live</span>
       </div>
 
       {/* Scrolling track */}

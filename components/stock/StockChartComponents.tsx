@@ -73,16 +73,16 @@ export function MiniChart({ candles, mode }: { candles: Candle[]; mode: 'intrada
             minWidth:        110,
           }}
         >
-          <p className="font-semibold mb-0.5" style={{ color: 'var(--text-muted)' }}>{fmtLabel(hc)}</p>
+          <p className="font-medium mb-0.5" style={{ color: 'var(--text-muted)' }}>{fmtLabel(hc)}</p>
           <div className="grid grid-cols-2 gap-x-2">
             <span style={{ color: 'var(--text-muted)' }}>O</span>
-            <span className="font-number text-right">{hc.open.toFixed(2)}</span>
+            <span className="tabular-nums text-right">{hc.open.toFixed(2)}</span>
             <span style={{ color: 'var(--text-muted)' }}>H</span>
-            <span className="font-number text-right text-green-600">{hc.high.toFixed(2)}</span>
+            <span className="tabular-nums text-right text-green-600">{hc.high.toFixed(2)}</span>
             <span style={{ color: 'var(--text-muted)' }}>L</span>
-            <span className="font-number text-right text-red-500">{hc.low.toFixed(2)}</span>
+            <span className="tabular-nums text-right text-red-500">{hc.low.toFixed(2)}</span>
             <span style={{ color: 'var(--text-muted)' }}>C</span>
-            <span className="font-number text-right font-bold" style={{ color }}>{hc.close.toFixed(2)}</span>
+            <span className="tabular-nums text-right font-medium" style={{ color }}>{hc.close.toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -319,21 +319,21 @@ export function IndexVsStockChart({ stockCandles, indexCandles, symbol }: {
     <div className="mt-2 rounded-lg overflow-hidden" style={{ border: '1px solid var(--bg-border)' }}>
       <div className="flex items-center justify-between px-4 py-2.5"
         style={{ borderBottom: '1px solid var(--bg-border)', backgroundColor: 'var(--bg-hover)' }}>
-        <span className="text-[11px] font-bold tracking-widest uppercase" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
           Index vs Stock — % Return
         </span>
         <div className="flex items-center gap-4 text-[12px]">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-4 h-0.5 rounded" style={{ backgroundColor: '#4A8FF4' }} />
-            <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{symbol}</span>
-            <span className="font-extrabold tabular-nums" style={{ color: stockRet >= 0 ? '#16a34a' : '#dc2626' }}>
+            <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{symbol}</span>
+            <span className="font-medium tabular-nums" style={{ color: stockRet >= 0 ? '#16a34a' : '#dc2626' }}>
               {fmt(stockRet)}
             </span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-4" style={{ borderTop: '2px dashed #F5A623' }} />
-            <span className="font-bold" style={{ color: 'var(--text-primary)' }}>KSE-100</span>
-            <span className="font-extrabold tabular-nums" style={{ color: indexRet >= 0 ? '#16a34a' : '#dc2626' }}>
+            <span className="font-medium" style={{ color: 'var(--text-primary)' }}>KSE-100</span>
+            <span className="font-medium tabular-nums" style={{ color: indexRet >= 0 ? '#16a34a' : '#dc2626' }}>
               {fmt(indexRet)}
             </span>
           </span>

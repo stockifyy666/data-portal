@@ -6,6 +6,11 @@ import { createPortal } from 'react-dom'
 import type { Announcement } from '../stock-detail-types'
 import { SectionHeading, LoadingRows } from '../stock-detail-helpers'
 import { annualDpsFromPayouts } from '@/lib/fundamentals/derived'
+import { FIG, PANEL, RAISED, EASE, FOCUS } from '@/lib/ui/editorial'
+
+/** Quiet bordered button used for View / Download */
+const QUIET = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--bg-border)] text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`
+const QUIET_ICON = `inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--bg-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`
 
 // PSX form types: FR… = financial results, BM… = board meetings (falls back to the title).
 // Interest disclosures (INTDISC001) and DQAV1008 filings are grouped with results too.
@@ -14,9 +19,9 @@ const RESULTS_FORMS = new Set(['INTDISC001', 'DQAV1008'])
 const BOARD_FORMS = new Set(['CBSA3272'])
 type AnnTab = 'results' | 'board' | 'payout' | 'others'
 const TABS: { key: AnnTab; label: string }[] = [
-  { key: 'results', label: 'Financial Results' },
-  { key: 'board',   label: 'Board Meetings'    },
-  { key: 'payout',  label: 'Payout'            },
+  { key: 'results', label: 'Financial results' },
+  { key: 'board',   label: 'Board meetings'    },
+  { key: 'payout',  label: 'Payouts'           },
   { key: 'others',  label: 'Others'            },
 ]
 function tabOf(a: Announcement): AnnTab {
@@ -61,22 +66,21 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
   const shown = useMemo(() => anns.filter(a => tabOf(a) === tab), [anns, tab])
 
   return (
-    <div className="card">
+    <div className={`${PANEL} p-5 sm:p-6`}>
       {preview && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}
           onClick={() => setPreview(null)} role="dialog" aria-label={preview.title}>
-          <div className="relative max-w-4xl w-full max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
+          <div className="relative max-w-4xl w-full max-h-[90vh] flex flex-col rounded-2xl overflow-hidden shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)]"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }} onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-              <p className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{preview.title}</p>
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5" style={{ borderBottom: '1px solid var(--bg-border)' }}>
+              <p className="text-[14px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>{preview.title}</p>
               <div className="flex items-center gap-2 shrink-0">
-                <a href={`${preview.src}&download=1`} className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md border"
-                  style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                  <Download size={12} /> Download
+                <a href={`${preview.src}&download=1`} className={QUIET}>
+                  <Download size={14} strokeWidth={1.5} /> Download
                 </a>
                 <button onClick={() => setPreview(null)} aria-label="Close"
-                  className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-                  <X size={14} />
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+                  <X size={18} strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -88,23 +92,18 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
         </div>,
         document.body
       )}
-      <SectionHeading>Corporate Announcements</SectionHeading>
+      <SectionHeading>Corporate announcements</SectionHeading>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-3 overflow-x-auto overflow-y-hidden" role="tablist"
-        style={{ borderBottom: '2px solid var(--bg-border)', scrollbarWidth: 'none' }}>
+      <div className="flex gap-1 p-1 mb-5 rounded-xl bg-[var(--bg-hover)] w-fit max-w-full overflow-x-auto hide-scrollbar" role="tablist">
         {TABS.map(t => {
           const on = tab === t.key
           return (
             <button key={t.key} role="tab" aria-selected={on} onClick={() => setTab(t.key)}
-              className="relative shrink-0 px-4 py-2.5 text-sm transition-colors"
-              style={{ color: on ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: on ? 700 : 600 }}>
+              className={`shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-150 ${EASE} ${FOCUS} ${
+                on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
               {t.label}
-              <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full font-number"
-                style={{ background: on ? 'rgba(254,165,0,0.18)' : 'var(--bg-border)', color: on ? 'var(--brand)' : 'var(--text-secondary)' }}>
-                {counts[t.key]}
-              </span>
-              {on && <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full" style={{ background: 'var(--brand)' }} />}
+              <span className="text-[12px] font-normal tabular-nums" style={{ color: 'var(--text-muted)' }}>{counts[t.key]}</span>
             </button>
           )
         })}
@@ -114,43 +113,40 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
         payLoad ? <LoadingRows n={6} /> : payouts.length ? (
           <PayoutView payouts={payouts} price={price} onPreview={setPreview} />
         ) : (
-          <p className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No payouts found.</p>
+          <p className="py-12 text-center text-[13px]" style={{ color: 'var(--text-secondary)' }}>No payouts on record</p>
         )
       ) : annLoad ? <LoadingRows n={6} /> : shown.length ? (
         <div>
           {shown.map((ann, i) => (
             <div key={i}
-                 className="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-4 gap-y-1.5 py-3 px-1 transition-colors"
-                 style={{ borderBottom: '1px solid var(--bg-border)' }}
-                 onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.backgroundColor = 'var(--bg-hover)'}
-                 onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.backgroundColor = 'transparent'}>
+                 className="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-4 gap-y-1.5 py-3.5 -mx-2 px-2 rounded-lg border-b border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150">
 
               {/* Date */}
-              <div className="shrink-0 w-full sm:w-[92px]">
-                <p className="text-xs font-normal whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+              <div className="shrink-0 w-full sm:w-[96px]">
+                <p className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>
                   {new Date(ann.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                 </p>
               </div>
 
               {/* Title (internal PSX form codes like MISV001 / NAPV1019 are not shown to users) */}
               <div className="flex-1 min-w-0 basis-full sm:basis-auto">
-                <p className="text-sm font-medium leading-snug" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-[14px] leading-snug" style={{ color: 'var(--text-primary)' }}>
                   {ann.title}
                 </p>
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap empty:hidden">
+                <div className="flex items-center gap-x-3 gap-y-0.5 mt-1 flex-wrap empty:hidden text-[12px] tabular-nums">
                   {ann.dividend != null && (
-                    <span className="text-[10px] font-semibold text-amber-600">
-                      Dividend: Rs {ann.dividend}
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      Dividend <span style={{ color: 'var(--text-primary)' }}>Rs {ann.dividend}</span>
                     </span>
                   )}
                   {ann.bonus != null && (
-                    <span className="text-[10px] font-semibold text-blue-500">
-                      Bonus: {ann.bonus}%
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      Bonus <span style={{ color: 'var(--text-primary)' }}>{ann.bonus}%</span>
                     </span>
                   )}
                   {ann.exDate && (
-                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      Ex-date: {ann.exDate}
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      Ex-date {ann.exDate}
                     </span>
                   )}
                 </div>
@@ -162,19 +158,17 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
                   {ann.files.map((file, fi) => (
                     <div key={file} className="flex items-center gap-1.5">
                       {ann.files.length > 1 && (
-                        <span className="text-[9px] font-semibold" style={{ color: 'var(--text-muted)' }}>PDF {fi + 1}</span>
+                        <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>PDF {fi + 1}</span>
                       )}
                       <a href={`/api/proxy/pdf?file=${encodeURIComponent(file)}`} target="_blank" rel="noopener noreferrer"
                         title={`View ${file}`}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-md border transition-opacity hover:opacity-80"
-                        style={{ borderColor: 'var(--brand)', color: 'var(--brand)' }}>
-                        <Eye size={11} /> View
+                        className={QUIET}>
+                        <Eye size={14} strokeWidth={1.5} /> View
                       </a>
                       <a href={`/api/proxy/pdf?file=${encodeURIComponent(file)}&download=1`}
                         title={`Download ${file}`} aria-label={`Download ${file}`}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md border transition-opacity hover:opacity-80"
-                        style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                        <Download size={11} /><span className="hidden sm:inline">Download</span>
+                        className={QUIET_ICON}>
+                        <Download size={14} strokeWidth={1.5} />
                       </a>
                     </div>
                   ))}
@@ -187,31 +181,29 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
                     return (
                       <div key={img} className="flex items-center gap-1.5">
                         {ann.images!.length > 1 && (
-                          <span className="text-[9px] font-semibold" style={{ color: 'var(--text-muted)' }}>IMG {ii + 1}</span>
+                          <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>Image {ii + 1}</span>
                         )}
                         <button type="button" onClick={() => setPreview({ src, title: ann.title })} title="View image"
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-md border transition-opacity hover:opacity-80"
-                          style={{ borderColor: 'var(--brand)', color: 'var(--brand)' }}>
-                          <ImageIcon size={11} /> View
+                          className={QUIET}>
+                          <ImageIcon size={14} strokeWidth={1.5} /> View
                         </button>
                         <a href={`${src}&download=1`} title="Download image" aria-label="Download image"
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md border transition-opacity hover:opacity-80"
-                          style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                          <Download size={11} /><span className="hidden sm:inline">Download</span>
+                          className={QUIET_ICON}>
+                          <Download size={14} strokeWidth={1.5} />
                         </a>
                       </div>
                     )
                   })}
                 </div>
               ) : (
-                <span className="text-[10px] shrink-0" style={{ color: 'var(--text-secondary)' }}>No file</span>
+                <span className="text-[12px] shrink-0" style={{ color: 'var(--text-muted)' }}>No file</span>
               )}
             </div>
           ))}
         </div>
       ) : (
-        <p className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
-          {anns.length ? `No ${TABS.find(t => t.key === tab)!.label.toLowerCase()} announcements.` : 'No announcements found.'}
+        <p className="py-12 text-center text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+          {anns.length ? `No ${TABS.find(t => t.key === tab)!.label.toLowerCase()} announcements` : 'No announcements on record'}
         </p>
       )}
     </div>
@@ -273,23 +265,21 @@ function PayoutView({ payouts, price, onPreview }: { payouts: PayoutItem[]; pric
   const maxDiv = Math.max(0, ...payouts.map(p => num(p.payouts?.dividend)))
 
   const stats = [
-    { label: 'Dividend · last 12 months', value: `Rs ${div12.toFixed(2)}`, sub: `${last12.length} payout${last12.length === 1 ? '' : 's'} · ${+(div12 * 10).toFixed(2)}% of face value`, accent: '#10b981' },
-    { label: 'Dividend yield', value: price && price > 0 && ann.annual > 0 ? `${((ann.annual / price) * 100).toFixed(2)}%` : '—', sub: price && price > 0 ? `${ann.fy && ann.annual > ann.ttm ? fyLabel : 'Last 12 months'} · Rs ${ann.annual.toFixed(2)} ÷ Rs ${price.toFixed(2)}` : 'Price unavailable', accent: '#8b5cf6' },
-    { label: 'Latest payout', value: latest ? (chipsOf(latest.payouts)[0]?.value ?? '—') : '—', sub: latest ? `${periodOf(latest)} · announced ${fmtD(latest.date)}` : '—', accent: '#f59e0b' },
-    { label: upcoming ? 'Next ex-date' : 'Last ex-date', value: fmtD(upcoming ?? latest?.payouts?.ex_date), sub: upcoming ? 'Buy before this date to qualify' : 'No upcoming payout announced', accent: '#3b82f6' },
+    { label: 'Dividend, last 12 months', value: `Rs ${div12.toFixed(2)}`, sub: `${last12.length} payout${last12.length === 1 ? '' : 's'} · ${+(div12 * 10).toFixed(2)}% of face value` },
+    { label: 'Dividend yield', value: price && price > 0 && ann.annual > 0 ? `${((ann.annual / price) * 100).toFixed(2)}%` : '—', sub: price && price > 0 ? `${ann.fy && ann.annual > ann.ttm ? fyLabel : 'Last 12 months'} · Rs ${ann.annual.toFixed(2)} ÷ Rs ${price.toFixed(2)}` : 'Price unavailable' },
+    { label: 'Latest payout', value: latest ? (chipsOf(latest.payouts)[0]?.value ?? '—') : '—', sub: latest ? `${periodOf(latest)} · announced ${fmtD(latest.date)}` : '—' },
+    { label: upcoming ? 'Next ex-date' : 'Last ex-date', value: fmtD(upcoming ?? latest?.payouts?.ex_date), sub: upcoming ? 'Buy before this date to qualify' : 'No upcoming payout announced' },
   ]
 
   return (
-    <div className="space-y-4 pt-1">
+    <div className="space-y-6">
       {/* Summary strip */}
-      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))" }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
         {stats.map(s => (
-          <div key={s.label} className="rounded-xl p-3.5 relative overflow-hidden min-w-0"
-            style={{ background: `linear-gradient(135deg, ${s.accent}1f, ${s.accent}08)`, border: `1px solid ${s.accent}40` }}>
-            <div className="absolute -top-5 -right-5 w-16 h-16 rounded-full" style={{ background: `${s.accent}22` }} />
-            <p className="text-[11px] font-bold uppercase tracking-wider relative" style={{ color: 'var(--text-secondary)' }}>{s.label}</p>
-            <p className="text-[22px] font-number tabular-nums mt-1.5 relative truncate" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{s.value}</p>
-            <p className="text-[12px] font-semibold truncate relative mt-0.5" style={{ color: 'var(--text-secondary)' }}>{s.sub}</p>
+          <div key={s.label} className="bg-[var(--bg-card)] p-4 min-w-0">
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{s.label}</p>
+            <p className={`${FIG} text-[28px] leading-tight mt-1 truncate`} style={{ color: 'var(--text-primary)' }}>{s.value}</p>
+            <p className="text-[12px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }} title={s.sub}>{s.sub}</p>
           </div>
         ))}
       </div>
@@ -348,16 +338,16 @@ function groupByYear(payouts: PayoutItem[]): YearGroup[] {
 function ViewBtn({ p, onPreview }: { p: PayoutItem; onPreview: (v: { src: string; title: string }) => void }) {
   const file  = p.docs?.find(d => /\.pdf$/i.test(d))
   const image = !file ? p.images?.[0] : undefined
-  const cls   = 'shrink-0 inline-flex items-center gap-1 text-[12px] font-bold px-2.5 py-1 rounded-lg border transition-opacity hover:opacity-80'
-  const st    = { borderColor: 'var(--brand)', color: 'var(--brand)' }
+  const cls   = `shrink-0 ${QUIET}`
+  const st    = undefined
   if (file) return (
     <a href={`/api/proxy/pdf?file=${encodeURIComponent(file)}`} target="_blank" rel="noopener noreferrer" title="View announcement" className={cls} style={st}>
-      <Eye size={12} /> View
+      <Eye size={14} strokeWidth={1.5} /> View
     </a>
   )
   if (image) return (
     <button type="button" onClick={() => onPreview({ src: `/api/proxy/pdf?file=${encodeURIComponent(image)}`, title: p.title })} className={cls} style={st}>
-      <ImageIcon size={12} /> View
+      <ImageIcon size={14} strokeWidth={1.5} /> View
     </button>
   )
   return null
@@ -384,17 +374,16 @@ function YearSection({ y, max, onPreview }: { y: YearGroup; max: number; onPrevi
   const po   = p?.payouts ?? {}
 
   return (
-    <div className="rounded-xl overflow-hidden flex flex-col h-full" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+    <div className="rounded-xl border border-[var(--bg-border)] overflow-hidden flex flex-col h-full">
       {/* Header: year + total */}
-      <div className="flex items-end justify-between gap-3 px-4 pt-3.5 pb-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
+      <div className="flex items-end justify-between gap-3 px-4 pt-4 pb-3 border-b border-[var(--bg-border)]">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }} title="Financial year">Financial year</p>
-          <p className="text-[22px] leading-tight font-number" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{y.label}</p>
-          {y.paid && <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'var(--text-secondary)' }}>{y.paid}</p>}
+          <p className={`${FIG} text-[24px] leading-tight`} style={{ color: 'var(--text-primary)' }}>{y.label}</p>
+          {y.paid && <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>{y.paid}</p>}
         </div>
         <div className="text-right">
-          <p className="text-[20px] leading-tight font-number tabular-nums" style={{ color: '#10b981', fontWeight: 800 }}>Rs {y.total.toFixed(2)}</p>
-          <p className="text-[11px] font-bold" style={{ color: 'var(--text-secondary)' }}>{+(y.total * 10).toFixed(2)}% · {y.items.length} payout{y.items.length === 1 ? '' : 's'}</p>
+          <p className={`${FIG} text-[22px] leading-tight`} style={{ color: 'var(--text-primary)' }}>Rs {y.total.toFixed(2)}</p>
+          <p className="text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>{+(y.total * 10).toFixed(2)}% · {y.items.length} payout{y.items.length === 1 ? '' : 's'}</p>
         </div>
       </div>
 
@@ -404,17 +393,17 @@ function YearSection({ y, max, onPreview }: { y: YearGroup; max: number; onPrevi
           {bySlot.map(s => {
             const on    = s.q === sel
             const has   = s.items.length > 0
-            const color = s.q === 'YEAR' ? '#FEA500' : (s.chip?.color ?? '#10b981')
             const h     = !has ? 0 : s.div > 0 ? Math.max(10, (s.div / (max || 1)) * 72) : 10
             return (
-              <button key={s.q} type="button" disabled={!has} onClick={() => setSel(s.q)}
-                className="flex flex-col items-center justify-end h-full disabled:cursor-default">
-                <span className="text-[11px] font-number tabular-nums mb-1 whitespace-nowrap"
-                  style={{ color: !has ? 'var(--text-muted)' : on ? color : 'var(--text-primary)', fontWeight: 800 }}>
+              <button key={s.q} type="button" disabled={!has} onClick={() => setSel(s.q)} aria-pressed={on}
+                aria-label={`${s.label}${has ? `: ${s.div > 0 ? `Rs ${s.div.toFixed(2)}` : s.chip?.value ?? ''}` : ', no payout'}`}
+                className={`group flex flex-col items-center justify-end h-full rounded-t-md disabled:cursor-default ${FOCUS}`}>
+                <span className={`text-[11px] tabular-nums mb-1 whitespace-nowrap ${on ? 'font-medium' : ''}`}
+                  style={{ color: !has ? 'var(--text-muted)' : on ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                   {has ? (s.div > 0 ? `Rs ${s.div.toFixed(2)}` : s.chip?.value ?? '—') : '—'}
                 </span>
-                <span className="w-full max-w-[44px] rounded-t-md transition-all"
-                  style={{ height: `${h}%`, background: on ? color : `${color}55` }} />
+                <span className={`w-full max-w-[44px] rounded-t-md transition-[height,background-color,opacity] duration-200 ${EASE} ${has && !on ? 'group-hover:opacity-70' : ''}`}
+                  style={{ height: `${h}%`, background: on ? '#FEA500' : 'var(--text-muted)', opacity: on ? 1 : 0.35 }} />
               </button>
             )
           })}
@@ -422,20 +411,20 @@ function YearSection({ y, max, onPreview }: { y: YearGroup; max: number; onPrevi
         <div className="grid grid-cols-4 gap-3 pt-1.5">
           {bySlot.map(s => (
             <button key={s.q} type="button" disabled={!s.items.length} onClick={() => setSel(s.q)}
-              className="text-[11px] font-bold text-center disabled:cursor-default"
+              className={`text-[12px] text-center rounded disabled:cursor-default ${s.q === sel ? 'font-medium' : ''} ${FOCUS}`}
               style={{ color: s.q === sel ? 'var(--text-primary)' : 'var(--text-muted)' }}>{s.label}</button>
           ))}
         </div>
       </div>
 
       {/* Selected payout details */}
-      <div className="m-4 mt-3 rounded-lg p-3 flex-1 flex flex-col gap-2.5" style={{ background: 'var(--bg-hover)' }}>
+      <div className="m-4 mt-3 rounded-lg p-3 flex-1 flex flex-col gap-3" style={{ background: 'var(--bg-hover)' }}>
         {p ? (
           <>
             <div className="flex items-start justify-between gap-2 min-w-0">
-              <p className="text-[12px] font-bold min-w-0" style={{ color: 'var(--text-primary)' }}>
+              <p className="text-[13px] font-medium min-w-0" style={{ color: 'var(--text-primary)' }}>
                 {cur?.label}
-                {p.period_ended ? <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}> · ended {fmtD(p.period_ended)}</span> : null}
+                {p.period_ended ? <span className="font-normal tabular-nums" style={{ color: 'var(--text-secondary)' }}> · ended {fmtD(p.period_ended)}</span> : null}
               </p>
               <ViewBtn p={p} onPreview={onPreview} />
             </div>
@@ -445,15 +434,15 @@ function YearSection({ y, max, onPreview }: { y: YearGroup; max: number; onPrevi
                 { k: 'Ex-date',      v: fmtD(po.ex_date), hl: true },
               ].map(d => (
                 <div key={d.k} className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{d.k}</p>
-                  <p className="text-[12px] font-normal mt-0.5 whitespace-nowrap" title={d.v}
-                    style={{ color: d.hl ? '#10b981' : 'var(--text-primary)' }}>{d.v}</p>
+                  <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{d.k}</p>
+                  <p className={`text-[13px] mt-0.5 whitespace-nowrap tabular-nums ${d.hl ? 'font-medium' : ''}`} title={d.v}
+                    style={{ color: 'var(--text-primary)' }}>{d.v}</p>
                 </div>
               ))}
             </div>
           </>
         ) : (
-          <p className="text-[12px] font-semibold m-auto" style={{ color: 'var(--text-muted)' }}>No payout details</p>
+          <p className="text-[13px] m-auto" style={{ color: 'var(--text-muted)' }}>No payout details</p>
         )}
       </div>
     </div>

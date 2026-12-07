@@ -15,8 +15,8 @@ export class StockDetailErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="card flex flex-col items-center justify-center py-16 gap-4 text-center">
-          <p className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <div className="rounded-2xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] flex flex-col items-center justify-center py-16 gap-4 text-center">
+          <p className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>
             Unable to load {this.props.symbol} data
           </p>
           <p className="text-sm max-w-sm" style={{ color: 'var(--text-muted)' }}>
@@ -24,8 +24,8 @@ export class StockDetailErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => this.setState({ hasError: false })}
-            className="px-4 py-2 rounded-xl text-sm font-semibold"
-            style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: 'white' }}>
+            className="px-4 py-2 rounded-xl text-sm font-medium"
+            style={{ background: '#FEA500', color: '#1f1300' }}>
             Try again
           </button>
         </div>

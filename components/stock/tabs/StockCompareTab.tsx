@@ -6,6 +6,8 @@ import type { StockQuote } from '@/types/market'
 import { SectionHeading } from '../stock-detail-helpers'
 import SymbolLogo from '@/components/ui/SymbolLogo'
 import { headlineDps } from '@/lib/fundamentals/derived'
+import { Search, X, Plus, Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { serif, PANEL, RAISED, EASE, FOCUS, ACCENT } from '@/lib/ui/editorial'
 
 type PeerData = {
   symbol: string; name: string; price: number; volume: number
@@ -198,7 +200,7 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
     price: number; volume: number; eps: number; pe: number
     dps: number; divY: number; mc: number; roe: number; pb: number; de: number
   }
-  const COLORS = ['#FEA500','#3b82f6','#16a34a','#a855f7']
+  const COLORS = ['#FEA500','#5b7fa6','#4c9a8f','#9a7fb0']
 
   function buildStock(sym: string, color: string): CmpStock {
     const peer  = peerMap.get(sym)
@@ -283,51 +285,51 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Selection card */}
-      <div className="card !p-0 overflow-visible">
-        <div className="px-5 pt-4 pb-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-          <SectionHeading>Compare Sector</SectionHeading>
-          <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+      <div className={`${PANEL} overflow-visible`}>
+        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--bg-border)]">
+          <SectionHeading>Compare with sector</SectionHeading>
+          <p className="text-[13px] -mt-2" style={{ color: 'var(--text-secondary)' }}>
             Put {symbol} side by side with up to 3 companies from its sector
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2">
         {/* Left: companies */}
-        <div className="p-5 space-y-3 min-w-0 lg:border-r" style={{ borderColor: 'var(--bg-border)' }}>
+        <div className="p-5 sm:p-6 space-y-4 min-w-0 lg:border-r border-[var(--bg-border)]">
         <div className="flex items-center justify-between">
-          <p className="text-[13px] font-bold" style={{ color:'var(--text-primary)' }}>Companies</p>
-          <span className="text-[11px] font-semibold tabular-nums" style={{ color:'var(--text-secondary)' }}>{cmpSelected.length + 1} / 4</span>
+          <p className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>Companies</p>
+          <span className="text-[12px] tabular-nums" style={{ color:'var(--text-secondary)' }}>{cmpSelected.length + 1} / 4</span>
         </div>
 
         {/* Four slots: this stock + 3 peers */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="relative rounded-xl p-2.5 flex flex-col items-center text-center gap-1"
-            style={{ background:'rgba(254,165,0,0.08)', border:'1px solid rgba(254,165,0,0.45)' }}>
-            <span className="absolute top-1.5 right-1.5 text-[8.5px] font-bold px-1 rounded" style={{ background:'#FEA500', color:'#fff' }}>You</span>
+          <div className="relative rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5 border border-[#FEA500] bg-[var(--bg-hover)]">
+            <span className="absolute top-1.5 right-1.5 text-[10px] font-medium px-1 rounded" style={{ background:'#FEA500', color:'#1f1300' }}>You</span>
             <SymbolLogo symbol={symbol} size={30} />
-            <p className="text-[12px] font-bold leading-tight" style={{ color:'var(--text-primary)' }}>{symbol}</p>
+            <p className="text-[13px] font-medium leading-tight" style={{ color:'var(--text-primary)' }}>{symbol}</p>
           </div>
           {[0, 1, 2].map(idx => {
             const sym = cmpSelected[idx]
             const col = COLORS[idx + 1]
             return sym ? (
-              <div key={sym} className="relative rounded-xl p-2.5 flex flex-col items-center text-center gap-1"
-                style={{ background:`${col}12`, border:`1px solid ${col}55` }}>
+              <div key={sym} className="relative rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5 border border-[var(--bg-border)]">
                 <button onClick={() => setCmpSelected(p => p.filter(s => s !== sym))} aria-label={`Remove ${sym}`}
-                  className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] hover:bg-[var(--bg-hover)]"
-                  style={{ color:'var(--text-secondary)' }}>{'✕'}</button>
+                  className={`absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+                  <X size={14} strokeWidth={1.5} />
+                </button>
                 <SymbolLogo symbol={sym} size={30} />
-                <p className="text-[12px] font-bold leading-tight" style={{ color: col }}>{sym}</p>
+                <p className="inline-flex items-center gap-1.5 text-[13px] font-medium leading-tight" style={{ color:'var(--text-primary)' }}>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: col }} />{sym}
+                </p>
               </div>
             ) : (
               <button key={`empty-${idx}`} type="button"
                 onClick={() => { setCmpDropOpen(true); (document.getElementById('cmp-search') as HTMLInputElement | null)?.focus() }}
-                className="rounded-xl p-2.5 flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors hover:border-[#FEA500]"
-                style={{ border:'1.5px dashed var(--bg-border)', color:'var(--text-secondary)' }}>
-                <span className="w-[30px] h-[30px] rounded-full flex items-center justify-center text-[16px] leading-none" style={{ background:'var(--bg-hover)' }}>+</span>
-                <span className="text-[11px] font-semibold">Add peer</span>
+                className={`rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 min-h-[80px] border border-dashed border-[var(--bg-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`}>
+                <Plus size={18} strokeWidth={1.5} />
+                <span className="text-[12px]">Add peer</span>
               </button>
             )
           })}
@@ -336,38 +338,35 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
         {/* Search dropdown */}
         <div className="relative">
           {peersLoad ? (
-            <div className="h-9 rounded-lg animate-pulse" style={{ backgroundColor:'var(--bg-hover)' }} />
+            <div className="h-9 rounded-lg" style={{ backgroundColor:'var(--bg-hover)' }} />
           ) : (
             <>
               <div className="relative">
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <circle cx="5.5" cy="5.5" r="4" stroke="var(--text-muted)" strokeWidth="1.5"/>
-                  <path d="M9 9L11.5 11.5" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+                <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color:'var(--text-secondary)' }} />
                 <input
                   id="cmp-search"
                   type="text"
                   value={cmpSearch}
                   onChange={e => { setCmpSearch(e.target.value); setCmpDropOpen(true) }}
                   onFocus={() => setCmpDropOpen(true)}
-                  placeholder={cmpSelected.length >= 3 ? 'All 3 slots filled. Remove one to swap' : 'Search companies in this sector…'}
-                  className="w-full pl-9 pr-8 py-2.5 rounded-lg border text-[13px] focus:outline-none transition-all focus:border-[#FEA500] focus:shadow-[0_0_0_3px_#FEA50022]"
-                  style={{ backgroundColor:'var(--bg-hover)', borderColor:'var(--bg-border)', color:'var(--text-primary)' }}
+                  placeholder={cmpSelected.length >= 3 ? 'All 3 slots filled. Remove one to swap' : 'Search this sector'}
+                  aria-label="Search companies in this sector"
+                  className={`w-full pl-9 pr-9 py-2.5 rounded-xl border border-[var(--bg-border)] bg-[var(--bg-card)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors duration-150 ${EASE} focus:border-[#FEA500]`}
                 />
                 {cmpSearch && (
-                  <button onClick={() => { setCmpSearch(''); setCmpDropOpen(false) }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs opacity-50 hover:opacity-100"
-                    style={{ color: 'var(--text-secondary)' }}>{'✕'}</button>
+                  <button onClick={() => { setCmpSearch(''); setCmpDropOpen(false) }} aria-label="Clear search"
+                    className={`absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+                    <X size={14} strokeWidth={1.5} />
+                  </button>
                 )}
               </div>
 
               {cmpDropOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onMouseDown={() => setCmpDropOpen(false)} />
-                  <div className="absolute z-20 top-full mt-1 w-full rounded-xl overflow-hidden shadow-xl max-h-56 overflow-y-auto"
-                    style={{ backgroundColor:'var(--bg-card)', border:'1px solid var(--bg-border)' }}>
+                  <div className={`absolute z-20 top-full mt-1.5 w-full rounded-xl p-1 max-h-60 overflow-y-auto border border-[var(--bg-border)] bg-[var(--bg-card)] ${RAISED}`}>
                     {dropItems.length === 0 ? (
-                      <p className="px-4 py-3 text-xs" style={{ color: 'var(--text-secondary)' }}>No matches</p>
+                      <p className="px-3 py-3 text-[13px]" style={{ color: 'var(--text-secondary)' }}>No matches</p>
                     ) : dropItems.map(item => {
                       const isSel = cmpSelected.includes(item.symbol)
                       const isFull = !isSel && cmpSelected.length >= 3
@@ -377,31 +376,24 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                           disabled={isFull}
                           onMouseDown={e => e.preventDefault()}
                           onClick={() => { cmpToggle(item.symbol); setCmpSearch(''); setCmpDropOpen(false) }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                          style={{
-                            backgroundColor: isSel ? 'rgba(254,165,0,0.06)' : 'transparent',
-                            opacity: isFull ? 0.4 : 1,
-                            cursor: isFull ? 'not-allowed' : 'pointer',
-                          }}
-                          onMouseEnter={e => !isFull && ((e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)')}
-                          onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = isSel ? 'rgba(254,165,0,0.06)' : 'transparent'}
+                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors duration-150 ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed ${isSel ? 'bg-[var(--bg-hover)]' : 'enabled:hover:bg-[var(--bg-hover)]'}`}
                         >
-                          <div className="w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors"
+                          <span className="w-4 h-4 rounded border flex items-center justify-center shrink-0"
                             style={{
                               borderColor: isSel ? COLORS[selIdx+1] : 'var(--bg-border)',
                               backgroundColor: isSel ? COLORS[selIdx+1] : 'transparent',
                             }}>
-                            {isSel && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3 5.5L6.5 2" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                          </div>
+                            {isSel && <Check size={12} strokeWidth={2} color="#fff" />}
+                          </span>
                           <div className="flex items-center gap-2 flex-1 min-w-0">
                             <SymbolLogo symbol={item.symbol} size={26} />
                             <div className="min-w-0">
-                              <p className="text-xs font-bold" style={{ color:'var(--text-primary)' }}>{item.symbol}</p>
-                              <p className="text-[10px] truncate" style={{ color: 'var(--text-secondary)' }}>{item.name}</p>
+                              <p className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>{item.symbol}</p>
+                              <p className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>{item.name}</p>
                             </div>
                           </div>
                           {peerMap.get(item.symbol)?.price != null && (
-                            <span className="text-[10px] font-semibold tabular-nums shrink-0" style={{ color:'var(--text-secondary)' }}>
+                            <span className="text-[12px] tabular-nums shrink-0" style={{ color:'var(--text-secondary)' }}>
                               Rs {peerMap.get(item.symbol)!.price.toFixed(2)}
                             </span>
                           )}
@@ -418,15 +410,15 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
         </div>
 
         {/* Right: metrics */}
-        <div className="p-5 space-y-3 min-w-0 border-t lg:border-t-0" style={{ borderColor: 'var(--bg-border)' }}>
+        <div className="p-5 sm:p-6 space-y-4 min-w-0 border-t lg:border-t-0 border-[var(--bg-border)]">
           <div className="flex items-center justify-between">
-            <p className="text-[13px] font-bold" style={{ color:'var(--text-primary)' }}>
-              Metrics <span className="font-medium text-[12px]" style={{ color: 'var(--text-secondary)' }}>· optional</span>
+            <p className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>
+              Metrics <span className="font-normal text-[12px]" style={{ color: 'var(--text-secondary)' }}>· optional</span>
             </p>
             {cmpMetricSelected.length > 0 && (
               <button onMouseDown={e => e.preventDefault()}
                 onClick={() => { setCmpMetricSelected([]); setCmpMetricCustom(''); setCmpMetricData({}); setCmpResults(null) }}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md transition-colors hover:bg-[rgba(254,165,0,0.12)]" style={{ color: 'var(--brand)' }}>
+                className={`text-[12px] h-7 px-2.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
                 Clear all
               </button>
             )}
@@ -436,47 +428,42 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
           <div className="relative">
             <button
               onClick={() => setCmpMetricDropOpen(p => !p)}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-[13px] font-medium transition-colors hover:border-[#FEA500]"
-              style={{
-                backgroundColor: 'var(--bg-hover)',
-                borderColor: cmpMetricSelected.length > 0 ? '#FEA500' : 'var(--bg-border)',
-                color: 'var(--text-primary)',
-              }}>
-              <span style={{ color: cmpMetricSelected.length === 0 ? 'var(--text-muted)' : 'var(--text-primary)' }}>
+              aria-haspopup="listbox" aria-expanded={cmpMetricDropOpen}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border bg-[var(--bg-card)] text-[13px] transition-colors duration-150 ${EASE} ${FOCUS} ${
+                cmpMetricDropOpen ? 'border-[#FEA500]' : 'border-[var(--bg-border)] hover:bg-[var(--bg-hover)]'}`}>
+              <span className="inline-flex items-center gap-2" style={{ color: cmpMetricSelected.length === 0 ? 'var(--text-muted)' : 'var(--text-primary)' }}>
+                {cmpMetricSelected.length > 0 && <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#FEA500' }} />}
                 {cmpMetricSelected.length === 0
-                  ? 'Select metrics to compare...'
+                  ? 'Select metrics'
                   : `${cmpMetricSelected.length} metric${cmpMetricSelected.length > 1 ? 's' : ''} selected`}
               </span>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-                style={{ transform: cmpMetricDropOpen ? 'rotate(180deg)' : 'none', transition:'transform 0.15s', flexShrink:0 }}>
-                <path d="M2 4L6 8L10 4" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+              <ChevronDown size={16} strokeWidth={1.5} className={`shrink-0 transition-transform duration-200 ${EASE} ${cmpMetricDropOpen ? 'rotate-180' : ''}`} style={{ color: 'var(--text-secondary)' }} />
             </button>
 
             {cmpMetricDropOpen && (
               <>
                 <div className="fixed inset-0 z-10" onMouseDown={() => setCmpMetricDropOpen(false)} />
-                <div className="absolute z-20 top-full mt-1 w-full rounded-xl shadow-xl overflow-hidden"
-                  style={{ backgroundColor:'var(--bg-card)', border:'1px solid var(--bg-border)', maxHeight:380, overflowY:'auto' }}>
-                  <div className="sticky top-0 z-10 p-2" style={{ backgroundColor:'var(--bg-card)', borderBottom:'1px solid var(--bg-border)' }}>
+                <div className={`absolute z-20 top-full mt-1.5 w-full rounded-xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-card)] ${RAISED}`}
+                  style={{ maxHeight:380, overflowY:'auto' }}>
+                  <div className="sticky top-0 z-10 p-2 bg-[var(--bg-card)] border-b border-[var(--bg-border)]">
                     <input
                       autoFocus
                       type="text"
                       value={cmpMetricSearch}
                       onChange={e => setCmpMetricSearch(e.target.value)}
-                      placeholder="Search line items..."
-                      className="w-full px-2.5 py-1.5 rounded-lg border text-xs focus:outline-none"
-                      style={{ backgroundColor:'var(--bg-hover)', borderColor:'var(--bg-border)', color:'var(--text-primary)' }}
+                      placeholder="Search line items"
+                      aria-label="Search line items"
+                      className="w-full px-3 py-2 rounded-lg border border-[var(--bg-border)] bg-[var(--bg-card)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#FEA500]"
                     />
                   </div>
                   {METRIC_GROUPS.length === 0 && (
-                    <p className="px-3 py-4 text-xs" style={{ color:'var(--text-secondary)' }}>No matching line items</p>
+                    <p className="px-3 py-4 text-[13px]" style={{ color:'var(--text-secondary)' }}>No matching line items</p>
                   )}
 
                   {METRIC_GROUPS.map(g => (
                     <div key={g.label}>
                       <div className="px-3 pt-3 pb-1">
-                        <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>{g.label}</p>
+                        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{g.label}</p>
                       </div>
                       {g.items.map(m => {
                         const sel = cmpMetricSelected.includes(m)
@@ -484,22 +471,17 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                           <button key={m}
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => toggleMetric(m)}
-                            className="w-full flex items-center gap-3 px-3 py-2 text-left text-xs transition-colors"
-                            style={{ color:'var(--text-primary)' }}
-                            onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)'}
-                            onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'}>
-                            <div className="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+                            role="option" aria-selected={sel}
+                            className={`w-[calc(100%-8px)] mx-1 flex items-center gap-3 px-2.5 py-2 rounded-lg text-left text-[13px] transition-colors duration-150 ${FOCUS} ${sel ? 'bg-[var(--bg-hover)]' : 'hover:bg-[var(--bg-hover)]'}`}
+                            style={{ color:'var(--text-primary)' }}>
+                            <span className="w-4 h-4 rounded border flex items-center justify-center shrink-0"
                               style={{
                                 borderColor: sel ? '#FEA500' : 'var(--bg-border)',
                                 backgroundColor: sel ? '#FEA500' : 'transparent',
                               }}>
-                              {sel && (
-                                <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                                  <path d="M1.5 4L3 5.5L6.5 2" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                              )}
-                            </div>
-                            <span className={g.bold.includes(m) ? 'font-bold' : 'font-medium'} style={{ color: sel ? '#FEA500' : 'var(--text-primary)' }}>{m}</span>
+                              {sel && <Check size={12} strokeWidth={2} color="#1f1300" />}
+                            </span>
+                            <span className={sel || g.bold.includes(m) ? 'font-medium' : ''}>{m}</span>
                           </button>
                         )
                       })}
@@ -508,22 +490,21 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
 
                   {/* Custom field */}
                   <div className="px-3 pt-3 pb-3 border-t mt-1" style={{ borderColor:'var(--bg-border)' }}>
-                    <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-primary)' }}>Custom Field</p>
+                    <p className="text-[12px] mb-2" style={{ color: 'var(--text-secondary)' }}>Custom field</p>
                     <div className="flex gap-2">
                       <input
                         type="text"
                         value={cmpMetricCustom}
                         onChange={e => setCmpMetricCustom(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') addCustom() }}
-                        placeholder="Type field name..."
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border text-xs focus:outline-none"
-                        style={{ backgroundColor:'var(--bg-hover)', borderColor:'var(--bg-border)', color:'var(--text-primary)' }}
+                        placeholder="Type a field name"
+                        aria-label="Custom field name"
+                        className="flex-1 px-3 py-2 rounded-lg border border-[var(--bg-border)] bg-[var(--bg-card)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#FEA500]"
                       />
                       <button
                         onMouseDown={e => e.preventDefault()}
                         onClick={addCustom}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold"
-                        style={{ background:'linear-gradient(135deg,#FEA500,#986300)', color:'white' }}>
+                        className={`px-3 rounded-lg text-[13px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
                         Add
                       </button>
                     </div>
@@ -537,18 +518,20 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
           {cmpMetricSelected.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {cmpMetricSelected.map(m => (
-                <span key={m} className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-[11px] font-semibold bg-white text-gray-800 shadow-sm dark:bg-transparent dark:text-white dark:shadow-none"
-                  style={{ border:'1px solid rgba(254,165,0,0.45)' }}>
+                <span key={m} className="inline-flex items-center gap-1 pl-2.5 pr-1 h-7 rounded-lg text-[12px] border border-[var(--bg-border)]"
+                  style={{ color: 'var(--text-primary)' }}>
                   {m}
                   <button onMouseDown={e => e.preventDefault()} onClick={() => toggleMetric(m)} aria-label={`Remove ${m}`}
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] hover:bg-[rgba(254,165,0,0.2)]" style={{ color:'#D98E00' }}>{'✕'}</button>
+                    className={`w-5 h-5 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+                    <X size={12} strokeWidth={1.5} />
+                  </button>
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-[12px] leading-relaxed rounded-lg px-3 py-2.5" style={{ background:'var(--bg-hover)', color:'var(--text-secondary)' }}>
+            <p className="text-[13px] leading-relaxed rounded-xl px-3.5 py-3" style={{ background:'var(--bg-hover)', color:'var(--text-secondary)' }}>
               Leave empty for the standard comparison: price, EPS, P/E, ROE, P/B, dividend yield and market cap.
-              Pick line items like <span style={{ color:'var(--text-primary)', fontWeight: 600 }}>Gross Profit</span> to compare them year by year.
+              Pick line items like <span style={{ color:'var(--text-primary)' }}>Gross Profit</span> to compare them year by year.
             </p>
           )}
         </div>
@@ -556,11 +539,11 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
         </div>
 
         {/* Footer: summary + compare */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5" style={{ borderTop: '1px solid var(--bg-border)', background: 'color-mix(in srgb, var(--bg-hover) 45%, transparent)' }}>
-        <p className="text-[12px]" style={{ color:'var(--text-secondary)' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-t border-[var(--bg-border)]">
+        <p className="text-[13px]" style={{ color:'var(--text-secondary)' }}>
           {cmpSelected.length === 0
             ? 'Add at least one peer to compare'
-            : <><span className="font-bold" style={{ color:'var(--text-primary)' }}>{cmpSelected.length + 1} companies</span>
+            : <><span className="font-medium" style={{ color:'var(--text-primary)' }}>{cmpSelected.length + 1} companies</span>
                {' · '}{effectiveMetrics.length > 0 ? `${effectiveMetrics.length} metric${effectiveMetrics.length > 1 ? 's' : ''}` : 'standard metrics'}</>}
         </p>
         <button
@@ -671,8 +654,7 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
             setCmpMetricData(nested)
             setCmpMetricLoading(false)
           }}
-          className="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
-          style={{ background:'linear-gradient(135deg,#FEA500,#986300)', color:'white' }}>
+          className={`w-full sm:w-auto h-10 px-6 rounded-lg text-sm font-medium bg-[#FEA500] text-[#1f1300] enabled:hover:bg-[#f09c00] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed`}>
           Compare
         </button>
         </div>
@@ -682,10 +664,10 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
       {cmpResults && cmpResults.length > 0 && (() => {
         if (hasCustomMetric) {
           if (cmpMetricLoading) return (
-            <div className="card space-y-3">
-              <div className="h-4 w-40 rounded animate-pulse" style={{ backgroundColor:'var(--bg-hover)' }} />
+            <div className={`${PANEL} p-5 sm:p-6 space-y-3`}>
+              <div className="h-4 w-40 rounded" style={{ backgroundColor:'var(--bg-hover)' }} />
               {[...Array(3)].map((_,i) => (
-                <div key={i} className="h-20 rounded-lg animate-pulse" style={{ backgroundColor:'var(--bg-hover)' }} />
+                <div key={i} className="h-20 rounded-lg" style={{ backgroundColor:'var(--bg-hover)' }} />
               ))}
             </div>
           )
@@ -709,14 +691,14 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
           return (
             <div className="space-y-4">
               {/* Legend */}
-              <div className="card flex flex-wrap gap-2 items-center py-3">
-                <span className="text-[11px] font-bold mr-1" style={{ color:'var(--text-secondary)' }}>Comparing</span>
+              <div className={`${PANEL} px-5 sm:px-6 py-4 flex flex-wrap gap-2 items-center`}>
+                <span className="text-[13px] mr-1" style={{ color:'var(--text-secondary)' }}>Comparing</span>
                 {compareStocks.map(s => (
-                  <span key={s.symbol} className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full"
-                    style={{ background:`${s.color}14`, border:`1px solid ${s.color}40` }}>
-                    <SymbolLogo symbol={s.symbol} size={20} />
-                    <span className="text-[11px] font-bold" style={{ color:'var(--text-primary)' }}>{s.symbol}</span>
-                    {s.symbol === symbol && <span className="text-[8px] font-bold px-1 py-0.5 rounded" style={{ background:'linear-gradient(135deg,#FEA500,#986300)',color:'white' }}>You</span>}
+                  <span key={s.symbol} className="inline-flex items-center gap-2 pl-1 pr-2.5 h-8 rounded-lg border border-[var(--bg-border)]">
+                    <SymbolLogo symbol={s.symbol} size={22} />
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.color }} />
+                    <span className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>{s.symbol}</span>
+                    {s.symbol === symbol && <span className="text-[10px] font-medium px-1 rounded" style={{ background: '#FEA500', color: '#1f1300' }}>You</span>}
                   </span>
                 ))}
               </div>
@@ -740,11 +722,11 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                 const unit = detectUnit(allVals)
 
                 return (
-                  <div key={metric} className="card space-y-4 min-w-0">
+                  <div key={metric} className={`${PANEL} p-5 sm:p-6 space-y-5 min-w-0`}>
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <SectionHeading>{metric}</SectionHeading>
                       {!noData && unit.label && (
-                        <span className="text-[10px] font-semibold px-2 py-1 rounded-lg tabular-nums"
+                        <span className="text-[12px] px-2 py-1 rounded-lg tabular-nums"
                           style={{ backgroundColor:'var(--bg-hover)', color: 'var(--text-secondary)' }}>
                           Figures in {unit.label}
                         </span>
@@ -752,32 +734,32 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                     </div>
 
                     {noData ? (
-                      <div className="rounded-xl px-4 py-4 text-center text-xs" style={{ backgroundColor:'var(--bg-hover)', color: 'var(--text-secondary)' }}>
+                      <div className="rounded-xl px-4 py-4 text-center text-[13px]" style={{ backgroundColor:'var(--bg-hover)', color: 'var(--text-secondary)' }}>
                         No data found for &ldquo;{metric}&rdquo; in any company&apos;s statements.
                       </div>
                     ) : (
                       <>
                         {/* Latest year: ranked by size */}
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wider mb-2.5" style={{ color: 'var(--text-primary)' }}>
-                            Latest · {allYears[0] ?? ''}
+                          <p className="text-[13px] font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
+                            Latest <span className="font-normal tabular-nums" style={{ color: 'var(--text-secondary)' }}>· {allYears[0] ?? ''}</span>
                           </p>
                           <Reveal active={raceGo} className="space-y-3">{go => [...latestVals].sort((a, b) => Math.abs(b.val) - Math.abs(a.val)).map((s, bi) => (
                             <div key={s.symbol} className="flex items-center gap-3">
                               <SymbolLogo symbol={s.symbol} size={24} />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-baseline justify-between mb-1.5 gap-2">
-                                  <span className="text-[12px] font-semibold flex items-center gap-1.5" style={{ color:'var(--text-primary)' }}>
+                                  <span className="text-[13px] font-medium flex items-center gap-1.5" style={{ color:'var(--text-primary)' }}>
                                     {s.symbol}
                                     {leader?.symbol === s.symbol && latestVals.filter(x => x.val).length > 1 && (
-                                      <span className="text-[9px] font-semibold px-1.5 py-px rounded" style={{ background:'var(--bg-hover)', color:'var(--text-secondary)' }}>Largest</span>
+                                      <span className="text-[11px] font-normal px-1.5 rounded" style={{ background:'var(--bg-hover)', color:'var(--text-secondary)' }}>Largest</span>
                                     )}
                                   </span>
-                                  <span className="text-[12px] font-bold tabular-nums" style={{ color: s.val ? (s.val < 0 ? '#ef4444' : 'var(--text-primary)') : 'var(--text-muted)' }}>
+                                  <span className="text-[13px] tabular-nums" style={{ color: s.val ? (s.val < 0 ? '#dc2626' : 'var(--text-primary)') : 'var(--text-muted)' }}>
                                     {s.val ? fmtMetricVal(s.val, unit.divisor) : 'No data'}
                                   </span>
                                 </div>
-                                <div className="h-[3px] rounded-full overflow-hidden" style={{ backgroundColor:'var(--bg-hover)' }}>
+                                <div className="h-1 rounded-full overflow-hidden" style={{ backgroundColor:'var(--bg-hover)' }}>
                                   <div className="h-full rounded-full"
                                     style={{ width: go && s.val ? `${Math.max((Math.abs(s.val)/maxVal)*100, 2)}%` : '0%', background: s.color,
                                       transition: go ? `width 2.6s cubic-bezier(.25,.75,.25,1) ${bi * 160}ms` : 'none' }} />
@@ -791,8 +773,8 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                         {/* Trend across years */}
                         {allYears.length > 1 && (
                           <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider mb-3 pt-1" style={{ color: 'var(--text-primary)' }}>
-                              Trend · {allYears[allYears.length - 1]}–{allYears[0]}
+                            <p className="text-[13px] font-medium mb-3 pt-1" style={{ color: 'var(--text-primary)' }}>
+                              Trend <span className="font-normal tabular-nums" style={{ color: 'var(--text-secondary)' }}>· {allYears[allYears.length - 1]}–{allYears[0]}</span>
                             </p>
                             <Reveal active={raceGo}>{go => (
                               <TrendLines
@@ -807,27 +789,29 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                         {/* Exact figures, on demand */}
                         {allYears.length > 0 && (
                           <details className="group">
-                            <summary className="cursor-pointer select-none text-[11px] font-bold list-none inline-flex items-center gap-1" style={{ color:'#FEA500' }}>
-                              <span className="transition-transform group-open:rotate-90">›</span> Year-by-year figures
+                            <summary className={`cursor-pointer select-none text-[13px] list-none inline-flex items-center gap-1 rounded ${ACCENT} ${FOCUS}`}>
+                              <ChevronRight size={16} strokeWidth={1.5} className={`transition-transform duration-200 ${EASE} group-open:rotate-90`} /> Year-by-year figures
                             </summary>
                             <div className="overflow-x-auto mt-2">
-                              <table className="w-full text-xs">
+                              <table className="w-full text-[13px]">
                                 <thead>
-                                  <tr style={{ borderBottom:'1px solid var(--bg-border)' }}>
-                                    <th className="py-2 px-3 text-left font-semibold" style={{ color: 'var(--text-secondary)' }}>Year</th>
+                                  <tr className="bg-[var(--bg-hover)] text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                                    <th className="py-2 px-3 text-left font-normal rounded-l-lg">Year</th>
                                     {compareStocks.map(s => (
-                                      <th key={s.symbol} className="py-2 px-3 text-right font-bold" style={{ color: s.color }}>{s.symbol}</th>
+                                      <th key={s.symbol} className="py-2 px-3 text-right font-normal whitespace-nowrap last:rounded-r-lg">
+                                        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: s.color }} />{s.symbol}</span>
+                                      </th>
                                     ))}
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {allYears.map((yr, ri) => (
                                     <tr key={yr} style={{ borderBottom: ri < allYears.length-1 ? '1px solid var(--bg-border)' : 'none' }}>
-                                      <td className="py-2 px-3 font-semibold" style={{ color:'var(--text-secondary)' }}>{yr}</td>
+                                      <td className="py-2 px-3 tabular-nums" style={{ color:'var(--text-secondary)' }}>{yr}</td>
                                       {compareStocks.map(s => {
                                         const row = mData[s.symbol]?.find(r => r.year === yr)
                                         return (
-                                          <td key={s.symbol} className="py-2 px-3 text-right font-bold tabular-nums"
+                                          <td key={s.symbol} className="py-2 px-3 text-right tabular-nums"
                                             style={{ color: row ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                                             {row ? fmtMetricVal(row.value, unit.divisor) : '-'}
                                           </td>
@@ -872,15 +856,15 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
         return (
           <div className="space-y-4">
             {/* Legend */}
-            <div className="card flex items-center justify-between flex-wrap gap-3 py-3">
-              <SectionHeading>Comparison Results</SectionHeading>
+            <div className={`${PANEL} px-5 sm:px-6 py-4 flex items-center justify-between flex-wrap gap-3`}>
+              <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Comparison results</h2>
               <div className="flex flex-wrap gap-2">
                 {compareStocks.map(s => (
-                  <span key={s.symbol} className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full"
-                    style={{ background:`${s.color}14`, border:`1px solid ${s.color}40` }}>
-                    <SymbolLogo symbol={s.symbol} size={20} />
-                    <span className="text-[11px] font-bold" style={{ color:'var(--text-primary)' }}>{s.symbol}</span>
-                    {s.symbol === symbol && <span className="text-[8px] font-bold px-1 py-0.5 rounded" style={{ background:'linear-gradient(135deg,#FEA500,#986300)',color:'white' }}>You</span>}
+                  <span key={s.symbol} className="inline-flex items-center gap-2 pl-1 pr-2.5 h-8 rounded-lg border border-[var(--bg-border)]">
+                    <SymbolLogo symbol={s.symbol} size={22} />
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.color }} />
+                    <span className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>{s.symbol}</span>
+                    {s.symbol === symbol && <span className="text-[10px] font-medium px-1 rounded" style={{ background: '#FEA500', color: '#1f1300' }}>You</span>}
                   </span>
                 ))}
               </div>
@@ -888,39 +872,39 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
 
             <div className="grid grid-cols-1 gap-4">
               {/* Peer standing: each metric scored 0-100 inside the group (100 = group leader) on a scaled track */}
-              <div className="card min-w-0">
-                <h3 className="text-[15px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>Peer standing</h3>
-                <p className="text-[11px] mt-0.5" style={{ color:'var(--text-secondary)' }}>
+              <div className={`${PANEL} p-5 sm:p-6 min-w-0`}>
+                <h3 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Peer standing</h3>
+                <p className="text-[13px] mt-1.5" style={{ color:'var(--text-secondary)' }}>
                   Every metric scored 0 to 100 within the group: 100 is the group leader, 0 trails the group.
                 </p>
 
                 {/* Score scale (phone) */}
-                <div className="sm:hidden flex items-center justify-between gap-2 mt-4 text-[10px] font-bold uppercase tracking-wider">
-                  <span style={{ color:'var(--text-primary)', opacity: 0.85 }}>0 · Trails</span>
-                  <span className="flex-1 h-px" style={{ background:'linear-gradient(90deg, var(--bg-border), #FEA500)' }} />
-                  <span style={{ color:'#FEA500' }}>Leads · 100</span>
+                <div className="sm:hidden flex items-center justify-between gap-2 mt-4 text-[12px]">
+                  <span style={{ color:'var(--text-secondary)' }}>0 · Trails</span>
+                  <span className="flex-1 h-px" style={{ background:'var(--bg-border)' }} />
+                  <span className={ACCENT}>Leads · 100</span>
                 </div>
 
                 {/* Score scale (desktop) */}
                 <div className="hidden sm:flex items-end mt-5">
                   <div className="w-[132px] shrink-0" />
                   <div className="relative flex-1 h-9 mx-6">
-                    <span className="absolute top-0 left-0 text-[10px] font-bold uppercase tracking-wider" style={{ color:'var(--text-primary)', opacity: 0.85 }}>Trails the group</span>
-                    <span className="absolute top-0 right-0 text-[10px] font-bold uppercase tracking-wider" style={{ color:'#FEA500' }}>Leads the group</span>
+                    <span className="absolute top-0 left-0 text-[12px]" style={{ color:'var(--text-secondary)' }}>Trails the group</span>
+                    <span className={`absolute top-0 right-0 text-[12px] ${ACCENT}`}>Leads the group</span>
                     {[0, 25, 50, 75, 100].map(t => (
-                      <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[10.5px] font-semibold tabular-nums" style={{ left:`${t}%`, color:'var(--text-secondary)' }}>{t}</span>
+                      <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[11px] tabular-nums" style={{ left:`${t}%`, color:'var(--text-muted)' }}>{t}</span>
                     ))}
                   </div>
                   <div className="w-[76px] shrink-0" />
                 </div>
 
                 {RACE_GROUPS.map(g => (
-                  <div key={g.title} className="mt-4">
+                  <div key={g.title} className="mt-6">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="flex items-center justify-center w-5 h-5 rounded-md shrink-0" style={{ background:'rgba(254,165,0,0.12)', color:'#FEA500' }}>
+                      <span className="flex items-center justify-center w-5 h-5 shrink-0" style={{ color:'var(--text-secondary)' }}>
                         <GroupIcon name={g.title} />
                       </span>
-                      <p className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color:'var(--text-primary)' }}>{g.title}</p>
+                      <p className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>{g.title}</p>
                       <span className="flex-1 h-px" style={{ background:'var(--bg-border)' }} />
                     </div>
 
@@ -958,33 +942,33 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                       const LANE = isMobile ? 30 : 36
 
                       const n = pts.length
-                      const chip = myRank === 1 && n > 1 ? { bg: 'rgba(34,197,94,0.14)', fg: '#4ade80' }
-                        : myRank === n && n > 1 ? { bg: 'rgba(239,68,68,0.14)', fg: '#f87171' }
-                        : { bg: 'rgba(254,165,0,0.14)', fg: '#FEA500' }
+                      // First place in green, last in red, the rest neutral
+                      const rankColor = myRank === 1 && n > 1 ? '#16a34a' : myRank === n && n > 1 ? '#dc2626' : 'var(--text-primary)'
                       const rankChip = myRank > 0 ? (
-                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums whitespace-nowrap" style={{ background: chip.bg, color: chip.fg }}>
-                          #{myRank}<span className="font-semibold ml-1">of {n}</span>
+                        <span className="text-[13px] tabular-nums whitespace-nowrap">
+                          <span className="font-medium" style={{ color: rankColor }}>#{myRank}</span>
+                          <span className="ml-1" style={{ color: 'var(--text-secondary)' }}>of {n}</span>
                         </span>
-                      ) : <span className="text-[11px]" style={{ color:'var(--text-muted)' }}>-</span>
+                      ) : <span className="text-[12px]" style={{ color:'var(--text-muted)' }}>-</span>
 
                       return (
                         <Reveal key={label} active={raceGo} className="py-2 sm:flex sm:items-start">{go => (<>
                           {/* Phone: name, value and rank above the track */}
                           <div className="flex items-center justify-between gap-2 sm:hidden mb-1">
-                            <p className="text-[12.5px] font-semibold" style={{ color:'var(--text-primary)' }}>
+                            <p className="text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>
                               {label}
-                              <span className="ml-2 text-[11.5px] tabular-nums" style={{ color: me ? '#FEA500' : 'var(--text-muted)' }}>{me ? m.fmt(me.v) : 'No data'}</span>
+                              <span className={`ml-2 text-[13px] font-normal tabular-nums ${me ? ACCENT : ''}`} style={me ? undefined : { color: 'var(--text-muted)' }}>{me ? m.fmt(me.v) : 'No data'}</span>
                             </p>
                             {rankChip}
                           </div>
 
                           {/* Desktop: metric pill */}
                           <div className="hidden sm:block w-[132px] shrink-0" style={{ paddingTop: TOP - 20 }}>
-                            <div className="rounded-lg px-2.5 py-1.5" style={{ background:'color-mix(in srgb, var(--bg-hover) 70%, transparent)', border:'1px solid var(--bg-border)' }}>
-                              <p className="text-[11.5px] font-semibold leading-tight" style={{ color:'var(--text-primary)' }}>{label}</p>
-                              <p className="text-[11.5px] font-bold tabular-nums leading-tight mt-0.5" style={{ color: me ? '#FEA500' : 'var(--text-muted)' }}>
+                            <div className="px-0.5">
+                              <p className="text-[13px] font-medium leading-tight" style={{ color:'var(--text-primary)' }}>{label}</p>
+                              <p className={`text-[13px] tabular-nums leading-tight mt-1 ${me ? ACCENT : ''}`} style={me ? undefined : { color: 'var(--text-muted)' }}>
                                 {me ? m.fmt(me.v) : 'No data'}
-                                {m.better === 'low' && <span className="ml-1 text-[9px] font-medium" style={{ color:'var(--text-secondary)' }}>low = better</span>}
+                                {m.better === 'low' && <span className="ml-1.5 text-[11px]" style={{ color:'var(--text-secondary)' }}>low is better</span>}
                               </p>
                             </div>
                           </div>
@@ -1007,9 +991,9 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                                 style={{ left:`${avg}%`, top: TOP, width: 18, height: 18, transform:'translate(-50%, -50%)', zIndex: 1,
                                   opacity: go ? 1 : 0, transition: go ? 'opacity .6s ease 1.8s' : 'none' }}>
                                 <span className="block w-[9px] h-[9px] rotate-45" style={{ background:'var(--bg-card)', border:'1.5px solid var(--text-secondary)' }} />
-                                <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] shadow-lg opacity-0 group-hover/avg:opacity-100 transition-opacity"
+                                <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg px-2 py-1 text-[12px] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.25)] opacity-0 group-hover/avg:opacity-100 transition-opacity"
                                   style={{ bottom:'calc(100% + 6px)', background:'var(--bg-card)', border:'1px solid var(--bg-border)', color:'var(--text-secondary)' }}>
-                                  Group average · <span className="font-bold tabular-nums" style={{ color:'var(--text-primary)' }}>{m.fmt(avgVal)}</span>
+                                  Group average · <span className="font-medium tabular-nums" style={{ color:'var(--text-primary)' }}>{m.fmt(avgVal)}</span>
                                 </span>
                               </div>
                             )}
@@ -1032,52 +1016,51 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                                   )}
                                   <span className="relative flex items-center justify-center rounded-full"
                                     style={{ width: size, height: size, background:'#fff',
-                                      boxShadow: mine ? '0 0 0 2.5px #FEA500, 0 4px 12px rgba(0,0,0,0.35)' : `0 0 0 1.5px ${ring}, 0 3px 8px rgba(0,0,0,0.3)` }}>
+                                      boxShadow: mine ? '0 0 0 2.5px #FEA500, 0 1px 3px rgba(0,0,0,0.2)' : `0 0 0 1.5px ${ring}, 0 1px 3px rgba(0,0,0,0.18)` }}>
                                     <span className="flex items-center justify-center rounded-full overflow-hidden" style={{ width: size, height: size }}>
                                       <SymbolLogo symbol={p.s.symbol} size={size}
                                         style={{ border:'none', boxShadow:'none', background:'#fff', padding: Math.round(size * 0.12), imageRendering:'auto' }} />
                                     </span>
                                     {/* rank number */}
                                     {n > 1 && (
-                                      <span className="absolute flex items-center justify-center rounded-full text-[9px] font-extrabold tabular-nums"
+                                      <span className="absolute flex items-center justify-center rounded-full text-[9px] font-medium tabular-nums"
                                         style={{ width: 16, height: 16, right: -5, bottom: -4,
                                           background: lead ? '#FEA500' : 'var(--bg-card)', color: lead ? '#1a1a1a' : 'var(--text-primary)',
                                           border: `1.5px solid ${lead ? '#FEA500' : 'var(--bg-border)'}` }}>{p.rank}</span>
                                     )}
                                   </span>
                                   {/* Hover card */}
-                                  <span className="pointer-events-none absolute w-[184px] sm:w-[200px] rounded-xl p-2.5 sm:p-3 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+                                  <span className="pointer-events-none absolute w-[188px] sm:w-[204px] rounded-xl p-3 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-200"
                                     style={{ top: size / 2 + 10, zIndex: 20,
                                       ...(p.x > (isMobile ? 55 : 80) ? { right: -size / 2 } : p.x < (isMobile ? 45 : 20) ? { left: -size / 2 } : { left: '50%', marginLeft: -100 }),
-                                      background:'linear-gradient(160deg, rgba(38,34,24,0.94), rgba(17,20,29,0.92))',
-                                      backdropFilter:'blur(14px) saturate(160%)', WebkitBackdropFilter:'blur(14px) saturate(160%)',
-                                      border:`1px solid ${mine ? 'rgba(254,165,0,0.6)' : 'rgba(255,255,255,0.16)'}`,
-                                      boxShadow:'0 12px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)' }}>
+                                      background:'var(--bg-card)',
+                                      border:`1px solid ${mine ? '#FEA500' : 'var(--bg-border)'}`,
+                                      boxShadow:'0 8px 24px -8px rgba(0,0,0,0.3)' }}>
                                     <span className="flex items-center gap-2">
                                       <span className="flex items-center justify-center rounded-full overflow-hidden shrink-0" style={{ width: 28, height: 28, background:'#fff', boxShadow:`0 0 0 1.5px ${ring}` }}>
                                         <SymbolLogo symbol={p.s.symbol} size={28} style={{ border:'none', background:'#fff', padding: 3 }} />
                                       </span>
                                       <span className="min-w-0 flex-1">
-                                        <span className="flex items-center gap-1.5 text-[12.5px] font-extrabold" style={{ color:'#fff' }}>
+                                        <span className="flex items-center gap-1.5 text-[13px] font-medium" style={{ color:'var(--text-primary)' }}>
                                           {p.s.symbol}
-                                          {mine && <span className="text-[8.5px] font-bold px-1 rounded" style={{ background:'#FEA500', color:'#1a1a1a' }}>You</span>}
+                                          {mine && <span className="text-[10px] font-medium px-1 rounded" style={{ background:'#FEA500', color:'#1f1300' }}>You</span>}
                                         </span>
-                                        <span className="block text-[10.5px] truncate" style={{ color:'rgba(255,255,255,0.75)' }}>{p.s.name}</span>
+                                        <span className="block text-[12px] truncate" style={{ color:'var(--text-secondary)' }}>{p.s.name}</span>
                                       </span>
                                     </span>
                                     <span className="flex items-baseline justify-between mt-2.5">
-                                      <span className="text-[10.5px] font-medium" style={{ color:'rgba(255,255,255,0.75)' }}>{label}</span>
-                                      <span className="text-[13px] font-extrabold tabular-nums" style={{ color: mine ? '#FFC24D' : '#fff' }}>{m.fmt(p.v)}</span>
+                                      <span className="text-[12px]" style={{ color:'var(--text-secondary)' }}>{label}</span>
+                                      <span className={`text-[13px] font-medium tabular-nums ${mine ? ACCENT : ''}`} style={mine ? undefined : { color:'var(--text-primary)' }}>{m.fmt(p.v)}</span>
                                     </span>
                                     <span className="flex items-center gap-2 mt-2">
-                                      <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background:'rgba(255,255,255,0.12)' }}>
+                                      <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background:'var(--bg-hover)' }}>
                                         <span className="block h-full rounded-full" style={{ width:`${Math.max(3, p.x)}%`, background: mine ? '#FEA500' : p.s.color }} />
                                       </span>
-                                      <span className="text-[10.5px] font-bold tabular-nums" style={{ color:'#fff' }}>{Math.round(p.x)}<span className="font-medium" style={{ color:'rgba(255,255,255,0.65)' }}>/100</span></span>
+                                      <span className="text-[12px] tabular-nums" style={{ color:'var(--text-primary)' }}>{Math.round(p.x)}<span style={{ color:'var(--text-secondary)' }}>/100</span></span>
                                     </span>
-                                    <span className="flex items-center justify-between mt-2 text-[10.5px]" style={{ color:'rgba(255,255,255,0.75)' }}>
-                                      <span>Rank <b style={{ color:'#fff' }}>#{p.rank}</b> of {n}</span>
-                                      {lead && <span className="inline-flex items-center gap-1 font-bold" style={{ color:'#FFC24D' }}><Crown w={11} />Leader</span>}
+                                    <span className="flex items-center justify-between mt-2 text-[12px] tabular-nums" style={{ color:'var(--text-secondary)' }}>
+                                      <span>Rank <span className="font-medium" style={{ color:'var(--text-primary)' }}>#{p.rank}</span> of {n}</span>
+                                      {lead && <span className={`inline-flex items-center gap-1 font-medium ${ACCENT}`}><Crown w={11} />Leader</span>}
                                     </span>
                                   </span>
                                 </div>
@@ -1093,13 +1076,13 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
                   </div>
                 ))}
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 pt-3 text-[11px] font-medium" style={{ borderTop:'1px solid var(--bg-border)', color:'var(--text-primary)' }}>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-5 pt-4 text-[12px]" style={{ borderTop:'1px solid var(--bg-border)', color:'var(--text-secondary)' }}>
                   <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ boxShadow:'0 0 0 2px #FEA500' }} />{symbol}</span>
                   <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ boxShadow:'0 0 0 1px var(--text-muted)' }} />Peers</span>
                   <span className="inline-flex items-center gap-1.5"><Crown w={13} />Group leader</span>
                   <span className="inline-flex items-center gap-1.5"><span className="block w-[7px] h-[7px] rotate-45" style={{ border:'1.5px solid var(--text-secondary)' }} />Group average</span>
                   <span className="inline-flex items-center gap-1.5"><span className="block w-5 h-1.5 rounded-full" style={{ background:'linear-gradient(90deg, rgba(255,194,77,0.55), #FEA500)' }} />Your score</span>
-                  <span className="ml-auto hidden sm:inline" style={{ color:'var(--text-secondary)' }}>Hover a logo for details</span>
+                  <span className="ml-auto hidden sm:inline" style={{ color:'var(--text-muted)' }}>Hover a logo for details</span>
                 </div>
               </div>
             </div>
@@ -1252,7 +1235,7 @@ function TrendLines({ years, series, format, go: goProp = true }: {
             <g key={k}>
               <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} stroke="var(--bg-border)" strokeOpacity={1} />
               <text x={PL - 8} y={y(t) + 3.5} textAnchor="end"
-                style={{ fontSize: 10.5, fontWeight: 600, fill: 'var(--text-secondary)', fontFamily: 'inherit' }} className="tabular-nums">{Math.abs(t) < 1e-9 ? '0' : format(t)}</text>
+                style={{ fontSize: 11, fontWeight: 400, fill: 'var(--text-secondary)', fontFamily: 'inherit' }} className="tabular-nums">{Math.abs(t) < 1e-9 ? '0' : format(t)}</text>
             </g>
           ))}
           {lo < 0 && top > 0 && <line x1={PL} x2={W - PR} y1={y(0)} y2={y(0)} stroke="var(--text-secondary)" strokeOpacity={0.35} />}
@@ -1303,7 +1286,7 @@ function TrendLines({ years, series, format, go: goProp = true }: {
             if (!last && hi !== i && years.length - 1 - i < step && i !== 0) return null
             return (
               <text key={yr} x={x(i)} y={H - 7} textAnchor={i === 0 ? 'start' : last ? 'end' : 'middle'}
-                style={{ fontSize: 11, fontWeight: hi === i ? 800 : 600, fill: hi === i ? '#FEA500' : 'var(--text-primary)', fontFamily: 'inherit' }}>{yr}</text>
+                style={{ fontSize: 11, fontWeight: hi === i ? 500 : 400, fill: hi === i ? 'var(--text-primary)' : 'var(--text-secondary)', fontFamily: 'inherit' }}>{yr}</text>
             )
           })}
         </svg>
@@ -1314,25 +1297,24 @@ function TrendLines({ years, series, format, go: goProp = true }: {
         const gx = x(at)
         const left = gx + 12 + tipW > W ? gx - 12 - tipW : gx + 12
         return (
-          <div ref={tipRef} className="absolute pointer-events-none rounded-xl px-3 py-2.5 text-[11px] z-10 min-w-[150px]"
+          <div ref={tipRef} className="absolute pointer-events-none rounded-xl px-3 py-2.5 text-[12px] z-10 min-w-[150px]"
             style={{
               top: PT, left: 0, transform: `translateX(${Math.max(0, left)}px) translateY(${hi != null ? 0 : 4}px)`,
               opacity: hi != null ? 1 : 0,
               transition: 'transform .28s cubic-bezier(.3,.7,.3,1), opacity .2s ease',
-              background: 'linear-gradient(135deg, color-mix(in srgb, var(--bg-card) 55%, transparent), color-mix(in srgb, var(--bg-card) 35%, transparent))',
-              backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-              border: '1px solid color-mix(in srgb, var(--text-primary) 14%, transparent)',
-              boxShadow: '0 8px 28px rgba(0,0,0,0.18), inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent)',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--bg-border)',
+              boxShadow: '0 8px 24px -8px rgba(0,0,0,0.25)',
             }}>
-            <p className="font-semibold mb-1" style={{ color: '#FEA500' }}>{years[at]}</p>
+            <p className="font-medium mb-1 tabular-nums" style={{ color: 'var(--text-primary)' }}>{years[at]}</p>
             {series.map(s => {
               const r = s.rows.find(r => r.year === years[at])
               return (
                 <p key={s.symbol} className="flex items-center justify-between gap-3 tabular-nums leading-5">
-                  <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
                     <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />{s.symbol}
                   </span>
-                  <span className="font-bold" style={{ color: r ? (r.value < 0 ? '#ef4444' : 'var(--text-primary)') : 'var(--text-muted)' }}>{r ? format(r.value) : '-'}</span>
+                  <span style={{ color: r ? (r.value < 0 ? '#dc2626' : 'var(--text-primary)') : 'var(--text-muted)' }}>{r ? format(r.value) : '-'}</span>
                 </p>
               )
             })}

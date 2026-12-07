@@ -6,7 +6,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Megaphone, CalendarClock, HandCoins, Search, MapPin, Clock, FileText, RefreshCw, BarChart3, Newspaper } from 'lucide-react'
+import { CalendarClock, HandCoins, Search, MapPin, Clock, FileText, RefreshCw, BarChart3, Newspaper, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { serif, PANEL, RAISED, EASE, FOCUS, ACCENT } from '@/lib/ui/editorial'
 import SymbolLogo from '@/components/ui/SymbolLogo'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 
@@ -52,65 +53,73 @@ const buyBy = (iso: string) => {
   return d.toISOString().slice(0, 10)
 }
 
+const UP = '#16a34a', DOWN = '#dc2626'
+const QUIET = `inline-flex items-center gap-1 h-8 px-3 rounded-lg text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-40 disabled:pointer-events-none`
+const chip = (on: boolean) => `shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-150 ${EASE} ${FOCUS} ${
+  on ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium shadow-[inset_0_0_0_1px_var(--bg-border)]'
+     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}`
+
 function DaysBadge({ iso }: { iso: string | null }) {
   if (!iso) return null
   const n = daysLeft(iso)
   const label = n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`
   const hot = n <= 2
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap font-number"
-      style={hot ? { background: 'rgba(254,165,0,0.15)', color: '#d97706' } : { background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-      <Clock size={10} /> {label}
+    <span className={`text-[12px] whitespace-nowrap tabular-nums ${hot ? `font-medium ${ACCENT}` : ''}`}
+      style={hot ? undefined : { color: 'var(--text-secondary)' }}>
+      {label}
     </span>
   )
 }
 
-const KIND_COLOR: Record<MeetingKind, string> = { board: '#FEA500', general: '#3b82f6', briefing: '#a855f7' }
+// Meeting type: plain text with a small dot (board meetings carry the accent)
+const KIND_DOT: Record<MeetingKind, string> = { board: '#FEA500', general: 'var(--text-secondary)', briefing: 'var(--text-muted)' }
 function TypeTag({ m }: { m: Meeting }) {
-  const c = KIND_COLOR[m.kind]
   return (
-    <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap"
-      style={{ background: `color-mix(in srgb, ${c} 13%, transparent)`, color: c }}>{m.type}</span>
+    <span className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: KIND_DOT[m.kind] }} />
+      {m.type}
+    </span>
   )
 }
 
 function PayoutChips({ p }: { p: Payout }) {
-  const chips: { t: string; c: string }[] = []
-  if (p.dividend > 0) chips.push({ t: `Rs ${p.dividend.toFixed(2)} cash (${+(p.dividend * 10).toFixed(1)}%)`, c: '#16a34a' })
-  if (p.bonus > 0)    chips.push({ t: `${p.bonus}% bonus`, c: '#3b82f6' })
-  if (p.right > 0)    chips.push({ t: `${p.right}% right${p.rightPrice ? ` @ Rs ${p.rightPrice}` : ''}`, c: '#a855f7' })
-  if (p.split)        chips.push({ t: p.split, c: '#06b6d4' })
+  const parts: string[] = []
+  if (p.dividend > 0) parts.push(`Rs ${p.dividend.toFixed(2)} cash (${+(p.dividend * 10).toFixed(1)}%)`)
+  if (p.bonus > 0)    parts.push(`${p.bonus}% bonus`)
+  if (p.right > 0)    parts.push(`${p.right}% right${p.rightPrice ? ` at Rs ${p.rightPrice}` : ''}`)
+  if (p.split)        parts.push(p.split)
   return (
-    <div className="flex flex-wrap gap-1">
-      {chips.map(x => (
-        <span key={x.t} className="px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap font-number"
-          style={{ background: `color-mix(in srgb, ${x.c} 13%, transparent)`, color: x.c }}>{x.t}</span>
+    <p className="text-[13px] tabular-nums" style={{ color: 'var(--text-primary)' }}>
+      {parts.map((t, i) => (
+        <span key={t} className="whitespace-nowrap">{i > 0 && <span style={{ color: 'var(--text-muted)' }}> · </span>}{t}</span>
       ))}
-    </div>
+    </p>
   )
 }
 
 function Stock({ symbol, name }: { symbol: string; name: string }) {
   const kmi = useContext(KmiCtx)
   if (symbol === 'PSX') return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[10px] font-black"
-        style={{ background: 'rgba(254,165,0,0.13)', color: '#d97706' }}>PSX</span>
+    <div className="flex items-center gap-3 min-w-0">
+      <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[10px] font-medium border border-[var(--bg-border)]"
+        style={{ background: 'var(--bg-hover)', color: 'var(--text-primary)' }}>PSX</span>
       <div className="min-w-0">
-        <p className="font-bold text-[13px]" style={{ color: 'var(--text-primary)' }}>PSX</p>
-        <p className="text-[11px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }}>{name}</p>
+        <p className="font-medium text-[13px]" style={{ color: 'var(--text-primary)' }}>PSX</p>
+        <p className="text-[12px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }}>{name}</p>
       </div>
     </div>
   )
   return (
-    <div className="flex items-center gap-2.5 min-w-0">
+    <div className="flex items-center gap-3 min-w-0">
       <SymbolLogo symbol={symbol} size={32} />
       <div className="min-w-0">
         <span className="flex items-center gap-1">
-          <Link href={`/stocks/${symbol}`} prefetch={false} className="font-bold text-[13px] hover:underline" style={{ color: '#FEA500' }}>{symbol}</Link>
+          <Link href={`/stocks/${symbol}`} prefetch={false}
+            className={`font-medium text-[13px] text-[var(--text-primary)] hover:text-[#986300] dark:hover:text-[#FEA500] transition-colors duration-150 ${FOCUS} rounded`}>{symbol}</Link>
           {kmi.has(symbol) && <KMIBadge />}
         </span>
-        <p className="text-[11px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }} title={name}>{name}</p>
+        <p className="text-[12px] truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }} title={name}>{name}</p>
       </div>
     </div>
   )
@@ -120,13 +129,11 @@ function DocLink({ href }: { href: string | null }) {
   if (!href) return null
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" title="View announcement"
-      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors hover:border-[#FEA500] hover:text-[#FEA500]"
-      style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-      <FileText size={12} /> PDF
+      className={`inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[12px] border border-[var(--bg-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}>
+      <FileText size={14} strokeWidth={1.5} /> PDF
     </a>
   )
 }
-
 
 // Results: pat / sales arrive in Rs '000
 const money = (k: number | null) => {
@@ -142,25 +149,9 @@ function EpsChange({ r }: { r: Result }) {
   if (r.eps === null || !r.epsPrev) return <span style={{ color: 'var(--text-muted)' }}>—</span>
   const chg = ((r.eps - r.epsPrev) / Math.abs(r.epsPrev)) * 100, up = chg >= 0
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-bold"
-      style={{ background: up ? 'rgba(22,163,74,0.12)' : 'rgba(239,68,68,0.12)', color: up ? '#16a34a' : '#ef4444' }}>
-      {up ? '▲' : '▼'} {Math.abs(chg).toFixed(0)}%
+    <span className="tabular-nums" style={{ color: up ? UP : DOWN }}>
+      {up ? '+' : '-'}{Math.abs(chg).toFixed(0)}%
     </span>
-  )
-}
-function EpsCell({ r }: { r: Result }) {
-  if (r.eps === null) return <span style={{ color: 'var(--text-muted)' }}>—</span>
-  const up = r.epsPrev === null ? null : r.eps >= r.epsPrev
-  const chg = r.epsPrev ? ((r.eps - r.epsPrev) / Math.abs(r.epsPrev)) * 100 : null
-  return (
-    <div className="font-number">
-      <p className="font-bold" style={{ color: r.eps < 0 ? '#ef4444' : 'var(--text-primary)' }}>Rs {r.eps.toFixed(2)}</p>
-      {r.epsPrev !== null && (
-        <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-          vs {r.epsPrev.toFixed(2)}{chg !== null && <span className="font-bold ml-1" style={{ color: up ? '#16a34a' : '#ef4444' }}>{up ? '▲' : '▼'} {Math.abs(chg).toFixed(0)}%</span>}
-        </p>
-      )}
-    </div>
   )
 }
 
@@ -226,13 +217,13 @@ export default function AnnouncementsPage() {
   const payouts  = useMemo(() => (data?.payouts ?? []).filter(match), [data, q])                                                     // eslint-disable-line react-hooks/exhaustive-deps
   const kindCount = (k: 'all' | MeetingKind) => (k === 'all' ? allMeetings.length : allMeetings.filter(m => m.kind === k).length)
 
-  const TABS: { key: Tab; label: string; icon: typeof Megaphone; n: number }[] = [
-    { key: 'meetings', label: 'Upcoming Meetings', icon: CalendarClock, n: allMeetings.length },
-    { key: 'payouts',  label: 'Upcoming Payouts',  icon: HandCoins,     n: data?.payouts.length ?? 0 },
-    { key: 'results',  label: 'Latest Results',    icon: BarChart3,     n: res?.length ?? -1 },
+  const TABS: { key: Tab; label: string; icon: typeof CalendarClock; n: number }[] = [
+    { key: 'meetings', label: 'Meetings',          icon: CalendarClock, n: allMeetings.length },
+    { key: 'payouts',  label: 'Payouts',           icon: HandCoins,     n: data?.payouts.length ?? 0 },
+    { key: 'results',  label: 'Results',           icon: BarChart3,     n: res?.length ?? -1 },
     { key: 'news',     label: 'Announcements',     icon: Newspaper,     n: ann?.length ?? -1 },
   ]
-  const th = 'text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap'
+  const th = 'text-left px-4 py-2.5 text-[12px] font-normal whitespace-nowrap'
   const loading = !data && !error
 
   const Empty = ({ text }: { text: string }) => (
@@ -240,7 +231,7 @@ export default function AnnouncementsPage() {
   )
   const Skeleton = () => (
     <div className="p-4 space-y-3">
-      {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-10 rounded-lg animate-pulse" style={{ background: 'var(--bg-hover)' }} />)}
+      {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-10 rounded-lg" style={{ background: 'var(--bg-hover)' }} />)}
     </div>
   )
 
@@ -248,78 +239,82 @@ export default function AnnouncementsPage() {
     <KmiCtx.Provider value={kmi}>
     <div className="space-y-5 animate-data">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Megaphone size={20} style={{ color: '#FEA500' }} /> Announcements
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal`}
+              style={{ color: 'var(--text-primary)' }}>
+            Announcements
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            Upcoming board meetings, payouts, latest results and company announcements on PSX
+          <p className="text-sm mt-2" style={{ color: 'var(--text-secondary)' }}>
+            Board meetings, payouts, results and company notices on PSX
           </p>
         </div>
         <button onClick={() => { setData(null); if (tab === 'results') setRes(null); if (tab === 'news') setAnn(null); load(true) }} disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-60"
-          style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)', background: 'var(--bg-card)' }}>
-          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
+          className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--bg-border)] text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS} disabled:opacity-50`}>
+          <RefreshCw size={16} strokeWidth={1.5} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
       </div>
 
-      <div className="rounded-xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+      <div className={`${PANEL} overflow-hidden`}>
         {/* Tabs + search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-4 py-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-          <div className="flex gap-1 p-1 rounded-lg w-full lg:w-auto overflow-x-auto hide-scrollbar" style={{ background: 'var(--bg-hover)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-[var(--bg-border)]">
+          <div role="tablist" aria-label="Section" className="flex gap-1 p-1 rounded-xl w-full lg:w-auto overflow-x-auto hide-scrollbar bg-[var(--bg-hover)]">
             {TABS.map(t => {
               const on = tab === t.key
               return (
-                <button key={t.key} onClick={() => setTab(t.key)} aria-pressed={on}
-                  className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors"
-                  style={on ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                  <t.icon size={13} /> {t.label}
-                  <span className="text-[10px] font-bold px-1.5 rounded font-number" style={{ background: on ? 'rgba(255,255,255,0.22)' : 'var(--bg-card)' }}>{data && t.n >= 0 ? t.n : '…'}</span>
+                <button key={t.key} role="tab" aria-selected={on} onClick={() => setTab(t.key)}
+                  className={`flex-1 lg:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-200 ${EASE} ${FOCUS} ${
+                    on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}`
+                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+                  <t.icon size={16} strokeWidth={1.5} className={on ? ACCENT : ''} /> {t.label}
+                  {data && t.n >= 0 && (
+                    <span className="text-[12px] font-normal tabular-nums" style={{ color: 'var(--text-secondary)' }}>{t.n}</span>
+                  )}
                 </button>
               )
             })}
           </div>
           <label className="relative flex items-center w-full lg:w-64">
-            <Search size={14} className="absolute left-3 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search symbol or company…"
-              className="w-full h-9 pl-9 pr-3 rounded-lg text-[13px] outline-none focus:border-[#FEA500]"
-              style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }} />
+            <Search size={16} strokeWidth={1.5} className="absolute left-3 pointer-events-none" style={{ color: 'var(--text-secondary)' }} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search" aria-label="Search symbol or company"
+              className={`w-full h-9 pl-9 pr-9 rounded-xl text-[13px] outline-none border border-[var(--bg-border)] bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 ${EASE} focus:border-[#FEA500]`} />
+            {q && (
+              <button onClick={() => setQ('')} aria-label="Clear search"
+                className={`absolute right-1.5 p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors ${FOCUS}`}>
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            )}
           </label>
         </div>
 
         {/* Meeting type filter */}
         {tab === 'meetings' && (
-          <div className="flex gap-1.5 px-3 sm:px-4 py-2.5 overflow-x-auto hide-scrollbar" style={{ borderBottom: '1px solid var(--bg-border)' }}>
+          <div className="flex gap-1 px-4 sm:px-5 py-2.5 overflow-x-auto hide-scrollbar border-b border-[var(--bg-border)]">
             {KIND_FILTERS.map(f => {
               const on = kind === f.key
               return (
-                <button key={f.key} onClick={() => setKind(f.key)} aria-pressed={on}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors"
-                  style={on ? { borderColor: '#FEA500', color: '#FEA500', background: 'rgba(254,165,0,0.10)' } : { borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                  {f.label} <span className="font-number text-[10px] opacity-80">{data ? kindCount(f.key) : ''}</span>
+                <button key={f.key} onClick={() => setKind(f.key)} aria-pressed={on} className={chip(on)}>
+                  {f.label} <span className="tabular-nums text-[12px] font-normal" style={{ color: 'var(--text-secondary)' }}>{data ? kindCount(f.key) : ''}</span>
                 </button>
               )
             })}
           </div>
         )}
 
-        {error ? <Empty text="Couldn't load upcoming events. Please try Refresh." />
+        {error ? <Empty text="Couldn't load upcoming events. Try Refresh" />
         : loading || (tab === 'results' && !res) || (tab === 'news' && !ann) ? <Skeleton />
         : tab === 'news' ? (
           <>
-            <p className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[12px] font-medium" style={{ color: 'var(--text-secondary)', borderBottom: '1px solid var(--bg-border)' }}>
-              <Clock size={12} /> Showing announcements from the previous 30 days
+            <p className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 text-[12px] border-b border-[var(--bg-border)]" style={{ color: 'var(--text-secondary)' }}>
+              <Clock size={14} strokeWidth={1.5} /> Showing announcements from the previous 30 days
             </p>
-            <div className="flex gap-1.5 px-3 sm:px-4 py-2.5 overflow-x-auto hide-scrollbar" style={{ borderBottom: '1px solid var(--bg-border)' }}>
+            <div className="flex gap-1 px-4 sm:px-5 py-2.5 overflow-x-auto hide-scrollbar border-b border-[var(--bg-border)]">
               {topics.map(t => {
                 const on = topic === t
                 const n = t === 'All' ? (ann ?? []).length : (ann ?? []).filter(a => a.topic === t).length
                 return (
-                  <button key={t} onClick={() => setTopic(t)} aria-pressed={on}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors"
-                    style={on ? { borderColor: '#FEA500', color: '#FEA500', background: 'rgba(254,165,0,0.10)' } : { borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                    {t} <span className="font-number text-[10px] opacity-80">{n}</span>
+                  <button key={t} onClick={() => setTopic(t)} aria-pressed={on} className={chip(on)}>
+                    {t} <span className="tabular-nums text-[12px] font-normal" style={{ color: 'var(--text-secondary)' }}>{n}</span>
                   </button>
                 )
               })}
@@ -332,13 +327,13 @@ export default function AnnouncementsPage() {
                 </tr></thead>
                 <tbody>
                   {annPage.map(a => (
-                    <tr key={a.id} style={{ borderTop: '1px solid var(--bg-border)' }} className="hover:bg-[var(--bg-hover)] transition-colors">
+                    <tr key={a.id} className="border-t border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150">
                       <td className="px-4 py-3 overflow-hidden"><Stock symbol={a.symbol} name={a.name} /></td>
                       <td className="px-4 py-3"><p className="truncate" style={{ color: 'var(--text-primary)' }} title={a.title}>{a.title}</p></td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold" style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>{a.topic}</span>
+                        <span className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>{a.topic}</span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number" style={{ color: 'var(--text-primary)' }}>{fmtDay(a.date)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-primary)' }}>{fmtDay(a.date)}</td>
                       <td className="px-4 py-3 text-right"><DocLink href={a.doc} /></td>
                     </tr>
                   ))}
@@ -347,52 +342,53 @@ export default function AnnouncementsPage() {
             </div>
             <div className="md:hidden">
               {annPage.map(a => (
-                <div key={a.id} className="px-3 py-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
+                <div key={a.id} className="px-4 py-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
                   <div className="flex items-start justify-between gap-2">
                     <Stock symbol={a.symbol} name={a.name} />
                     <DocLink href={a.doc} />
                   </div>
                   <p className="mt-2 text-[13px] font-medium leading-snug" style={{ color: 'var(--text-primary)' }}>{a.title}</p>
-                  <p className="mt-1.5 text-[12px] font-medium font-number" style={{ color: 'var(--text-secondary)' }}>
-                    <span className="font-semibold" style={{ color: '#d97706' }}>{a.topic}</span> · {fmtDay(a.date)}
+                  <p className="mt-1.5 text-[12px] font-medium tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                    <span style={{ color: 'var(--text-primary)' }}>{a.topic}</span> · {fmtDay(a.date)}
                   </p>
                 </div>
               ))}
             </div>
             {anns.length > PER && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
-                <p className="text-[12px] font-number" style={{ color: 'var(--text-secondary)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-[var(--bg-border)]">
+                <p className="text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
                   {pageNo * PER + 1}–{Math.min(anns.length, pageNo * PER + PER)} of {anns.length}
                 </p>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => setPage(pageNo - 1)} disabled={pageNo === 0}
-                    className="px-2.5 py-1 rounded-md text-[12px] font-semibold border disabled:opacity-40"
-                    style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>‹ Prev</button>
+                  <button onClick={() => setPage(pageNo - 1)} disabled={pageNo === 0} aria-label="Previous page" className={QUIET}>
+                    <ChevronLeft size={16} strokeWidth={1.5} /> Prev
+                  </button>
                   {Array.from({ length: pages }, (_, i) => i)
                     .filter(i => i === 0 || i === pages - 1 || Math.abs(i - pageNo) <= 1)
                     .map((i, k, arr) => (
                       <span key={i} className="flex items-center gap-1">
-                        {k > 0 && i - arr[k - 1] > 1 && <span className="px-1 text-[12px]" style={{ color: 'var(--text-muted)' }}>…</span>}
-                        <button onClick={() => setPage(i)} aria-current={i === pageNo}
-                          className="min-w-[30px] px-2 py-1 rounded-md text-[12px] font-bold font-number border"
-                          style={i === pageNo ? { background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff', borderColor: 'transparent' } : { borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
+                        {k > 0 && i - arr[k - 1] > 1 && <span className="px-1 text-[13px]" style={{ color: 'var(--text-muted)' }} aria-hidden="true">…</span>}
+                        <button onClick={() => setPage(i)} aria-current={i === pageNo ? 'page' : undefined}
+                          className={`min-w-8 h-8 px-2 rounded-lg text-[13px] tabular-nums transition-colors duration-150 ${EASE} ${FOCUS} ${
+                            i === pageNo ? 'bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium shadow-[inset_0_0_0_1px_var(--bg-border)]'
+                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'}`}>
                           {i + 1}
                         </button>
                       </span>
                     ))}
-                  <button onClick={() => setPage(pageNo + 1)} disabled={pageNo >= pages - 1}
-                    className="px-2.5 py-1 rounded-md text-[12px] font-semibold border disabled:opacity-40"
-                    style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>Next ›</button>
+                  <button onClick={() => setPage(pageNo + 1)} disabled={pageNo >= pages - 1} aria-label="Next page" className={QUIET}>
+                    Next <ChevronRight size={16} strokeWidth={1.5} />
+                  </button>
                 </div>
               </div>
             )}
-            {!anns.length && <Empty text={q ? 'No announcements match your search.' : 'No other announcements in the last 30 days.'} />}
+            {!anns.length && <Empty text={q ? 'No announcements match your search' : 'No other announcements in the last 30 days'} />}
           </>
         )
         : tab === 'results' ? (
           <>
-            <p className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[12px] font-medium" style={{ color: 'var(--text-secondary)', borderBottom: '1px solid var(--bg-border)' }}>
-              <Clock size={12} /> Showing results announced in the previous 15 days
+            <p className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 text-[12px] border-b border-[var(--bg-border)]" style={{ color: 'var(--text-secondary)' }}>
+              <Clock size={14} strokeWidth={1.5} /> Showing results announced in the previous 15 days
             </p>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13px]" style={{ borderCollapse: 'collapse', minWidth: 1080 }}>
@@ -401,20 +397,20 @@ export default function AnnouncementsPage() {
                 </tr></thead>
                 <tbody>
                   {results.map(r => (
-                    <tr key={r.id} style={{ borderTop: '1px solid var(--bg-border)' }} className="hover:bg-[var(--bg-hover)] transition-colors">
+                    <tr key={r.id} className="border-t border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150">
                       <td className="px-4 py-3"><Stock symbol={r.symbol} name={r.name} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2 max-w-[380px]">
-                          <span className="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap" style={{ background: 'rgba(254,165,0,0.13)', color: '#d97706' }}>{periodOf(r)}</span>
+                          <span className="shrink-0 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{periodOf(r)}</span>
                           <p className="text-[11.5px] truncate min-w-0" style={{ color: 'var(--text-secondary)' }} title={r.title}>{r.title}</p>
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-bold font-number" style={{ color: r.eps === null ? 'var(--text-muted)' : r.eps < 0 ? '#ef4444' : 'var(--text-primary)' }}>{r.eps === null ? '—' : `Rs ${r.eps.toFixed(2)}`}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number" style={{ color: 'var(--text-secondary)' }}>{r.epsPrev === null ? '—' : `Rs ${r.epsPrev.toFixed(2)}`}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number"><EpsChange r={r} /></td>
-                      <td className="px-4 py-3 whitespace-nowrap font-semibold font-number" style={{ color: (r.pat ?? 0) < 0 ? '#ef4444' : 'var(--text-primary)' }}>{money(r.pat)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number" style={{ color: 'var(--text-secondary)' }}>{money(r.sales)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number" style={{ color: 'var(--text-primary)' }}>{fmtDay(r.date)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums" style={{ color: r.eps === null ? 'var(--text-muted)' : r.eps < 0 ? DOWN : 'var(--text-primary)' }}>{r.eps === null ? '—' : `Rs ${r.eps.toFixed(2)}`}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>{r.epsPrev === null ? '—' : `Rs ${r.epsPrev.toFixed(2)}`}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums"><EpsChange r={r} /></td>
+                      <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums" style={{ color: (r.pat ?? 0) < 0 ? DOWN : 'var(--text-primary)' }}>{money(r.pat)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>{money(r.sales)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-primary)' }}>{fmtDay(r.date)}</td>
                       <td className="px-4 py-3"><DocLink href={r.doc} /></td>
                     </tr>
                   ))}
@@ -425,35 +421,35 @@ export default function AnnouncementsPage() {
               {results.map(r => {
                 const Cell = ({ k, v, c }: { k: string; v: React.ReactNode; c?: string }) => (
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium leading-4" style={{ color: 'var(--text-secondary)' }}>{k}</p>
-                    <p className="mt-0.5 text-[13.5px] font-bold leading-5 truncate" style={{ color: c ?? 'var(--text-primary)' }}>{v}</p>
+                    <p className="text-[12px] leading-4" style={{ color: 'var(--text-secondary)' }}>{k}</p>
+                    <p className="mt-0.5 text-[14px] leading-5 truncate" style={{ color: c ?? 'var(--text-primary)' }}>{v}</p>
                   </div>
                 )
                 return (
-                  <div key={r.id} className="px-3 py-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
+                  <div key={r.id} className="px-4 py-3" style={{ borderTop: '1px solid var(--bg-border)' }}>
                     <div className="flex items-start justify-between gap-2">
                       <Stock symbol={r.symbol} name={r.name} />
                       <DocLink href={r.doc} />
                     </div>
-                    <p className="mt-2 text-[12px] font-medium font-number" style={{ color: 'var(--text-secondary)' }}>
-                      <span className="font-semibold" style={{ color: '#d97706' }}>{periodOf(r)}</span> · {fmtDay(r.date)}
+                    <p className="mt-2 text-[12px] font-medium tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      <span style={{ color: 'var(--text-primary)' }}>{periodOf(r)}</span> · {fmtDay(r.date)}
                     </p>
-                    <div className="mt-2.5 grid grid-cols-3 gap-x-3 gap-y-2.5 font-number">
-                      <Cell k="EPS" v={r.eps === null ? '—' : r.eps.toFixed(2)} c={(r.eps ?? 0) < 0 ? '#ef4444' : undefined} />
+                    <div className="mt-2.5 grid grid-cols-3 gap-x-3 gap-y-2.5 tabular-nums">
+                      <Cell k="EPS" v={r.eps === null ? '—' : r.eps.toFixed(2)} c={(r.eps ?? 0) < 0 ? DOWN : undefined} />
                       <Cell k="Last year" v={r.epsPrev === null ? '—' : r.epsPrev.toFixed(2)} />
                       {(() => {
                         const chg = r.eps !== null && r.epsPrev ? ((r.eps - r.epsPrev) / Math.abs(r.epsPrev)) * 100 : null
-                        return <Cell k="Change" v={chg === null ? '—' : `${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}%`}
-                          c={chg === null ? undefined : chg >= 0 ? '#22c55e' : '#ef4444'} />
+                        return <Cell k="Change" v={chg === null ? '—' : `${chg >= 0 ? '+' : '-'}${Math.abs(chg).toFixed(0)}%`}
+                          c={chg === null ? undefined : chg >= 0 ? UP : DOWN} />
                       })()}
-                      <Cell k="Profit" v={money(r.pat)} c={(r.pat ?? 0) < 0 ? '#ef4444' : undefined} />
+                      <Cell k="Profit" v={money(r.pat)} c={(r.pat ?? 0) < 0 ? DOWN : undefined} />
                       <Cell k="Sales" v={money(r.sales)} />
                     </div>
                   </div>
                 )
               })}
             </div>
-            {!results.length && <Empty text={q ? 'No results match your search.' : 'No financial results announced in the last 15 days.'} />}
+            {!results.length && <Empty text={q ? 'No results match your search' : 'No financial results announced in the last 15 days'} />}
           </>
         )
         : tab === 'meetings' ? (
@@ -466,14 +462,14 @@ export default function AnnouncementsPage() {
                 </tr></thead>
                 <tbody>
                   {meetings.map(m => (
-                    <tr key={m.id} style={{ borderTop: '1px solid var(--bg-border)' }} className="hover:bg-[var(--bg-hover)] transition-colors">
+                    <tr key={m.id} className="border-t border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150">
                       <td className="px-4 py-3"><Stock symbol={m.symbol} name={m.name} /></td>
                       <td className="px-4 py-3">
                         <TypeTag m={m} />
                         {m.agenda && <p className="text-[11.5px] mt-1 max-w-[340px]" style={{ color: 'var(--text-secondary)' }}>{m.agenda}</p>}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-semibold font-number" style={{ color: 'var(--text-primary)' }}>{fmtDate(m.date)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number" style={{ color: 'var(--text-secondary)' }}>{m.time || '—'}</td>
+                      <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>{fmtDate(m.date)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--text-secondary)' }}>{m.time || '—'}</td>
                       <td className="px-4 py-3 whitespace-nowrap capitalize" style={{ color: 'var(--text-secondary)' }}>{m.place ? m.place.toLowerCase() : '—'}</td>
                       <td className="px-4 py-3"><DocLink href={m.doc} /></td>
                       <td className="px-4 py-3 text-right"><DaysBadge iso={m.date} /></td>
@@ -485,21 +481,21 @@ export default function AnnouncementsPage() {
             {/* Phone cards */}
             <div className="md:hidden">
               {meetings.map(m => (
-                <div key={m.id} className="px-3 py-3 space-y-2" style={{ borderTop: '1px solid var(--bg-border)' }}>
+                <div key={m.id} className="px-4 py-3 space-y-2" style={{ borderTop: '1px solid var(--bg-border)' }}>
                   <div className="flex items-start justify-between gap-2"><Stock symbol={m.symbol} name={m.name} /><DaysBadge iso={m.date} /></div>
                   <TypeTag m={m} />
                   {m.agenda && <p className="text-[12.5px]" style={{ color: 'var(--text-primary)' }}>{m.agenda}</p>}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                      <span className="inline-flex items-center gap-1 font-number"><CalendarClock size={12} /> {fmtDate(m.date)}{m.time ? ` · ${m.time}` : ''}</span>
-                      {m.place && <span className="inline-flex items-center gap-1 capitalize"><MapPin size={12} /> {m.place.toLowerCase()}</span>}
+                      <span className="inline-flex items-center gap-1 tabular-nums"><CalendarClock size={14} strokeWidth={1.5} /> {fmtDate(m.date)}{m.time ? ` · ${m.time}` : ''}</span>
+                      {m.place && <span className="inline-flex items-center gap-1 capitalize"><MapPin size={14} strokeWidth={1.5} /> {m.place.toLowerCase()}</span>}
                     </p>
                     <DocLink href={m.doc} />
                   </div>
                 </div>
               ))}
             </div>
-            {!meetings.length && <Empty text={q ? 'No meetings match your search.' : 'No upcoming meetings announced yet.'} />}
+            {!meetings.length && <Empty text={q ? 'No meetings match your search' : 'No upcoming meetings announced yet'} />}
           </>
         ) : (
           <>
@@ -511,16 +507,16 @@ export default function AnnouncementsPage() {
                 </tr></thead>
                 <tbody>
                   {payouts.map(p => (
-                    <tr key={p.id} style={{ borderTop: '1px solid var(--bg-border)' }} className="hover:bg-[var(--bg-hover)] transition-colors">
+                    <tr key={p.id} className="border-t border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150">
                       <td className="px-4 py-3"><Stock symbol={p.symbol} name={p.name} /></td>
                       <td className="px-4 py-3 text-[12px] max-w-[240px]" style={{ color: 'var(--text-secondary)' }}>{p.title}</td>
                       <td className="px-4 py-3"><PayoutChips p={p} /></td>
-                      <td className="px-4 py-3 whitespace-nowrap font-semibold font-number" style={{ color: 'var(--text-primary)' }}>{yieldOf(p)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-number">
-                        <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{fmtDate(p.exDate)}</p>
-                        {p.exDate && <p className="text-[11px]" style={{ color: '#d97706' }}>Buy by {fmtDate(buyBy(p.exDate))}</p>}
+                      <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>{yieldOf(p)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                        <p className="font-medium" style={{ color: 'var(--text-primary)' }}>{fmtDate(p.exDate)}</p>
+                        {p.exDate && <p className={`text-[12px] ${ACCENT}`}>Buy by {fmtDate(buyBy(p.exDate))}</p>}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[12px] font-number" style={{ color: 'var(--text-secondary)' }}>
+                      <td className="px-4 py-3 whitespace-nowrap text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
                         {p.bookFrom || p.bookTo ? `${fmtDate(p.bookFrom)} – ${fmtDate(p.bookTo)}` : '—'}
                       </td>
                       <td className="px-4 py-3"><DocLink href={p.doc} /></td>
@@ -533,30 +529,30 @@ export default function AnnouncementsPage() {
             {/* Phone cards */}
             <div className="md:hidden">
               {payouts.map(p => (
-                <div key={p.id} className="px-3 py-3 space-y-2" style={{ borderTop: '1px solid var(--bg-border)' }}>
+                <div key={p.id} className="px-4 py-3 space-y-2" style={{ borderTop: '1px solid var(--bg-border)' }}>
                   <div className="flex items-start justify-between gap-2"><Stock symbol={p.symbol} name={p.name} /><DaysBadge iso={p.exDate ?? p.bookTo} /></div>
                   <PayoutChips p={p} />
-                  <div className="grid grid-cols-2 gap-2 text-[11.5px] font-number">
-                    <div><p style={{ color: 'var(--text-muted)' }}>Ex-date</p><p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{fmtDate(p.exDate)}</p>{p.exDate && <p style={{ color: '#d97706' }}>Buy by {fmtDate(buyBy(p.exDate))}</p>}</div>
+                  <div className="grid grid-cols-2 gap-2 text-[11.5px] tabular-nums">
+                    <div><p style={{ color: 'var(--text-muted)' }}>Ex-date</p><p className="font-medium" style={{ color: 'var(--text-primary)' }}>{fmtDate(p.exDate)}</p>{p.exDate && <p className={ACCENT}>Buy by {fmtDate(buyBy(p.exDate))}</p>}</div>
                     <div><p style={{ color: 'var(--text-muted)' }}>Book closure</p><p style={{ color: 'var(--text-primary)' }}>{p.bookFrom || p.bookTo ? `${fmtDate(p.bookFrom)} – ${fmtDate(p.bookTo)}` : '—'}</p></div>
-                    <div><p style={{ color: 'var(--text-muted)' }}>Yield</p><p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{yieldOf(p)}</p></div>
+                    <div><p style={{ color: 'var(--text-muted)' }}>Yield</p><p className="font-medium" style={{ color: 'var(--text-primary)' }}>{yieldOf(p)}</p></div>
                     <div className="flex items-end justify-end"><DocLink href={p.doc} /></div>
                   </div>
                 </div>
               ))}
             </div>
-            {!payouts.length && <Empty text={q ? 'No payouts match your search.' : 'No upcoming payouts announced right now. New dividends, bonuses and rights appear here as soon as companies announce them.'} />}
+            {!payouts.length && <Empty text={q ? 'No payouts match your search' : 'No upcoming payouts announced right now. New dividends, bonuses and rights appear here as soon as companies announce them.'} />}
           </>
         )}
 
-        <div className="px-4 py-2.5 text-[11.5px] font-medium" style={{ borderTop: '1px solid var(--bg-border)', color: 'var(--text-secondary)' }}>
+        <div className="px-4 sm:px-5 py-3 text-[12px] leading-relaxed border-t border-[var(--bg-border)]" style={{ color: 'var(--text-secondary)' }}>
           {tab === 'news'
-            ? 'Company announcements on PSX in the last 30 days (board meetings, financial results and payouts are in their own tabs). Open the PDF for the full notice.'
+            ? 'Company announcements on PSX in the last 30 days (board meetings, financial results and payouts are in their own tabs). Open the PDF for the full notice'
             : tab === 'results'
-            ? 'Financial results announced on PSX in the last 15 days, newest first. EPS is compared with the same period last year. Open the PDF for the full statement.'
+            ? 'Financial results announced on PSX in the last 15 days, newest first. EPS is compared with the same period last year. Open the PDF for the full statement'
             : tab === 'payouts'
-            ? 'Buy on or before the "Buy by" date (the last trading day before the ex-date) to be entitled. Cash % is on Rs 10 face value; yield uses the last close. For information only — not investment advice.'
-            : 'Meetings announced by listed companies on PSX. Board meetings usually approve financial results and announce payouts.'}
+            ? 'Buy on or before the "Buy by" date (the last trading day before the ex-date) to be entitled. Cash % is on Rs 10 face value; yield uses the last close. For information only, not investment advice.'
+            : 'Meetings announced by listed companies on PSX. Board meetings usually approve financial results and announce payouts'}
         </div>
       </div>
     </div>

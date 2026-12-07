@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link                              from 'next/link'
 import IndexPicker                       from '@/components/market/IndexPicker'
-import { X, TrendingUp, TrendingDown, ArrowUpDown } from 'lucide-react'
+import { X, ArrowUpDown } from 'lucide-react'
+import { serif, PANEL, FOCUS, ACCENT_HOVER } from '@/lib/ui/editorial'
 import { cachedFetch }                   from '@/lib/utils/clientCache'
 import type { StockQuote }               from '@/types/market'
 
@@ -60,11 +61,11 @@ function StockBox({ stock, compact }: { stock: StockItem; compact?: boolean }) {
                   hover:opacity-80 transition-opacity overflow-hidden cursor-pointer
                   ${compact ? 'p-0.5' : 'p-1'}`}
     >
-      <span className={`font-bold leading-none ${compact ? 'text-[9px]' : 'text-xs'}`}>
+      <span className={`font-semibold leading-none ${compact ? 'text-[9px]' : 'text-xs'}`}>
         {stock.symbol}
       </span>
       {!compact && (
-        <span className="text-[10px] font-semibold mt-0.5 leading-none opacity-90">
+        <span className="text-[10px] font-medium tabular-nums mt-0.5 leading-none opacity-90">
           {stock.changePct >= 0 ? '+' : ''}{stock.changePct.toFixed(2)}%
         </span>
       )}
@@ -108,93 +109,72 @@ function SectorModal({ sector, onClose }: { sector: SectorGroup; onClose: () => 
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  const SORTS: { col: typeof sortBy; label: string }[] = [
+    { col: 'price', label: 'Price' }, { col: 'change', label: '% change' }, { col: 'volume', label: 'Volume' },
+  ]
+  const TH = 'py-2 px-3 text-[12px] font-normal whitespace-nowrap bg-[var(--bg-hover)] first:rounded-l-lg last:rounded-r-lg'
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-         style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+         style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col"
-           style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+      <div role="dialog" aria-modal="true" aria-label={sector.name}
+           className={`${PANEL} w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden`}>
 
         {/* Header */}
-        <div className="flex items-start justify-between px-5 py-4 shrink-0"
-             style={{ borderBottom: '1px solid var(--bg-border)' }}>
-          <div>
-            <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{sector.name}</h2>
-            <div className="flex items-center gap-3 mt-1.5">
-              <span className={`text-xs font-bold px-2 py-0.5 rounded-full
-                ${sector.avgChangePct >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                Avg {sector.avgChangePct >= 0 ? '+' : ''}{sector.avgChangePct.toFixed(2)}%
-              </span>
-              <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                {sector.stocks.length} stocks
-              </span>
-              <span className="text-[11px] text-green-600">▲ {advancers}</span>
-              <span className="text-[11px] text-red-500">▼ {decliners}</span>
-              {unchanged > 0 && <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>― {unchanged}</span>}
-            </div>
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 pb-4 shrink-0 border-b border-[var(--bg-border)]">
+          <div className="min-w-0">
+            <h2 className={`${serif.className} text-[24px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>{sector.name}</h2>
+            <p className="text-[13px] mt-1.5 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+              <span style={{ color: sector.avgChangePct >= 0 ? '#16a34a' : '#dc2626' }}>{sector.avgChangePct >= 0 ? '+' : ''}{sector.avgChangePct.toFixed(2)}% average</span>
+              {' · '}{sector.stocks.length} stocks · {advancers} up · {decliners} down{unchanged > 0 && ` · ${unchanged} flat`}
+            </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:opacity-70 shrink-0"
-                  style={{ backgroundColor: 'var(--bg-hover)' }}>
-            <X size={15} style={{ color: 'var(--text-secondary)' }} />
+          <button onClick={onClose} aria-label="Close"
+                  className={`p-2 rounded-lg border border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors shrink-0 ${FOCUS}`}>
+            <X size={16} strokeWidth={1.5} style={{ color: 'var(--text-secondary)' }} />
           </button>
         </div>
 
         {/* Table */}
-        <div className="overflow-y-auto flex-1">
+        <div className="overflow-y-auto flex-1 px-3 sm:px-4 pb-3">
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] text-xs">
-            <thead className="sticky top-0" style={{ backgroundColor: 'var(--bg-card)' }}>
-              <tr style={{ borderBottom: '1px solid var(--bg-border)' }}>
-                <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: 'var(--text-primary)' }}>Symbol</th>
-                <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: 'var(--text-primary)' }}>Company</th>
-                <th className="text-right py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer select-none"
-                    style={{ color: sortBy === 'price' ? '#FEA500' : 'var(--text-primary)' }}
-                    onClick={() => toggleSort('price')}>
-                  <span className="flex items-center justify-end gap-1">Price <ArrowUpDown size={9}/></span>
-                </th>
-                <th className="text-right py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer select-none"
-                    style={{ color: sortBy === 'change' ? '#FEA500' : 'var(--text-primary)' }}
-                    onClick={() => toggleSort('change')}>
-                  <span className="flex items-center justify-end gap-1">Change % <ArrowUpDown size={9}/></span>
-                </th>
-                <th className="text-right py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer select-none"
-                    style={{ color: sortBy === 'volume' ? '#FEA500' : 'var(--text-primary)' }}
-                    onClick={() => toggleSort('volume')}>
-                  <span className="flex items-center justify-end gap-1">Volume <ArrowUpDown size={9}/></span>
-                </th>
+          <table className="w-full min-w-[420px] text-[13px]">
+            <thead className="sticky top-0 bg-[var(--bg-card)]">
+              <tr style={{ color: 'var(--text-secondary)' }}>
+                <th className={`${TH} text-left`}>Symbol</th>
+                <th className={`${TH} text-left `}>Company</th>
+                {SORTS.map(({ col, label }) => {
+                  const on = sortBy === col
+                  return (
+                    <th key={col} className={`${TH} text-right`}
+                        aria-sort={on ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}>
+                      <button type="button" onClick={() => toggleSort(col)}
+                        className={`inline-flex items-center justify-end gap-1 transition-colors ${FOCUS} ${on ? 'text-[var(--text-primary)]' : 'hover:text-[var(--text-primary)]'}`}>
+                        {label} <ArrowUpDown size={12} strokeWidth={1.5} />
+                      </button>
+                    </th>
+                  )
+                })}
               </tr>
             </thead>
             <tbody>
               {sorted.map(s => {
                 const up = s.changePct >= 0
                 return (
-                  <tr key={s.symbol}
-                      style={{ borderBottom: '1px solid var(--bg-border)' }}
-                      onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)'}
-                      onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'}>
-                    <td className="py-2.5 px-4">
+                  <tr key={s.symbol} className="group border-b border-[var(--bg-border)] last:border-0 hover:bg-[var(--bg-hover)] transition-colors">
+                    <td className="py-2.5 px-3">
                       <Link prefetch={false} href={`/stocks/${s.symbol}`} onClick={onClose}
-                            className="font-bold hover:underline" style={{ color: '#FEA500' }}>
-                        {s.symbol}
-                      </Link>
+                        className={`font-medium text-[var(--text-primary)] transition-colors ${ACCENT_HOVER} ${FOCUS}`}>{s.symbol}</Link>
                     </td>
-                    <td className="py-2.5 px-4 max-w-[180px] truncate"
-                        style={{ color: 'var(--text-secondary)' }}>{s.name}</td>
-                    <td className="py-2.5 px-4 text-right font-number font-semibold"
-                        style={{ color: 'var(--text-primary)' }}>
+                    <td className="py-2.5 px-3 max-w-[200px] truncate" style={{ color: 'var(--text-secondary)' }}>{s.name}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
                       {s.price.toFixed(2)}
                     </td>
-                    <td className="py-2.5 px-4 text-right">
-                      <span className="inline-flex items-center justify-end gap-1 font-number font-bold"
-                            style={{ color: up ? '#16a34a' : '#dc2626' }}>
-                        {up ? <TrendingUp size={11}/> : <TrendingDown size={11}/>}
-                        {up ? '+' : ''}{s.changePct.toFixed(2)}%
-                      </span>
+                    <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap" style={{ color: up ? '#16a34a' : '#dc2626' }}>
+                      {up ? '+' : ''}{s.changePct.toFixed(2)}%
                     </td>
-                    <td className="py-2.5 px-4 text-right font-number"
-                        style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {s.volume >= 1_000_000
                         ? (s.volume / 1_000_000).toFixed(1) + 'M'
                         : s.volume >= 1_000
@@ -254,29 +234,29 @@ export default function SectorHeatmap() {
   if (loading) return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
       {Array.from({ length: 12 }).map((_, i) => (
-        <div key={i} className="h-32 rounded-lg animate-pulse" style={{ backgroundColor: 'var(--bg-hover)' }} />
+        <div key={i} className="h-32 rounded-xl" style={{ backgroundColor: 'var(--bg-hover)' }} />
       ))}
     </div>
   )
 
-  if (error) return <p className="text-sm text-center py-10" style={{ color: 'var(--text-secondary)' }}>{error}</p>
+  if (error) return <p className={`${PANEL} text-sm text-center py-10`} style={{ color: 'var(--text-secondary)' }}>{error}</p>
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Index selector */}
       <IndexPicker options={INDICES} value={index} onChange={setIndex} />
 
       {/* Color legend */}
-      <div className="flex items-center gap-2 text-[10px] flex-wrap" style={{ color: 'var(--text-secondary)' }}>
-        <span>Change %:</span>
+      <div className="flex items-center gap-x-3 gap-y-1.5 text-[12px] tabular-nums flex-wrap" style={{ color: 'var(--text-secondary)' }}>
+        <span>Change</span>
         {[
           { label: '≥+5%',  cls: 'bg-green-700' }, { label: '+2.5%', cls: 'bg-green-600' },
           { label: '+1%',   cls: 'bg-green-500' }, { label: '0%',    cls: 'bg-green-400' },
           { label: '-1%',   cls: 'bg-red-400'   }, { label: '-2.5%', cls: 'bg-red-500'   },
           { label: '-5%',   cls: 'bg-red-600'   }, { label: '≤-5%',  cls: 'bg-red-700'   },
         ].map(l => (
-          <div key={l.label} className="flex items-center gap-1">
-            <span className={`w-3 h-3 rounded ${l.cls}`} />
+          <div key={l.label} className="flex items-center gap-1.5">
+            <span className={`w-3 h-3 rounded-sm ${l.cls}`} />
             <span>{l.label}</span>
           </div>
         ))}
@@ -292,22 +272,24 @@ export default function SectorHeatmap() {
 
           return (
             <div key={sector.code}
+                 role="button" tabIndex={0} aria-label={`${sector.name}, open all stocks`}
                  onClick={() => setActiveSector(sector)}
-                 className="card p-2 flex flex-col gap-1.5 cursor-pointer transition-all hover:opacity-80"
-                 style={{ outline: 'none', minHeight: 120 }}>
+                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveSector(sector) } }}
+                 className={`rounded-xl border border-[var(--bg-border)] bg-[var(--bg-card)] p-2.5 flex flex-col gap-2 cursor-pointer transition-colors duration-200 hover:bg-[var(--bg-hover)] ${FOCUS}`}
+                 style={{ minHeight: 120 }}>
               {/* Sector header */}
-              <div className="flex items-start justify-between gap-1">
+              <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wide leading-tight truncate block"
+                  <span className="text-[13px] font-medium leading-tight truncate block"
                         style={{ color: 'var(--text-primary)' }}>
                     {sector.name}
                   </span>
-                  <span className="text-[9px] leading-none" style={{ color: 'var(--text-secondary)' }}>
-                    {volPct}% vol · {sector.stocks.length} stk
+                  <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                    {volPct}% of volume · {sector.stocks.length} stocks
                   </span>
                 </div>
-                <span className={`text-[9px] font-bold px-1 py-0.5 rounded leading-none shrink-0
-                  ${sector.avgChangePct >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                <span className="text-[13px] font-medium tabular-nums leading-tight shrink-0"
+                      style={{ color: sector.avgChangePct >= 0 ? '#16a34a' : '#dc2626' }}>
                   {sector.avgChangePct >= 0 ? '+' : ''}{sector.avgChangePct.toFixed(2)}%
                 </span>
               </div>
@@ -330,8 +312,8 @@ export default function SectorHeatmap() {
         })}
       </div>
 
-      <p className="text-[10px] pt-1" style={{ color: 'var(--text-secondary)' }}>
-        Click a sector card to see all stocks · Click any symbol to open detail
+      <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+        Click a sector to see all its stocks · Click a symbol to open it
       </p>
 
       {activeSector && (

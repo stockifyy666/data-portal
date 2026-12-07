@@ -18,7 +18,7 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
     <div className="flex items-center justify-between py-2"
       style={{ borderBottom: '1px solid var(--bg-border)' }}>
       <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{label}</span>
-      <span className="text-xs font-semibold tabular-nums"
+      <span className="text-xs font-medium tabular-nums"
         style={{ color: highlight ? '#FEA500' : 'var(--text-primary)' }}>{value}</span>
     </div>
   )
@@ -28,7 +28,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--bg-border)' }}>
       <div className="px-4 py-2.5" style={{ backgroundColor: 'var(--bg-hover)' }}>
-        <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>{title}</p>
+        <p className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>{title}</p>
       </div>
       <div className="px-4 pb-1">{children}</div>
     </div>
@@ -68,7 +68,7 @@ export function StockReportTab({ symbol, overview, snapFunds, profile, anns }: P
       {/* Header bar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>
             {symbol} - Company Report
           </h2>
           <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -77,8 +77,8 @@ export function StockReportTab({ symbol, overview, snapFunds, profile, anns }: P
         </div>
         <button
           onClick={handlePrint}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
-          style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: 'white' }}>
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium transition-colors"
+          style={{ background: '#FEA500', color: '#1f1300' }}>
           <FileText size={13} />
           Print / Save PDF
         </button>

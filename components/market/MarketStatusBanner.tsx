@@ -5,6 +5,7 @@ import { Clock } from 'lucide-react'
 import StockSearch from '@/components/market/StockSearchModal'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
+import { serif } from '@/lib/ui/editorial'
 
 type Status = {
   isOpen: boolean
@@ -35,7 +36,7 @@ const CODE_STYLES: Record<string, { rgb: string; light: string; dark: string }> 
 }
 
 // Live PKT clock + market status pill — shared by the Dashboard banner and Heatmap
-export function MarketClockPill() {
+export function MarketClockPill({ variant = 'pill' }: { variant?: 'pill' | 'editorial' } = {}) {
   const [status, setStatus] = useState<Status | null>(null)
   const { theme } = useTheme()
   const isDark = theme === 'dark'
@@ -59,6 +60,35 @@ export function MarketClockPill() {
   const timeStr = parts ? true : status?.currentTime ?? null
 
   const style = status ? (CODE_STYLES[status.code] ?? CODE_STYLES.after_hours) : null
+
+  // Dashboard: quiet status line. Clock in tabular figures, one status dot that only
+  // moves while the market is actually open (unslop pass, @heydamir, CC BY 4.0)
+  if (variant === 'editorial') {
+    const tone = style ? (isDark ? style.dark : style.light) : 'var(--text-secondary)'
+    return (
+      <div className="flex flex-col items-start lg:items-end gap-1 shrink-0">
+        <div className="flex items-center gap-3 h-9 px-3 rounded-lg border border-[var(--bg-border)] bg-[var(--bg-card)] text-[13px]">
+          {parts && (
+            <span className="hidden sm:inline tabular-nums text-[var(--text-primary)]">
+              {parts.hour}:{parts.minute}:{parts.second} {parts.dayPeriod}
+              <span className="text-[var(--text-secondary)]"> PKT · {parts.weekday} {parts.day} {parts.month}</span>
+            </span>
+          )}
+          {parts && <span className="hidden sm:block w-px h-4 bg-[var(--bg-border)]" />}
+          {status && style ? (
+            <span className="inline-flex items-center gap-2 font-medium" style={{ color: tone }}>
+              <span className="relative flex w-2 h-2">
+                {status.isOpen && <span className="absolute inset-0 rounded-full animate-ping motion-reduce:animate-none" style={{ background: `rgb(${style.rgb})`, opacity: 0.5 }} />}
+                <span className="relative w-2 h-2 rounded-full" style={{ background: `rgb(${style.rgb})` }} />
+              </span>
+              {(status.label ?? '').toLowerCase().replace(/^\w/, c => c.toUpperCase())}
+            </span>
+          ) : <span className="w-24 h-3 rounded bg-[var(--bg-hover)]" />}
+        </div>
+        {status?.nextOpen && <span className="text-[12px] text-[var(--text-secondary)]">Opens {status.nextOpen}</span>}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -119,14 +149,12 @@ export function MarketClockPill() {
 
 export default function MarketStatusBanner() {
   return (
-    <div className="flex items-center justify-between gap-x-3 gap-y-3 flex-wrap lg:flex-nowrap">
+    <div className="flex items-end justify-between gap-x-6 gap-y-4 flex-wrap lg:flex-nowrap pt-2">
       <div className="min-w-0">
-        <h1 className="text-base sm:text-xl font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-          Market Overview
+        <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-normal truncate text-[var(--text-primary)]`}>
+          Market overview
         </h1>
-        <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-          Pakistan Stock Exchange · Live Data
-        </p>
+        <p className="mt-2 text-[14px] text-[var(--text-secondary)]">Pakistan Stock Exchange, live prices</p>
       </div>
 
       {/* Phones: search lives in the navbar instead */}
@@ -134,7 +162,7 @@ export default function MarketStatusBanner() {
         <StockSearch />
       </div>
 
-      <MarketClockPill />
+      <MarketClockPill variant="editorial" />
     </div>
   )
 }
