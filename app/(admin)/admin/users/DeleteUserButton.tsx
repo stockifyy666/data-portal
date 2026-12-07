@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Trash2, X, AlertTriangle } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
+import { serif, FOCUS, PANEL } from '@/lib/ui/editorial'
 import { useRouter } from 'next/navigation'
 
 type Props = {
@@ -43,83 +44,43 @@ export default function DeleteUserButton({ userId, userEmail, viewerRole, target
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        title="Delete user"
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
-          color: 'var(--text-muted)', borderRadius: 4, transition: 'color .15s, background .15s',
-        }}
-        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#ef4444'; (e.currentTarget as HTMLElement).style.background = 'rgba(239,68,68,.1)' }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.background = 'none' }}
-      >
-        <Trash2 size={14} />
+      <button onClick={() => setOpen(true)} title="Delete user" aria-label={`Delete ${userEmail}`}
+        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[#dc2626] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}>
+        <Trash2 size={16} strokeWidth={1.5} />
       </button>
 
       {/* Confirmation modal */}
       {open && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 200,
-          background: 'rgba(0,0,0,.55)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          padding: 16,
-        }} onClick={() => !loading && setOpen(false)}>
-          <div
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50"
+          onClick={() => !loading && setOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby={`del-${userId}`}
             onClick={e => e.stopPropagation()}
-            style={{
-              background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
-              borderRadius: 8, padding: 28, width: '100%', maxWidth: 420,
-              display: 'flex', flexDirection: 'column', gap: 20,
-            }}
-          >
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 6, background: 'rgba(239,68,68,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <AlertTriangle size={18} color="#ef4444" />
-                </div>
-                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>Delete User</span>
-              </div>
-              <button onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4 }}>
-                <X size={16} />
+            className={`${PANEL} w-full max-w-md p-6 flex flex-col gap-5 text-left`}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 id={`del-${userId}`} className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete user</h2>
+              <button onClick={() => setOpen(false)} aria-label="Close"
+                className={`w-8 h-8 -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Body */}
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              Are you sure you want to permanently delete <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong>?
-              <br /><br />
-              <span style={{ color: '#ef4444', fontWeight: 500 }}>This cannot be undone.</span> All their data and watchlists will be removed.
+            <div className="text-[14px] leading-relaxed text-[var(--text-secondary)] whitespace-normal">
+              <p>Permanently delete <span className="font-medium text-[var(--text-primary)]">{userEmail}</span>?</p>
+              <p className="mt-3">Their data and watchlists are removed. <span className="text-[#dc2626]">This cannot be undone.</span></p>
             </div>
 
             {error && (
-              <div style={{ fontSize: 12, color: '#ef4444', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 4, padding: '8px 12px' }}>
-                {error}
-              </div>
+              <p className="text-[13px] text-[#dc2626] rounded-lg border border-[#dc2626]/25 bg-[#dc2626]/5 px-3 py-2">{error}</p>
             )}
 
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button
-                onClick={() => setOpen(false)}
-                disabled={loading}
-                style={{
-                  padding: '8px 18px', borderRadius: 5, fontSize: 13, fontWeight: 500, cursor: 'pointer',
-                  background: 'var(--bg-hover)', border: '1px solid var(--bg-border)', color: 'var(--text-secondary)',
-                }}
-              >
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setOpen(false)} disabled={loading}
+                className={`h-9 px-4 rounded-lg text-[14px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}>
                 Cancel
               </button>
-              <button
-                onClick={handleDelete}
-                disabled={loading}
-                style={{
-                  padding: '8px 18px', borderRadius: 5, fontSize: 13, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer',
-                  background: loading ? 'rgba(239,68,68,.5)' : '#ef4444', border: 'none', color: 'white',
-                  opacity: loading ? .7 : 1,
-                }}
-              >
-                {loading ? 'Deleting…' : 'Delete User'}
+              <button onClick={handleDelete} disabled={loading}
+                className={`h-9 px-4 rounded-lg text-[14px] font-medium bg-[#dc2626] text-white hover:bg-[#b91c1c] transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${FOCUS}`}>
+                {loading ? 'Deleting' : 'Delete user'}
               </button>
             </div>
           </div>

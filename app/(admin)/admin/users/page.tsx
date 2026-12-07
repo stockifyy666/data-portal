@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { listAllAuthUsers }    from '@/lib/supabase/allUsers'
 import CreateUserModal         from './CreateUserModal'
 import UsersTable              from './UsersTable'
+import { serif }               from '@/lib/ui/editorial'
 
 // Reads the login cookies on every request — never prerender
 export const dynamic = 'force-dynamic'
@@ -58,15 +59,14 @@ export default async function UsersPage() {
     })
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>User Management</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Manage accounts, roles and access</p>
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-tight font-normal text-[var(--text-primary)]`}>Users</h1>
+          <p className="text-[14px] mt-1 text-[var(--text-secondary)]">Accounts, roles and access</p>
         </div>
         <CreateUserModal viewerRole={currentRole!} />
-      </div>
+      </header>
 
       <UsersTable users={users} viewerRole={currentRole!} viewerId={currentId} />
 

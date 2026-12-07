@@ -4,10 +4,8 @@
 // screenshots, and a status for each item (new / read / resolved).
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  MessageSquareText, RefreshCw, Loader2, X, Search, Inbox,
-  Mail, Eye, CheckCircle2, Layers, MapPin, StickyNote, Trash2, Reply, type LucideIcon,
-} from 'lucide-react'
+import { RefreshCw, Loader2, X, Search, MessageSquare, Trash2 } from 'lucide-react'
+import { serif, FIG, PANEL, FOCUS, RAISED, EASE, ACCENT } from '@/lib/ui/editorial'
 import toast from 'react-hot-toast'
 import FeedbackThread from '@/components/feedback/FeedbackThread'
 import { CATEGORY_META, STATUS_META, fmtFeedbackDate, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback/meta'
@@ -17,9 +15,6 @@ type Item = {
   status: FeedbackStatus; created_at: string; screenshotUrls: string[]
   admin_note: string | null; admin_note_at: string | null
 }
-
-const AVATAR_COLORS = ['#FEA500', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2']
-const avatarColor = (s: string) => AVATAR_COLORS[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLORS.length]
 
 function timeAgo(s: string) {
   const m = Math.round((Date.now() - new Date(s).getTime()) / 60000)
@@ -112,54 +107,86 @@ export default function AdminFeedbackPage() {
       (!s || i.message.toLowerCase().includes(s) || (i.user_email ?? '').toLowerCase().includes(s)))
   }, [items, status, cat, q])
 
-  const STATS: { key: '' | FeedbackStatus; label: string; value: number; color: string; icon: LucideIcon }[] = [
-    { key: '',         label: 'Total',     value: counts.all,      color: '#FEA500', icon: Layers },
-    { key: 'new',      label: 'New',       value: counts.new,      color: STATUS_META.new.color,      icon: Mail },
-    { key: 'read',     label: 'In review', value: counts.read,     color: STATUS_META.read.color,     icon: Eye },
-    { key: 'resolved', label: 'Resolved',  value: counts.resolved, color: STATUS_META.resolved.color, icon: CheckCircle2 },
+  const STATS: { key: '' | FeedbackStatus; label: string; value: number; dot?: string }[] = [
+    { key: '',         label: 'All feedback', value: counts.all },
+    { key: 'new',      label: 'New',          value: counts.new,      dot: STATUS_META.new.color },
+    { key: 'read',     label: 'Read',         value: counts.read,     dot: STATUS_META.read.color },
+    { key: 'resolved', label: 'Resolved',     value: counts.resolved, dot: STATUS_META.resolved.color },
   ]
 
-  return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff', boxShadow: '0 6px 18px rgba(254,165,0,0.28)' }}>
-            <MessageSquareText size={21} strokeWidth={2.2} />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>Client Feedback</h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              Messages and screenshots from users · visible to admins only
-            </p>
-          </div>
-        </div>
-        <button onClick={load} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold"
-          style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)', background: 'var(--bg-card)' }}>
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-        </button>
-      </div>
+  const QUIET_ICON = `w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[var(--bg-border)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`
+  const seg = (on: boolean) =>
+    `px-2.5 h-7 rounded-md text-[12px] whitespace-nowrap transition-colors duration-150 ${EASE} ${FOCUS} ${
+      on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`
 
-      {/* Stats (click to filter) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {STATS.map(({ key, label, value, color, icon: Icon }) => {
+  const Topic = ({ c }: { c: { label: string; color: string } }) => (
+    <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap text-[var(--text-secondary)]">
+      <span className="w-2 h-2 rounded-full shrink-0" style={{ background: c.color }} aria-hidden />{c.label}
+    </span>
+  )
+  const Avatar = ({ who }: { who: string }) => (
+    <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-[12px] font-medium bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--bg-border)]">
+      {who[0]?.toUpperCase()}
+    </span>
+  )
+  const StatusSeg = ({ it, full }: { it: Item; full?: boolean }) => (
+    <div className={`${full ? 'flex flex-1' : 'inline-flex'} gap-0.5 p-0.5 rounded-lg bg-[var(--bg-hover)]`} role="group" aria-label="Status">
+      {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
+        const on = it.status === s
+        return (
+          <button key={s} onClick={() => !on && changeStatus(it.id, s)} aria-pressed={on} className={`${seg(on)} ${full ? 'flex-1' : ''}`}>
+            {STATUS_META[s].admin}
+          </button>
+        )
+      })}
+    </div>
+  )
+  const Actions = ({ it }: { it: Item }) => (
+    <div className="flex gap-1.5">
+      <button onClick={() => setViewFor(it)} title="Conversation" aria-label="Open conversation"
+        className={`${QUIET_ICON} ${it.admin_note ? ACCENT : 'text-[var(--text-secondary)]'}`}>
+        <MessageSquare size={16} strokeWidth={1.5} />
+      </button>
+      <button onClick={() => setDelFor(it)} title="Delete" aria-label="Delete feedback"
+        className={`${QUIET_ICON} text-[var(--text-secondary)] hover:text-[#dc2626]`}>
+        <Trash2 size={16} strokeWidth={1.5} />
+      </button>
+    </div>
+  )
+  const ViewLink = ({ it }: { it: Item }) => (
+    <button onClick={() => setViewFor(it)}
+      className={`mt-1 text-[13px] rounded ${ACCENT} hover:underline underline-offset-4 ${FOCUS}`}>
+      View conversation
+    </button>
+  )
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <header className="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-tight font-normal text-[var(--text-primary)]`}>Feedback</h1>
+          <p className="text-[14px] mt-1 text-[var(--text-secondary)]">Messages and screenshots from users, visible to admins only</p>
+        </div>
+        <button onClick={load}
+          className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg text-[14px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}>
+          <RefreshCw size={16} strokeWidth={1.5} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
+      </header>
+
+      {/* Counts (click to filter) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+        {STATS.map(({ key, label, value, dot }) => {
           const on = status === key
           return (
-            <button key={label} onClick={() => setStatus(key)}
-              className="text-left rounded-xl border p-3 sm:p-4 flex items-center gap-3 transition-all min-w-0"
-              style={{
-                background: 'var(--bg-card)',
-                borderColor: on ? color : 'var(--bg-border)',
-                boxShadow: on ? `0 0 0 3px ${color}22` : 'none',
-              }}>
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${color}1c`, color }}>
-                <Icon size={19} strokeWidth={2.2} />
-              </span>
-              <div>
-                <p className="text-2xl font-bold leading-none font-number" style={{ color: 'var(--text-primary)' }}>{value}</p>
-                <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</p>
-              </div>
+            <button key={label} onClick={() => setStatus(key)} aria-pressed={on}
+              className={`relative text-left p-4 sm:p-5 min-w-0 transition-colors duration-150 ${FOCUS} ${on ? 'bg-[var(--bg-card)]' : 'bg-[var(--bg-card)] hover:bg-[var(--bg-hover)]'}`}>
+              {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-[#FEA500]" aria-hidden />}
+              <p className={`flex items-center gap-2 text-[13px] ${on ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
+                {dot && <span className="w-2 h-2 rounded-full" style={{ background: dot }} aria-hidden />}
+                {label}
+              </p>
+              <p className={`${FIG} text-[28px] leading-tight mt-1 text-[var(--text-primary)]`}>{value.toLocaleString()}</p>
             </button>
           )
         })}
@@ -167,32 +194,37 @@ export default function AdminFeedbackPage() {
 
       {/* Toolbar: search + topic */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search message or email…"
-            className="w-full rounded-xl border pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#FEA500]"
-            style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }} />
-        </div>
-        <div className="flex gap-1 p-1 rounded-xl overflow-x-auto max-w-full" style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
-          {([['', 'All topics', '#FEA500'], ...Object.entries(CATEGORY_META).map(([k, v]) => [k, v.label, v.color])] as [string, string, string][])
-            .map(([k, label, color]) => (
-              <button key={k || 'all'} onClick={() => setCat(k as '' | FeedbackCategory)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors"
-                style={cat === k ? { background: color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                {label}
-              </button>
-            ))}
+        <label className="relative flex-1 min-w-[220px]">
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search message or email" aria-label="Search feedback"
+            className="w-full h-9 rounded-lg border pl-9 pr-3 text-[14px] outline-none bg-[var(--bg-card)] border-[var(--bg-border)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FEA500]" />
+        </label>
+        <div className="flex gap-1 p-1 rounded-xl overflow-x-auto max-w-full bg-[var(--bg-hover)]" role="group" aria-label="Topic">
+          {([['', 'All topics', ''], ...Object.entries(CATEGORY_META).map(([k, v]) => [k, v.label, v.color])] as [string, string, string][])
+            .map(([k, label, color]) => {
+              const on = cat === k
+              return (
+                <button key={k || 'all'} onClick={() => setCat(k as '' | FeedbackCategory)} aria-pressed={on}
+                  className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors duration-150 ${FOCUS} ${
+                    on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+                  {color && <span className="w-2 h-2 rounded-full" style={{ background: color }} aria-hidden />}
+                  {label}
+                </button>
+              )
+            })}
         </div>
       </div>
 
       {/* List */}
       {loading && items.length === 0 ? (
-        <div className="py-20 flex justify-center"><Loader2 size={22} className="animate-spin" style={{ color: '#FEA500' }} /></div>
+        <div className="py-20 flex justify-center"><Loader2 size={20} strokeWidth={1.5} className="animate-spin text-[var(--text-muted)]" /></div>
       ) : shown.length === 0 ? (
-        <div className="rounded-xl border py-16 text-center" style={{ borderColor: 'var(--bg-border)', background: 'var(--bg-card)' }}>
-          <Inbox size={30} className="mx-auto mb-2" style={{ color: 'var(--text-muted)' }} />
-          <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <div className={`${PANEL} py-16 text-center`}>
+          <p className={`${serif.className} text-[20px] text-[var(--text-primary)]`}>
             {items.length === 0 ? 'No feedback yet' : 'Nothing matches these filters'}
+          </p>
+          <p className="text-[13px] mt-1 text-[var(--text-muted)]">
+            {items.length === 0 ? 'Messages from users will appear here' : 'Try another status, topic or search'}
           </p>
         </div>
       ) : (
@@ -203,36 +235,27 @@ export default function AdminFeedbackPage() {
             const c   = CATEGORY_META[it.category] ?? CATEGORY_META.other
             const who = it.user_email ?? 'Unknown user'
             return (
-              <div key={it.id} className="rounded-xl border p-4 space-y-3"
-                style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)' }}>
+              <div key={it.id} className={`${PANEL} p-4 space-y-3`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white"
-                      style={{ background: avatarColor(who) }}>{who[0]?.toUpperCase()}</span>
+                    <Avatar who={who} />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{who}</p>
-                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }} title={fmtFeedbackDate(it.created_at)}>
-                        {timeAgo(it.created_at)}{it.page ? ` · ${it.page}` : ''}
+                      <p className="text-[14px] font-medium truncate text-[var(--text-primary)]">{who}</p>
+                      <p className="text-[12px] text-[var(--text-muted)]" title={fmtFeedbackDate(it.created_at)}>
+                        {timeAgo(it.created_at)}{it.page ? `, ${it.page}` : ''}
                       </p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0" style={{ background: `${c.color}1f`, color: c.color }}>
-                    {c.label}
-                  </span>
+                  <Topic c={c} />
                 </div>
-                <p dir="auto" className="text-sm break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-                {(
-
-                  <button onClick={() => setViewFor(it)}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
-                    <Eye size={12} /> View conversation
-                  </button>
-                )}
+                <div>
+                  <p dir="auto" className="text-[14px] break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1 text-[var(--text-primary)]">{it.message}</p>
+                  <ViewLink it={it} />
+                </div>
                 {it.screenshotUrls.length > 0 && (
                   <div className="flex gap-2 flex-wrap">
                     {it.screenshotUrls.map((u, i) => (
-                      <button key={u} onClick={() => setPreview(u)} className="w-14 h-14 rounded-lg overflow-hidden border"
-                        style={{ borderColor: 'var(--bg-border)' }}>
+                      <button key={u} onClick={() => setPreview(u)} className={`w-14 h-14 rounded-lg overflow-hidden border border-[var(--bg-border)] ${FOCUS}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={u} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
                       </button>
@@ -240,51 +263,28 @@ export default function AdminFeedbackPage() {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                <div className="flex-1 flex gap-0.5 p-0.5 rounded-lg" style={{ background: 'var(--bg-hover)' }}>
-                  {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
-                    const on = it.status === s
-                    return (
-                      <button key={s} onClick={() => !on && changeStatus(it.id, s)}
-                        className="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors"
-                        style={on ? { background: STATUS_META[s].color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                        {STATUS_META[s].admin}
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="flex gap-1.5">
-                          <button onClick={() => setViewFor(it)} title="Conversation"
-                            className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
-                            style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
-                            <StickyNote size={14} />
-                          </button>
-                          <button onClick={() => setDelFor(it)} title="Delete"
-                            className="p-1.5 rounded-lg border transition-colors hover:border-red-500 hover:text-red-500"
-                            style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+                  <StatusSeg it={it} full />
+                  <Actions it={it} />
                 </div>
               </div>
             )
           })}
-          <p className="text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>Showing {shown.length} of {items.length}</p>
+          <p className="text-center text-[12px] tabular-nums text-[var(--text-muted)]">Showing {shown.length} of {items.length}</p>
         </div>
 
         {/* Tablet / desktop: table */}
-        <div className="hidden md:block rounded-xl border overflow-hidden" style={{ borderColor: 'var(--bg-border)', background: 'var(--bg-card)' }}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[980px]">
+        <section className={`hidden md:block ${PANEL} overflow-hidden`}>
+          <div className="overflow-x-auto p-4 sm:px-5 pb-0">
+            <table className="w-full text-[14px] min-w-[980px] border-collapse">
               <thead>
-                <tr className="text-left text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: 'var(--text-secondary)', background: 'var(--bg-hover)' }}>
-                  <th className="px-4 py-3 w-[22%]">User</th>
-                  <th className="px-4 py-3 w-[10%]">Topic</th>
-                  <th className="px-4 py-3">Message</th>
-                  <th className="px-4 py-3 w-[12%]">Screenshots</th>
-                  <th className="px-4 py-3 w-[11%]">Received</th>
-                  <th className="px-4 py-3 w-[190px]">Status</th>
-                  <th className="px-4 py-3 w-[90px]">Actions</th>
+                <tr className="text-left text-[12px] bg-[var(--bg-hover)] text-[var(--text-secondary)]">
+                  <th className="px-3 py-2.5 font-normal w-[22%] rounded-l-lg">User</th>
+                  <th className="px-3 py-2.5 font-normal w-[10%]">Topic</th>
+                  <th className="px-3 py-2.5 font-normal">Message</th>
+                  <th className="px-3 py-2.5 font-normal w-[12%]">Screenshots</th>
+                  <th className="px-3 py-2.5 font-normal w-[11%]">Received</th>
+                  <th className="px-3 py-2.5 font-normal w-[200px]">Status</th>
+                  <th className="px-3 py-2.5 font-normal w-[90px] rounded-r-lg"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -292,136 +292,88 @@ export default function AdminFeedbackPage() {
                   const c  = CATEGORY_META[it.category] ?? CATEGORY_META.other
                   const who = it.user_email ?? 'Unknown user'
                   return (
-                    <tr key={it.id} className="align-top border-t transition-colors hover:bg-[var(--bg-hover)]"
-                      style={{ borderColor: 'var(--bg-border)' }}>
-                      <td className="px-4 py-3">
+                    <tr key={it.id} className="align-top border-b border-[var(--bg-border)] last:border-b-0 transition-colors duration-150 hover:bg-[var(--bg-hover)]">
+                      <td className="px-3 py-3">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white"
-                            style={{ background: avatarColor(who) }}>
-                            {who[0]?.toUpperCase()}
-                          </span>
+                          <Avatar who={who} />
                           <div className="min-w-0">
-                            <p className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{who}</p>
-                            {it.page && (
-                              <p className="flex items-center gap-1 text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                                <MapPin size={10} /> {it.page}
-                              </p>
-                            )}
+                            <p className="font-medium truncate text-[var(--text-primary)]">{who}</p>
+                            {it.page && <p className="text-[12px] truncate text-[var(--text-muted)]">{it.page}</p>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap"
-                          style={{ background: `${c.color}1f`, color: c.color }}>
-                          {c.label}
-                        </span>
+                      <td className="px-3 py-3"><Topic c={c} /></td>
+                      <td className="px-3 py-3">
+                        <p dir="auto" className="break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1 text-[var(--text-primary)]">{it.message}</p>
+                        <ViewLink it={it} />
                       </td>
-                      <td className="px-4 py-3">
-                        <p dir="auto" className="break-words leading-relaxed [&:dir(rtl)]:leading-[2.2] line-clamp-1" style={{ color: 'var(--text-primary)' }}>{it.message}</p>
-                        {(
-
-                  <button onClick={() => setViewFor(it)}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold hover:underline" style={{ color: '#d97706' }}>
-                    <Eye size={12} /> View conversation
-                  </button>
-                )}
-                      </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         {it.screenshotUrls.length > 0 ? (
                           <div className="flex gap-1.5 flex-wrap">
                             {it.screenshotUrls.map((u, i) => (
                               <button key={u} onClick={() => setPreview(u)}
-                                className="w-10 h-10 rounded-md overflow-hidden border hover:opacity-90 transition-opacity"
-                                style={{ borderColor: 'var(--bg-border)' }} title={`Screenshot ${i + 1}`}>
+                                className={`w-10 h-10 rounded-md overflow-hidden border border-[var(--bg-border)] hover:opacity-90 transition-opacity ${FOCUS}`}
+                                title={`Screenshot ${i + 1}`}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={u} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
                               </button>
                             ))}
                           </div>
-                        ) : <span className="text-xs" style={{ color: 'var(--text-muted)' }}>—</span>}
+                        ) : <span className="text-[13px] text-[var(--text-muted)]">None</span>}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{timeAgo(it.created_at)}</p>
-                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{fmtFeedbackDate(it.created_at)}</p>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <p className="text-[13px] text-[var(--text-primary)]">{timeAgo(it.created_at)}</p>
+                        <p className="text-[12px] text-[var(--text-muted)]">{fmtFeedbackDate(it.created_at)}</p>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="inline-flex gap-0.5 p-0.5 rounded-lg" style={{ background: 'var(--bg-hover)' }}>
-                          {(Object.keys(STATUS_META) as FeedbackStatus[]).map(s => {
-                            const on = it.status === s
-                            return (
-                              <button key={s} onClick={() => !on && changeStatus(it.id, s)}
-                                className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors"
-                                style={on ? { background: STATUS_META[s].color, color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                                {STATUS_META[s].admin}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex gap-1.5">
-                          <button onClick={() => setViewFor(it)} title="Conversation"
-                            className="p-1.5 rounded-lg border transition-colors hover:border-[#FEA500]"
-                            style={{ borderColor: 'var(--bg-border)', color: it.admin_note ? '#d97706' : 'var(--text-secondary)' }}>
-                            <StickyNote size={14} />
-                          </button>
-                          <button onClick={() => setDelFor(it)} title="Delete"
-                            className="p-1.5 rounded-lg border transition-colors hover:border-red-500 hover:text-red-500"
-                            style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
+                      <td className="px-3 py-3"><StatusSeg it={it} /></td>
+                      <td className="px-3 py-3"><Actions it={it} /></td>
                     </tr>
                   )
                 })}
               </tbody>
             </table>
           </div>
-          <p className="px-4 py-2.5 text-[11px] border-t" style={{ borderColor: 'var(--bg-border)', color: 'var(--text-muted)' }}>
+          <p className="px-5 py-3 text-[12px] tabular-nums text-[var(--text-muted)]">
             Showing {shown.length} of {items.length}
           </p>
-        </div>
+        </section>
         </>
       )}
 
       {/* Note editor */}
       {noteFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => !busy && setNoteFor(null)}>
-          <div className="w-full max-w-lg rounded-2xl shadow-2xl p-5 space-y-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
-            onClick={e => e.stopPropagation()}>
+          <div className={`${PANEL} w-full max-w-lg p-6 space-y-4`} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-                  <StickyNote size={17} style={{ color: '#FEA500' }} /> Note to user
-                </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  {noteFor.user_email ?? 'The user'} will see this note on their feedback.
+                <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Note to user</h2>
+                <p className="text-[13px] mt-0.5 text-[var(--text-secondary)]">
+                  {noteFor.user_email ?? 'The user'} will see this note on their feedback
                 </p>
               </div>
-              <button onClick={() => setNoteFor(null)} className="p-1 rounded" style={{ color: 'var(--text-secondary)' }}><X size={16} /></button>
+              <button onClick={() => setNoteFor(null)} aria-label="Close"
+                className={`w-8 h-8 -mr-1 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
+                <X size={16} strokeWidth={1.5} />
+              </button>
             </div>
-            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
-              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Their message: </span>
+            <div className="rounded-lg px-3 py-2 text-[13px] bg-[var(--bg-hover)] text-[var(--text-secondary)]">
+              <span className="text-[var(--text-primary)]">Their message: </span>
               <span className="line-clamp-3">{noteFor.message}</span>
             </div>
             <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={5} maxLength={2000} autoFocus
-              placeholder="e.g. Thanks! We have fixed this, please refresh the page."
-              className="w-full rounded-xl border px-3 py-2.5 text-sm resize-none focus:outline-none focus:border-[#FEA500]"
-              style={{ background: 'var(--bg-card)', borderColor: 'var(--bg-border)', color: 'var(--text-primary)' }} />
+              placeholder="Thanks, this is fixed now. Please refresh the page"
+              className="w-full rounded-lg border px-3 py-2.5 text-[14px] resize-none outline-none bg-[var(--bg-card)] border-[var(--bg-border)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FEA500]" />
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{noteText.length} / 2000</span>
+              <span className="text-[12px] tabular-nums text-[var(--text-muted)]">{noteText.length} / 2000</span>
               <div className="flex gap-2">
                 {noteFor.admin_note && (
                   <button onClick={() => saveNote('')} disabled={busy}
-                    className="px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-50"
-                    style={{ borderColor: 'var(--bg-border)', color: '#dc2626' }}>Remove note</button>
+                    className={`h-9 px-3 rounded-lg text-[14px] border border-[var(--bg-border)] text-[#dc2626] hover:bg-[var(--bg-hover)] disabled:opacity-50 ${FOCUS}`}>Remove note</button>
                 )}
                 <button onClick={() => saveNote(noteText)} disabled={busy || !noteText.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg,#FEA500,#986300)', color: '#fff' }}>
-                  {busy ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} Send note
+                  className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[14px] font-medium bg-[#FEA500] text-[#1f1300] hover:bg-[#f09c00] transition-colors duration-150 disabled:opacity-50 ${FOCUS}`}>
+                  {busy && <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />} Send note
                 </button>
               </div>
             </div>
@@ -431,26 +383,21 @@ export default function AdminFeedbackPage() {
 
       {/* Delete confirm */}
       {delFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => !busy && setDelFor(null)}>
-          <div className="w-full max-w-sm rounded-2xl shadow-2xl p-5 text-center" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}
-            onClick={e => e.stopPropagation()}>
-            <span className="mx-auto mb-3 w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(220,38,38,0.12)', color: '#dc2626' }}>
-              <Trash2 size={22} />
-            </span>
-            <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Delete this feedback?</p>
-            <p className="text-xs mt-1 mb-5" style={{ color: 'var(--text-secondary)' }}>
-              The message{delFor.screenshotUrls.length ? ' and its screenshots' : ''} will be permanently removed for everyone, including the user. This cannot be undone.
+          <div className={`${PANEL} w-full max-w-sm p-6`} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete this feedback?</h2>
+            <p className="text-[14px] leading-relaxed mt-2 mb-5 text-[var(--text-secondary)]">
+              The message{delFor.screenshotUrls.length ? ' and its screenshots' : ''} will be removed for everyone, including the user. <span className="text-[#dc2626]">This cannot be undone.</span>
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2 justify-end">
               <button onClick={() => setDelFor(null)} disabled={busy}
-                className="flex-1 py-2 rounded-lg text-sm font-semibold border" style={{ borderColor: 'var(--bg-border)', color: 'var(--text-secondary)' }}>
+                className={`h-9 px-4 rounded-lg text-[14px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
                 Cancel
               </button>
               <button onClick={confirmDelete} disabled={busy}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60"
-                style={{ background: '#dc2626' }}>
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete
+                className={`inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg text-[14px] font-medium text-white bg-[#dc2626] hover:bg-[#b91c1c] disabled:opacity-60 ${FOCUS}`}>
+                {busy && <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />} Delete
               </button>
             </div>
           </div>
@@ -461,18 +408,17 @@ export default function AdminFeedbackPage() {
       {viewFor && (
         <FeedbackThread id={viewFor.id} as="admin" onClose={() => setViewFor(null)}
           title={viewFor.user_email ?? 'Anonymous'}
-          subtitle={`${CATEGORY_META[viewFor.category]?.label ?? viewFor.category}${viewFor.page ? ` · ${viewFor.page}` : ''}`}
+          subtitle={`${CATEGORY_META[viewFor.category]?.label ?? viewFor.category}${viewFor.page ? `, ${viewFor.page}` : ''}`}
           message={viewFor.message} sentAt={viewFor.created_at} />
       )}
 
       {/* Full-size screenshot */}
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.75)' }} onClick={() => setPreview(null)}>
-          <button className="absolute top-4 right-4 p-2 rounded-full" style={{ background: 'rgba(255,255,255,0.15)', color: '#fff' }}
-            aria-label="Close"><X size={18} /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" onClick={() => setPreview(null)}>
+          <button className={`absolute top-4 right-4 w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/15 text-white ${FOCUS}`}
+            aria-label="Close"><X size={18} strokeWidth={1.5} /></button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt="Screenshot" className="max-w-full max-h-full rounded-lg shadow-2xl" onClick={e => e.stopPropagation()} />
+          <img src={preview} alt="Screenshot" className="max-w-full max-h-full rounded-lg" onClick={e => e.stopPropagation()} />
         </div>
       )}
     </div>

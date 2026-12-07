@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, Fragment } from 'react'
-import { Activity, Zap, Clock, AlertTriangle, CheckCircle, Database, List, RefreshCw, TrendingUp, FileText,
-  BarChart3, Building2, Bell, Newspaper, LineChart, Layers, ArrowLeftRight, Banknote, Scale, Wallet, Info, Users, Globe } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
+import { serif, FIG, PANEL, FOCUS, EASE } from '@/lib/ui/editorial'
 import type { EndpointStat } from '@/lib/utils/rateLimit'
 
 const POLL_INTERVAL = 30_000 // 30 seconds
@@ -65,8 +65,8 @@ export default function APIUsagePage() {
 
   if (!usage) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200 }}>
-        <RefreshCw size={18} style={{ color: 'var(--text-muted)', animation: 'spin 1s linear infinite' }} />
+      <div className="flex items-center justify-center h-52">
+        <RefreshCw size={18} strokeWidth={1.5} className="animate-spin text-[var(--text-muted)]" />
       </div>
     )
   }
@@ -77,15 +77,15 @@ export default function APIUsagePage() {
   const resetMins  = Math.floor((usage.resetIn % 3600) / 60)
   const isWarning  = usage.used >= 8_000
   const isDanger   = usage.used >= LIMIT
-  const statusColor = isDanger ? '#ef4444' : isWarning ? '#f59e0b' : '#22c55e'
+  const statusDot   = isDanger ? '#dc2626' : isWarning ? '#b7791f' : '#16a34a'
   const statusLabel = isDanger ? 'Limit exceeded' : isWarning ? 'Near limit' : 'Healthy'
-  const StatusIcon  = isDanger || isWarning ? AlertTriangle : CheckCircle
+  const ringColor   = isDanger ? '#dc2626' : '#FEA500'
 
   // Pace: calls so far vs time elapsed in the 24h window → projected end-of-day total
   const elapsedH   = Math.max(0.25, 24 - usage.resetIn / 3600)
   const perHour    = usage.used / elapsedH
   const projected  = Math.round(usage.used + perHour * (usage.resetIn / 3600))
-  const projColor  = projected >= LIMIT ? '#ef4444' : projected >= 8_000 ? '#f59e0b' : '#22c55e'
+  const projOver   = projected >= LIMIT
 
   // Group endpoints into categories
   type Row = EndpointStat & { label: string; variants: number; sync: boolean }
@@ -107,173 +107,173 @@ export default function APIUsagePage() {
     .sort((a, b) => b.total - a.total)
 
   const tableStats = tables ? [
-    { label: 'Income statements',  value: (tables.income_annual ?? 0),   sub: `Annual ${(tables.income_annual ?? 0).toLocaleString()} · Quarterly ${(tables.income_quarterly ?? 0).toLocaleString()}`,   icon: TrendingUp,     accent: '#3b82f6' },
-    { label: 'Balance sheets',     value: (tables.balance_annual ?? 0),  sub: `Annual ${(tables.balance_annual ?? 0).toLocaleString()} · Quarterly ${(tables.balance_quarterly ?? 0).toLocaleString()}`,  icon: Scale,          accent: '#6366f1' },
-    { label: 'Cash flow',          value: (tables.cashflow_annual ?? 0), sub: `Annual ${(tables.cashflow_annual ?? 0).toLocaleString()} · Quarterly ${(tables.cashflow_quarterly ?? 0).toLocaleString()}`, icon: Wallet,         accent: '#0ea5e9' },
-    { label: 'Fundamentals',       value: (tables.fundamentals ?? 0),      sub: 'Key metrics per company',          icon: BarChart3,      accent: '#10b981' },
-    { label: 'Profile overview',   value: (tables.profile_overview ?? 0),  sub: 'Company summary',                  icon: Building2,      accent: '#8b5cf6' },
-    { label: 'Profile detail',     value: (tables.profile_detail ?? 0),    sub: 'Board, auditors, address',         icon: Info,           accent: '#a855f7' },
-    { label: 'Shareholders',       value: (tables.shareholders ?? 0),      sub: 'Shareholding pattern',             icon: Users,          accent: '#ec4899' },
-    { label: 'Payouts',            value: (tables.payouts ?? 0),           sub: 'Companies with dividends / bonus', icon: Banknote,       accent: '#22c55e' },
-    { label: 'Insider transactions', value: (tables.insider_transactions ?? 0), sub: 'Director & major-holder trades', icon: ArrowLeftRight, accent: '#ef4444' },
-    { label: 'Announcements',      value: (tables.announcements ?? 0),     sub: 'Companies with filings stored',    icon: Bell,           accent: '#f97316' },
-    { label: 'General news',       value: (tables.news_general ?? 0),      sub: 'Articles stored (last 14 days)',            icon: Newspaper,      accent: '#06b6d4' },
-    { label: 'Sector news',        value: (tables.news_sector ?? 0),       sub: 'Sectors with news stored',         icon: Globe,          accent: '#14b8a6' },
+    { label: 'Income statements',    value: (tables.income_annual ?? 0),   sub: `Annual ${(tables.income_annual ?? 0).toLocaleString()}, quarterly ${(tables.income_quarterly ?? 0).toLocaleString()}` },
+    { label: 'Balance sheets',       value: (tables.balance_annual ?? 0),  sub: `Annual ${(tables.balance_annual ?? 0).toLocaleString()}, quarterly ${(tables.balance_quarterly ?? 0).toLocaleString()}` },
+    { label: 'Cash flow',            value: (tables.cashflow_annual ?? 0), sub: `Annual ${(tables.cashflow_annual ?? 0).toLocaleString()}, quarterly ${(tables.cashflow_quarterly ?? 0).toLocaleString()}` },
+    { label: 'Fundamentals',         value: (tables.fundamentals ?? 0),         sub: 'Key metrics per company' },
+    { label: 'Profile overview',     value: (tables.profile_overview ?? 0),     sub: 'Company summary' },
+    { label: 'Profile detail',       value: (tables.profile_detail ?? 0),       sub: 'Board, auditors, address' },
+    { label: 'Shareholders',         value: (tables.shareholders ?? 0),         sub: 'Shareholding pattern' },
+    { label: 'Payouts',              value: (tables.payouts ?? 0),              sub: 'Companies with dividends or bonus' },
+    { label: 'Insider transactions', value: (tables.insider_transactions ?? 0), sub: 'Director and major-holder trades' },
+    { label: 'Announcements',        value: (tables.announcements ?? 0),        sub: 'Companies with filings stored' },
+    { label: 'General news',         value: (tables.news_general ?? 0),         sub: 'Articles stored, last 14 days' },
+    { label: 'Sector news',          value: (tables.news_sector ?? 0),          sub: 'Sectors with news stored' },
   ] : [
-    { label: 'Financial data', value: fsCount, sub: 'Statements + fundamentals', icon: FileText,  accent: '#3b82f6' },
-    { label: 'Content',        value: scCount, sub: 'Profiles, news, announcements', icon: Newspaper, accent: '#06b6d4' },
+    { label: 'Financial data', value: fsCount, sub: 'Statements and fundamentals' },
+    { label: 'Content',        value: scCount, sub: 'Profiles, news, announcements' },
   ]
 
   // Ring gauge
   const R = 64, C = 2 * Math.PI * R
 
+  const kpis = [
+    { label: 'Used today',      value: usage.used.toLocaleString(),      sub: `${perHour.toFixed(0)} per hour on average` },
+    { label: 'Remaining',       value: usage.remaining.toLocaleString(), sub: 'Before overage charges' },
+    { label: 'Projected today', value: projected.toLocaleString(),       sub: projOver ? 'Over the daily limit' : 'At the current pace', warn: projOver },
+    { label: 'Resets in',       value: `${resetHours}h ${resetMins}m`,   sub: 'Rolling 24-hour window' },
+  ]
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-bold" style={{ color: 'var(--text-primary)' }}>API Usage</h1>
-          <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Capital Stake API · 10,000 requests/day · PKR 10 per extra request
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-tight font-normal text-[var(--text-primary)]`}>API usage</h1>
+          <p className="text-[14px] mt-1 text-[var(--text-secondary)]">
+            Capital Stake API, 10,000 requests a day, PKR 10 per extra request
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-lg"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', color: offline ? '#ef4444' : 'var(--text-secondary)' }}>
-            <span className="w-2 h-2 rounded-full" style={{ background: offline ? '#ef4444' : '#22c55e', animation: 'pulse 2s ease-in-out infinite' }} />
-            {offline ? `Connection lost · retrying in ${countdown}s` : `Live · next refresh ${countdown}s`}
-            {lastFetch && !offline && <span style={{ color: 'var(--text-muted)' }}>· {lastFetch}</span>}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className={`inline-flex items-center gap-2 text-[13px] tabular-nums ${offline ? 'text-[#dc2626]' : 'text-[var(--text-secondary)]'}`}>
+            <span className={`w-2 h-2 rounded-full ${offline ? 'bg-[#dc2626]' : 'bg-[#16a34a]'}`} aria-hidden />
+            {offline ? `Connection lost, retrying in ${countdown}s` : `Live, next refresh in ${countdown}s`}
+            {lastFetch && !offline && <span className="text-[var(--text-muted)]">{lastFetch}</span>}
           </span>
           <button onClick={() => fetchData()} disabled={loading} title="Refresh now"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', opacity: loading ? 0.6 : 1 }}>
-            <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+            className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg text-[14px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 disabled:opacity-60 ${FOCUS}`}>
+            <RefreshCw size={16} strokeWidth={1.5} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Hero: gauge + KPIs */}
-      <div className="rounded-xl p-5 sm:p-6 grid gap-6 lg:grid-cols-[auto_1fr] items-center"
-        style={{ background: `linear-gradient(135deg, ${statusColor}14, var(--bg-card) 45%)`, border: '1px solid var(--bg-border)' }}>
-        <div className="relative mx-auto" style={{ width: 168, height: 168 }}>
-          <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90">
-            <circle cx="80" cy="80" r={R} fill="none" stroke="var(--bg-border)" strokeWidth="14" />
-            <circle cx="80" cy="80" r={R} fill="none" stroke={statusColor} strokeWidth="14" strokeLinecap="round"
-              strokeDasharray={`${(Math.max(pct, 0.5) / 100) * C} ${C}`} style={{ transition: 'stroke-dasharray .6s ease' }} />
+      {/* Budget: gauge + figures */}
+      <section className={`${PANEL} p-5 sm:p-6 grid gap-6 lg:grid-cols-[auto_1fr] items-center`}>
+        <div className="relative mx-auto w-[168px] h-[168px]">
+          <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" aria-hidden>
+            <circle cx="80" cy="80" r={R} fill="none" stroke="var(--bg-border)" strokeWidth="12" />
+            <circle cx="80" cy="80" r={R} fill="none" stroke={ringColor} strokeWidth="12" strokeLinecap="round"
+              strokeDasharray={`${(Math.max(pct, 0.5) / 100) * C} ${C}`}
+              className={`transition-[stroke-dasharray] duration-500 ${EASE}`} />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[30px] font-extrabold leading-none font-number tabular-nums" style={{ color: 'var(--text-primary)' }}>
-              {usage.used.toLocaleString()}
-            </span>
-            <span className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>of 10,000 today</span>
-            <span className="text-[11px] font-bold mt-1" style={{ color: statusColor }}>{pct.toFixed(1)}%</span>
+            <span className={`${FIG} text-[30px] leading-none text-[var(--text-primary)]`}>{usage.used.toLocaleString()}</span>
+            <span className="text-[12px] mt-1.5 text-[var(--text-secondary)]">of 10,000 today</span>
+            <span className={`${FIG} text-[13px] mt-0.5 text-[var(--text-muted)]`}>{pct.toFixed(1)}%</span>
           </div>
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2">
-              <Zap size={18} color="#FEA500" />
-              <span className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Daily request budget</span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full"
-              style={{ color: statusColor, background: `${statusColor}1a`, border: `1px solid ${statusColor}40` }}>
-              <StatusIcon size={13} /> {statusLabel}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Daily request budget</h2>
+            <span className="inline-flex items-center gap-2 text-[13px] text-[var(--text-primary)]">
+              <span className="w-2 h-2 rounded-full" style={{ background: statusDot }} aria-hidden />
+              {statusLabel}
             </span>
           </div>
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <Kpi icon={Activity}    label="Used today"      value={usage.used.toLocaleString()}      sub={`${perHour.toFixed(0)} per hour on average`} color="#FEA500" />
-            <Kpi icon={CheckCircle} label="Remaining"       value={usage.remaining.toLocaleString()} sub="Before overage charges"                       color="#22c55e" />
-            <Kpi icon={TrendingUp}  label="Projected today" value={projected.toLocaleString()}       sub={projected >= LIMIT ? 'Over the daily limit' : 'At the current pace'} color={projColor} />
-            <Kpi icon={Clock}       label="Resets in"       value={`${resetHours}h ${resetMins}m`}   sub="Rolling 24-hour window"                        color="#60a5fa" />
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-px rounded-xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+            {kpis.map(k => (
+              <div key={k.label} className="bg-[var(--bg-card)] p-4 min-w-0">
+                <p className="text-[13px] text-[var(--text-secondary)]">{k.label}</p>
+                <p className={`${FIG} text-[24px] leading-tight mt-1 ${k.warn ? 'text-[#dc2626]' : 'text-[var(--text-primary)]'}`}>{k.value}</p>
+                <p className="text-[12px] mt-1 truncate text-[var(--text-muted)]">{k.sub}</p>
+              </div>
+            ))}
           </div>
           {isDanger && (
-            <p className="mt-3 text-[13px] font-semibold px-3 py-2 rounded-lg"
-              style={{ color: '#ef4444', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
-              Overage so far: PKR {((usage.used - LIMIT) * 10).toLocaleString()} ({(usage.used - LIMIT).toLocaleString()} extra requests × PKR 10)
+            <p className="mt-3 text-[13px] px-3 py-2 rounded-lg text-[#dc2626] bg-[#dc2626]/5 border border-[#dc2626]/25 tabular-nums">
+              Overage so far: PKR {((usage.used - LIMIT) * 10).toLocaleString()} ({(usage.used - LIMIT).toLocaleString()} extra requests at PKR 10)
             </p>
           )}
         </div>
-      </div>
+      </section>
 
       {/* Category summary */}
       {grouped.length > 0 && (
-        <div className="rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Calls by category</span>
-            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>today</span>
+        <section className={`${PANEL} p-5 sm:p-6`}>
+          <div className="flex items-baseline justify-between gap-3 mb-4">
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Calls by category</h2>
+            <span className="text-[13px] text-[var(--text-muted)]">Today</span>
           </div>
-          <div className="flex h-3 rounded-full overflow-hidden" style={{ background: 'var(--bg-border)' }}>
+          <div className="flex h-2.5 rounded-full overflow-hidden gap-px bg-[var(--bg-border)]">
             {grouped.map(g => (
               <div key={g.cat.key} title={`${g.cat.label}: ${g.total}`}
                 style={{ width: `${(g.total / Math.max(1, usage.used)) * 100}%`, background: g.cat.color }} />
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-3">
             {grouped.map(g => (
-              <span key={g.cat.key} className="inline-flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: g.cat.color }} />
+              <span key={g.cat.key} className="inline-flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                <span className="w-2 h-2 rounded-full" style={{ background: g.cat.color }} aria-hidden />
                 {g.cat.label}
-                <b className="font-number" style={{ color: 'var(--text-primary)' }}>{g.total.toLocaleString()}</b>
-                <span style={{ color: 'var(--text-muted)' }}>({((g.total / Math.max(1, usage.used)) * 100).toFixed(0)}%)</span>
+                <span className={`${FIG} text-[var(--text-primary)]`}>{g.total.toLocaleString()}</span>
+                <span className="tabular-nums text-[var(--text-muted)]">{((g.total / Math.max(1, usage.used)) * 100).toFixed(0)}%</span>
               </span>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Endpoint breakdown, grouped */}
-      <div className="rounded-xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-        <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-          <List size={15} color="var(--text-secondary)" />
-          <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Endpoint breakdown</span>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>· resets with the daily counter</span>
+      <section className={`${PANEL} overflow-hidden`}>
+        <div className="px-5 sm:px-6 pt-5 pb-3">
+          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Endpoint breakdown</h2>
+          <p className="text-[13px] text-[var(--text-secondary)]">Resets with the daily counter</p>
         </div>
         {grouped.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No API calls recorded yet today</p>
+          <p className="px-5 py-10 text-center text-[14px] text-[var(--text-muted)]">No API calls recorded yet today</p>
         ) : (
-          <div className="overflow-auto" style={{ maxHeight: 420 }}>
-            <table className="w-full text-[13px]" style={{ minWidth: 560, borderCollapse: 'separate', borderSpacing: 0 }}>
+          <div className="overflow-auto max-h-[440px] px-5 sm:px-6 pb-4">
+            <table className="w-full min-w-[560px] text-[14px] border-separate border-spacing-0">
               <thead className="sticky top-0 z-10">
-                <tr style={{ background: 'var(--bg-hover)', boxShadow: '0 1px 0 var(--bg-border)' }}>
-                  <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Endpoint</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Calls</th>
-                  <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider w-[38%]" style={{ color: 'var(--text-secondary)' }}>Share of today</th>
+                <tr className="text-[12px] text-[var(--text-secondary)]">
+                  <th className="text-left font-normal px-3 py-2.5 bg-[var(--bg-hover)] rounded-l-lg">Endpoint</th>
+                  <th className="text-right font-normal px-3 py-2.5 bg-[var(--bg-hover)]">Calls</th>
+                  <th className="text-left font-normal px-3 py-2.5 bg-[var(--bg-hover)] rounded-r-lg w-[38%]">Share of today</th>
                 </tr>
               </thead>
               <tbody>
                 {grouped.map(g => (
                   <Fragment key={g.cat.key}>
-                    <tr style={{ borderTop: '1px solid var(--bg-border)', background: `${g.cat.color}0d` }}>
-                      <td className="px-4 py-2" colSpan={3}>
-                        <span className="inline-flex items-center gap-2 text-xs font-bold" style={{ color: g.cat.color }}>
-                          <g.cat.icon size={13} /> {g.cat.label}
-                          <span className="font-number" style={{ color: 'var(--text-secondary)' }}>· {g.total.toLocaleString()} calls</span>
+                    <tr>
+                      <td className="px-3 pt-4 pb-2 border-b border-[var(--bg-border)]" colSpan={3}>
+                        <span className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--text-primary)]">
+                          <span className="w-2 h-2 rounded-full" style={{ background: g.cat.color }} aria-hidden />
+                          {g.cat.label}
+                          <span className={`${FIG} font-normal text-[13px] text-[var(--text-muted)]`}>{g.total.toLocaleString()} calls</span>
                         </span>
                       </td>
                     </tr>
                     {g.rows.map(e => {
                       const share = usage.used > 0 ? (e.count / usage.used) * 100 : 0
                       return (
-                        <tr key={e.label + (e.sync ? '|sync' : '')} style={{ borderTop: '1px solid var(--bg-border)' }}>
-                          <td className="px-4 py-2.5 pl-9">
-                            <span className="font-mono text-xs" style={{ color: 'var(--text-primary)' }} title={e.endpoint}>{e.label}</span>
+                        <tr key={e.label + (e.sync ? '|sync' : '')} className="hover:bg-[var(--bg-hover)] transition-colors duration-150">
+                          <td className="px-3 py-2.5 pl-7 border-b border-[var(--bg-border)]">
+                            <span className="font-mono text-[12px] text-[var(--text-primary)]" title={e.endpoint}>{e.label}</span>
                             {e.variants > 1 && (
-                              <span className="ml-2 text-[10px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                                × {e.variants} {e.label.includes('sector') ? 'sectors' : 'symbols'}
+                              <span className="ml-2 text-[12px] tabular-nums text-[var(--text-muted)]">
+                                {e.variants} {e.label.includes('sector') ? 'sectors' : 'symbols'}
                               </span>
                             )}
-                            {e.sync && (
-                              <span className="ml-2 text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: 'rgba(16,185,129,0.14)', color: '#10b981' }}>SYNC</span>
-                            )}
+                            {e.sync && <span className="ml-2 text-[12px] text-[var(--text-secondary)]">Sync</span>}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-bold font-number tabular-nums" style={{ color: 'var(--text-primary)' }}>{e.count.toLocaleString()}</td>
-                          <td className="px-4 py-2.5">
-                            <div className="flex items-center gap-2.5">
-                              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-border)' }}>
-                                <div className="h-full rounded-full" style={{ width: `${Math.max(share, 1)}%`, background: g.cat.color, transition: 'width .6s ease' }} />
+                          <td className={`${FIG} px-3 py-2.5 text-right border-b border-[var(--bg-border)] text-[var(--text-primary)]`}>{e.count.toLocaleString()}</td>
+                          <td className="px-3 py-2.5 border-b border-[var(--bg-border)]">
+                            <div className="flex items-center gap-3">
+                              <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-[var(--bg-border)]">
+                                <div className={`h-full rounded-full transition-[width] duration-500 ${EASE}`} style={{ width: `${Math.max(share, 1)}%`, background: g.cat.color }} />
                               </div>
-                              <span className="text-[11px] font-number w-11 text-right" style={{ color: 'var(--text-secondary)' }}>{share.toFixed(1)}%</span>
+                              <span className="text-[12px] tabular-nums w-11 text-right text-[var(--text-secondary)]">{share.toFixed(1)}%</span>
                             </div>
                           </td>
                         </tr>
@@ -285,61 +285,50 @@ export default function APIUsagePage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Supabase storage */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <Database size={15} color="var(--text-secondary)" />
-          <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Stored in Supabase</span>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>· rows served without any API call</span>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <section>
+        <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Stored in Supabase</h2>
+        <p className="text-[13px] mb-4 text-[var(--text-secondary)]">Rows served without any API call</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
           {tableStats.map(s => (
-            <div key={s.label} className="rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-              <span className="w-8 h-8 rounded-lg flex items-center justify-center mb-3" style={{ background: `${s.accent}1f`, color: s.accent }}>
-                <s.icon size={15} />
-              </span>
-              <p className="text-2xl font-extrabold font-number tabular-nums leading-none" style={{ color: 'var(--text-primary)' }}>{(Number(s.value) || 0).toLocaleString()}</p>
-              <p className="text-[13px] font-semibold mt-1.5" style={{ color: 'var(--text-primary)' }}>{s.label}</p>
-              <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>{s.sub}</p>
+            <div key={s.label} className="bg-[var(--bg-card)] p-4 sm:p-5 min-w-0">
+              <p className="text-[13px] text-[var(--text-secondary)]">{s.label}</p>
+              <p className={`${FIG} text-[26px] leading-tight mt-1 text-[var(--text-primary)]`}>{(Number(s.value) || 0).toLocaleString()}</p>
+              <p className="text-[12px] mt-1 text-[var(--text-muted)]">{s.sub}</p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* How the budget is used */}
-      <div className="rounded-xl p-4 sm:p-5" style={{ background: 'rgba(254,165,0,0.06)', border: '1px solid rgba(254,165,0,0.22)' }}>
-        <p className="text-sm font-bold mb-3" style={{ color: '#FEA500' }}>How calls are scheduled</p>
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <section className={`${PANEL} p-5 sm:p-6`}>
+        <h2 className={`${serif.className} text-[22px] mb-4 text-[var(--text-primary)]`}>How calls are scheduled</h2>
+        <dl className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-3 text-[13px]">
           {SCHEDULE.map(([what, when]) => (
-            <div key={what} className="flex gap-2">
-              <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: '#FEA500' }} />
-              <span><b style={{ color: 'var(--text-primary)' }}>{what}</b> — {when}</span>
+            <div key={what} className="border-t border-[var(--bg-border)] pt-3">
+              <dt className="text-[var(--text-primary)]">{what}</dt>
+              <dd className="text-[var(--text-secondary)] mt-0.5">{when}</dd>
             </div>
           ))}
-        </div>
-        <p className="text-[11px] mt-3" style={{ color: 'var(--text-muted)' }}>This page refreshes every 30 seconds.</p>
-      </div>
-
-      <style>{`
-        @keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-        @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.4 } }
-      `}</style>
+        </dl>
+        <p className="text-[12px] mt-4 text-[var(--text-muted)]">This page refreshes every 30 seconds</p>
+      </section>
     </div>
   )
 }
 
-type Cat = { key: string; label: string; color: string; icon: React.ElementType }
+type Cat = { key: string; label: string; color: string }
 const CATS: (Cat & { re: RegExp })[] = [
-  { key: 'prices',   label: 'Prices & market',   color: '#FEA500', icon: Activity,  re: /market\/(tickers|quotes|stocks|quote)/ },
-  { key: 'charts',   label: 'Charts',            color: '#3b82f6', icon: LineChart, re: /intraday|chart/ },
-  { key: 'fin',      label: 'Financials',        color: '#10b981', icon: FileText,  re: /financials|fundamentals/ },
-  { key: 'profile',  label: 'Profiles',          color: '#8b5cf6', icon: Building2, re: /profile|shareholders/ },
-  { key: 'news',     label: 'News & filings',    color: '#06b6d4', icon: Newspaper, re: /news|announcement/ },
-  { key: 'corp',     label: 'Payouts & insider', color: '#22c55e', icon: Banknote,  re: /payouts|insider/ },
+  { key: 'prices',   label: 'Prices and market',   color: '#FEA500', re: /market\/(tickers|quotes|stocks|quote)/ },
+  { key: 'charts',   label: 'Charts',              color: '#5b7fa6', re: /intraday|chart/ },
+  { key: 'fin',      label: 'Financials',          color: '#4c9a8f', re: /financials|fundamentals/ },
+  { key: 'profile',  label: 'Profiles',            color: '#9a7fb0', re: /profile|shareholders/ },
+  { key: 'news',     label: 'News and filings',    color: '#8fb3d1', re: /news|announcement/ },
+  { key: 'corp',     label: 'Payouts and insider', color: '#b58b6b', re: /payouts|insider/ },
 ]
-const OTHER: Cat = { key: 'other', label: 'Other', color: '#94a3b8', icon: Layers }
+const OTHER: Cat = { key: 'other', label: 'Other', color: '#a3a3a3' }
 
 function categorize(endpoint: string): Cat {
   return CATS.find(c => c.re.test(endpoint)) ?? OTHER
@@ -349,27 +338,12 @@ function cleanEndpoint(e: string) {
 }
 
 const SCHEDULE: [string, string][] = [
-  ['Prices (tickers, quotes)', 'at most once a minute while PSX is open; none after close'],
-  ['General news + announcements', 'every hour'],
-  ['Sector news', 'every 2 hours (shared by all companies in a sector)'],
-  ['Financials + fundamentals', 'daily, overnight'],
-  ['Payouts', 'daily, 2 AM PKT'],
+  ['Prices (tickers, quotes)', 'At most once a minute while PSX is open, none after close'],
+  ['General news and announcements', 'Every hour'],
+  ['Sector news', 'Every 2 hours, shared by all companies in a sector'],
+  ['Financials and fundamentals', 'Daily, overnight'],
+  ['Payouts', 'Daily, 2 AM PKT'],
   ['Insider transactions', 'Mon–Fri, 5 PM PKT (1 call)'],
-  ['Profiles + shareholders', 'weekly, Sunday 3–5 AM PKT'],
-  ['Company pages', 'read from Supabase — no call unless data is missing'],
+  ['Profiles and shareholders', 'Weekly, Sunday 3–5 AM PKT'],
+  ['Company pages', 'Read from Supabase, no call unless data is missing'],
 ]
-
-function Kpi({ icon: Icon, label, value, sub, color }: { icon: React.ElementType; label: string; value: string; sub: string; color: string }) {
-  return (
-    <div className="rounded-xl p-3.5 min-w-0" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${color}1f`, color }}>
-          <Icon size={14} />
-        </span>
-        <span className="text-xs font-semibold truncate" style={{ color: 'var(--text-secondary)' }}>{label}</span>
-      </div>
-      <p className="text-xl font-extrabold font-number tabular-nums leading-tight" style={{ color: 'var(--text-primary)' }}>{value}</p>
-      <p className="text-[11px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</p>
-    </div>
-  )
-}

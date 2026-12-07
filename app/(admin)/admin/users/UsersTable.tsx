@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Search, Users, UserCheck, ShieldCheck, UserPlus, Mail, Radio } from 'lucide-react'
+import { Search } from 'lucide-react'
+import { FIG, PANEL, FOCUS, ACCENT, RAISED, EASE } from '@/lib/ui/editorial'
 import RoleSelect       from './RoleSelect'
 import DeleteUserButton from './DeleteUserButton'
 import { useVisiblePoll } from '@/lib/hooks/useVisiblePoll'
@@ -14,17 +15,10 @@ export type AdminUser = {
 const ROLE_FILTERS = ['all', 'user', 'admin', 'superadmin'] as const
 type RoleFilter = typeof ROLE_FILTERS[number]
 
-const AVATAR_COLORS = ['#FEA500', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#14b8a6']
-
 function initials(name: string, email: string) {
   const src = name && name !== '—' ? name : email
   const parts = src.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase()
-}
-function colorFor(id: string) {
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return AVATAR_COLORS[h % AVATAR_COLORS.length]
 }
 function relative(iso: string | null) {
   if (!iso) return 'Never'
@@ -46,42 +40,17 @@ function presenceOf(t: number | undefined, now: number): Presence {
   return d <= ONLINE_MS ? 'online' : d <= AWAY_MS ? 'away' : 'offline'
 }
 const PRESENCE_UI: Record<Presence, { label: string; dot: string; color: string }> = {
-  online:  { label: 'Online now', dot: '#22c55e', color: '#16a34a' },
-  away:    { label: 'Away',       dot: '#f59e0b', color: '#d97706' },
-  offline: { label: 'Offline',    dot: '#9ca3af', color: 'var(--text-muted)' },
+  online:  { label: 'Online now', dot: '#16a34a', color: 'text-[#16a34a]' },
+  away:    { label: 'Away',       dot: '#b7791f', color: 'text-[var(--text-secondary)]' },
+  offline: { label: 'Offline',    dot: 'var(--text-muted)', color: 'text-[var(--text-muted)]' },
 }
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
 
-function GoogleMark() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden>
-      <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
-      <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
-      <path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
-      <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z"/>
-    </svg>
-  )
-}
-
-function Stat({ icon: Icon, label, value, sub, accent }: {
-  icon: typeof Users; label: string; value: number; sub: string; accent: string
-}) {
-  return (
-    <div className="rounded-xl p-4 flex items-center gap-3.5 min-w-0"
-      style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-      <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-        style={{ background: `${accent}1f`, color: accent }}>
-        <Icon size={18} strokeWidth={2.2} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{label}</p>
-        <p className="text-2xl font-extrabold leading-tight font-number" style={{ color: 'var(--text-primary)' }}>{value}</p>
-        <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</p>
-      </div>
-    </div>
-  )
-}
+const SEG_WRAP = 'inline-flex gap-1 p-1 rounded-xl bg-[var(--bg-hover)]'
+const seg = (on: boolean) =>
+  `inline-flex items-center gap-2 h-8 px-3 rounded-lg text-[13px] transition-colors duration-150 ${EASE} ${FOCUS} ${
+    on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`
 
 export default function UsersTable({ users, viewerRole, viewerId }: {
   users: AdminUser[]; viewerRole: string; viewerId: string
@@ -138,167 +107,143 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
   const rowsShown = onlineOnly ? [...shown].sort((a, b) => (seen[b.id] ?? 0) - (seen[a.id] ?? 0)) : shown
   const activeCount = users.filter(u => pres(u.id) !== 'offline').length  // eslint-disable-line react-hooks/exhaustive-deps
 
+  const summary = [
+    { label: 'Total users',       value: stats.total,   sub: `${stats.google} via Google, ${stats.total - stats.google} via email` },
+    { label: 'Online now',        value: onlineCount,   sub: 'Active in the last 2 minutes', live: true },
+    { label: 'Active in 30 days', value: stats.active,  sub: 'Signed in during the last 30 days' },
+    { label: 'New in 30 days',    value: stats.newbies, sub: 'Joined in the last 30 days' },
+    { label: 'Admins',            value: stats.staff,   sub: 'Admin and superadmin accounts' },
+  ]
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
-        <Stat icon={Users}       label="Total users"     value={stats.total}   sub={`${stats.google} via Google · ${stats.total - stats.google} via email`} accent="#FEA500" />
-        <Stat icon={Radio}       label="Online now"      value={onlineCount}   sub="Active in the last 2 minutes" accent="#22c55e" />
-        <Stat icon={UserCheck}   label="Active (30 days)" value={stats.active}  sub="Signed in during the last 30 days" accent="#10b981" />
-        <Stat icon={UserPlus}    label="New (30 days)"   value={stats.newbies} sub="Joined in the last 30 days"       accent="#3b82f6" />
-        <Stat icon={ShieldCheck} label="Admins"          value={stats.staff}   sub="Admin and superadmin accounts"    accent="#8b5cf6" />
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-px rounded-2xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+        {summary.map((s, i) => (
+          <div key={s.label} className={`bg-[var(--bg-card)] p-5 min-w-0 ${i === summary.length - 1 ? 'col-span-2 lg:col-span-1' : ''}`}>
+            <p className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+              {s.live && <span className="w-2 h-2 rounded-full bg-[#16a34a]" aria-hidden />}
+              {s.label}
+            </p>
+            <p className={`${FIG} text-[28px] leading-tight mt-1 text-[var(--text-primary)]`}>{s.value.toLocaleString()}</p>
+            <p className="text-[12px] mt-1.5 truncate text-[var(--text-muted)]">{s.sub}</p>
+          </div>
+        ))}
       </div>
 
-      {/* View tabs */}
-      <div className="flex gap-1 p-1 rounded-xl self-start" style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)' }}>
-        {([[false, 'All users', users.length], [true, 'Online now', activeCount]] as const).map(([on, label, n]) => {
-          const sel = onlineOnly === on
-          return (
-            <button key={label} onClick={() => setOnlineOnly(on)} aria-pressed={sel}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-              style={sel ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,.15)' }
-                         : { color: 'var(--text-secondary)' }}>
-              {on ? (
-                <span className="relative flex w-2 h-2">
-                  {onlineCount > 0 && <span className="absolute inline-flex w-full h-full rounded-full animate-ping" style={{ background: '#22c55e', opacity: 0.6 }} />}
-                  <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
-                </span>
-              ) : <Users size={14} />}
-              {label}
-              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-md"
-                style={{ background: on ? 'rgba(34,197,94,0.14)' : 'rgba(254,165,0,0.14)', color: on ? '#16a34a' : 'var(--brand)' }}>{n}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Table card */}
-      <div className="rounded-xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+      {/* Table panel */}
+      <section className={`${PANEL} overflow-hidden`}>
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--bg-border)' }}>
-          <div className="flex gap-1 p-1 rounded-lg" style={{ background: 'var(--bg-hover)' }}>
-            {ROLE_FILTERS.map(r => {
-              const on = roleF === r
-              return (
-                <button key={r} onClick={() => setRoleF(r)}
-                  className="px-3 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors"
-                  style={on ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,.15)' }
-                            : { color: 'var(--text-secondary)' }}>
-                  {r === 'all' ? 'All' : r}
-                  <span className="ml-1.5 text-[10px] font-bold" style={{ color: on ? 'var(--brand)' : 'var(--text-muted)' }}>{counts[r]}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className={SEG_WRAP} role="group" aria-label="View">
+              {([[false, 'All users', users.length], [true, 'Online now', activeCount]] as const).map(([on, label, n]) => (
+                <button key={label} onClick={() => setOnlineOnly(on)} aria-pressed={onlineOnly === on} className={seg(onlineOnly === on)}>
+                  {on && <span className="w-2 h-2 rounded-full bg-[#16a34a]" aria-hidden />}
+                  {label}
+                  <span className="tabular-nums text-[12px] text-[var(--text-muted)]">{n}</span>
                 </button>
-              )
-            })}
+              ))}
+            </div>
+            <div className={SEG_WRAP} role="group" aria-label="Role">
+              {ROLE_FILTERS.map(r => (
+                <button key={r} onClick={() => setRoleF(r)} aria-pressed={roleF === r} className={seg(roleF === r)}>
+                  {r === 'all' ? 'All roles' : r[0].toUpperCase() + r.slice(1)}
+                  <span className="tabular-nums text-[12px] text-[var(--text-muted)]">{counts[r]}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <label className="relative flex items-center flex-1 sm:flex-none sm:w-72">
-            <Search size={14} className="absolute left-3 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or email…"
-              className="w-full h-9 pl-9 pr-3 rounded-lg text-[13px] outline-none"
-              style={{ background: 'var(--bg-hover)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }} />
+          <label className="relative flex items-center w-full sm:w-72">
+            <Search size={16} strokeWidth={1.5} className="absolute left-3 pointer-events-none text-[var(--text-muted)]" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or email" aria-label="Search users"
+              className="w-full h-9 pl-9 pr-3 rounded-lg text-[14px] outline-none bg-[var(--bg-hover)] border border-[var(--bg-border)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FEA500]" />
           </label>
-          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]" style={{ minWidth: 980, borderCollapse: 'collapse' }}>
+        <div className="overflow-x-auto px-4 sm:px-5">
+          <table className="w-full min-w-[980px] text-[14px] border-collapse">
             <thead>
-              <tr style={{ background: 'var(--bg-hover)' }}>
-                {['User', 'Activity', 'Sign-in method', 'Role', 'Status', 'Last sign in', 'Joined', ''].map(h => (
-                  <th key={h} className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-                    style={{ color: 'var(--text-secondary)' }}>{h}</th>
+              <tr className="bg-[var(--bg-hover)] text-[12px] text-[var(--text-secondary)]">
+                {['User', 'Activity', 'Sign-in method', 'Role', 'Status', 'Last sign in', 'Joined', ''].map((h, i, arr) => (
+                  <th key={i} className={`text-left font-normal px-3 py-2.5 whitespace-nowrap ${i === 0 ? 'rounded-l-lg' : ''} ${i === arr.length - 1 ? 'rounded-r-lg' : ''}`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rowsShown.map(u => {
-                const color = colorFor(u.id)
                 const isYou = u.id === viewerId
                 const p     = pres(u.id)
                 const t     = seen[u.id]
                 return (
-                  <tr key={u.id} className="transition-colors" style={{ borderTop: '1px solid var(--bg-border)' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                  <tr key={u.id} className="border-b border-[var(--bg-border)] last:border-b-0 hover:bg-[var(--bg-hover)] transition-colors duration-150">
                     {/* User */}
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="relative w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                          style={{ background: `${color}22`, color, border: `1px solid ${color}55` }}>
+                        <span className="relative w-9 h-9 rounded-full flex items-center justify-center text-[12px] font-medium shrink-0 bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--bg-border)]">
                           {initials(u.full_name, u.email)}
                           {p !== 'offline' && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full"
-                              style={{ background: PRESENCE_UI[p].dot, border: '2px solid var(--bg-card)' }} />
+                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[var(--bg-card)]"
+                              style={{ background: PRESENCE_UI[p].dot }} />
                           )}
                         </span>
                         <div className="min-w-0">
-                          <p className="font-semibold truncate flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
+                          <p className="font-medium truncate flex items-center gap-2 text-[var(--text-primary)]">
                             {u.full_name}
-                            {isYou && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: 'rgba(254,165,0,0.15)', color: 'var(--brand)' }}>YOU</span>}
+                            {isYou && <span className={`text-[12px] font-normal ${ACCENT}`}>You</span>}
                           </p>
-                          <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{u.email}</p>
+                          <p className="text-[12px] truncate text-[var(--text-secondary)]">{u.email}</p>
                         </div>
                       </div>
                     </td>
                     {/* Activity */}
-                    <td className="px-4 py-3 whitespace-nowrap" title={t ? new Date(t).toLocaleString('en-PK') : 'No activity recorded yet'}>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: PRESENCE_UI[p].color }}>
-                        <span className="relative flex w-2 h-2">
-                          {p === 'online' && <span className="absolute inline-flex w-full h-full rounded-full animate-ping" style={{ background: '#22c55e', opacity: 0.6 }} />}
-                          <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: PRESENCE_UI[p].dot }} />
-                        </span>
+                    <td className="px-3 py-3 whitespace-nowrap" title={t ? new Date(t).toLocaleString('en-PK') : 'No activity recorded yet'}>
+                      <span className={`inline-flex items-center gap-2 text-[13px] ${PRESENCE_UI[p].color}`}>
+                        <span className="w-2 h-2 rounded-full" style={{ background: PRESENCE_UI[p].dot }} />
                         {PRESENCE_UI[p].label}
                       </span>
                       {p !== 'online' && t && (
-                        <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Last active {relative(new Date(t).toISOString())}</p>
+                        <p className="text-[12px] mt-0.5 text-[var(--text-muted)]">Last active {relative(new Date(t).toISOString())}</p>
                       )}
                     </td>
                     {/* Provider */}
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded-md"
-                        style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)', border: '1px solid var(--bg-border)' }}>
-                        {u.provider === 'google' ? <GoogleMark /> : <Mail size={12} />}
-                        {u.provider === 'google' ? 'Google' : u.provider === 'facebook' ? 'Facebook' : 'Email'}
-                      </span>
+                    <td className="px-3 py-3 text-[13px] text-[var(--text-secondary)]">
+                      {u.provider === 'google' ? 'Google' : u.provider === 'facebook' ? 'Facebook' : 'Email'}
                     </td>
                     {/* Role */}
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <RoleSelect userId={u.id} currentRole={u.role} viewerRole={viewerRole} viewerId={viewerId} />
                     </td>
                     {/* Status */}
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                        style={{ color: u.is_active ? '#16a34a' : '#dc2626' }}>
-                        <span className="w-2 h-2 rounded-full" style={{ background: u.is_active ? '#22c55e' : '#ef4444' }} />
-                        {u.is_active ? 'Active' : 'Disabled'}
-                      </span>
+                    <td className={`px-3 py-3 text-[13px] ${u.is_active ? 'text-[var(--text-primary)]' : 'text-[#dc2626]'}`}>
+                      {u.is_active ? 'Active' : 'Disabled'}
                     </td>
                     {/* Last sign in */}
-                    <td className="px-4 py-3 whitespace-nowrap" title={u.last_sign_in ? new Date(u.last_sign_in).toLocaleString('en-PK') : ''}>
-                      <span style={{ color: 'var(--text-primary)' }}>{relative(u.last_sign_in)}</span>
+                    <td className="px-3 py-3 whitespace-nowrap text-[13px] text-[var(--text-primary)]" title={u.last_sign_in ? new Date(u.last_sign_in).toLocaleString('en-PK') : ''}>
+                      {relative(u.last_sign_in)}
                     </td>
                     {/* Joined */}
-                    <td className="px-4 py-3 whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>{fmtDate(u.created_at)}</td>
+                    <td className="px-3 py-3 whitespace-nowrap text-[13px] tabular-nums text-[var(--text-secondary)]">{fmtDate(u.created_at)}</td>
                     {/* Actions */}
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-3 py-3 text-right">
                       <DeleteUserButton userId={u.id} userEmail={u.email} viewerRole={viewerRole} targetRole={u.role} viewerId={viewerId} />
                     </td>
                   </tr>
                 )
               })}
               {shown.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-12 text-center" style={{ color: 'var(--text-muted)' }}>
-                  {onlineOnly ? 'Nobody is online right now.' : users.length ? 'No users match your search.' : 'No users found.'}
+                <tr><td colSpan={8} className="px-4 py-12 text-center text-[14px] text-[var(--text-muted)]">
+                  {onlineOnly ? 'Nobody is online right now' : users.length ? 'No users match your search' : 'No users found'}
                 </td></tr>
               )}
             </tbody>
           </table>
         </div>
 
-        <div className="px-4 py-2.5 text-[11px]" style={{ borderTop: '1px solid var(--bg-border)', color: 'var(--text-muted)' }}>
-          Showing {shown.length} of {users.length} users
-        </div>
-      </div>
+        <p className="px-4 sm:px-5 py-3 text-[12px] tabular-nums text-[var(--text-muted)]">
+          Showing {shown.length.toLocaleString()} of {users.length.toLocaleString()} users
+        </p>
+      </section>
     </div>
   )
 }
