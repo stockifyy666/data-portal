@@ -95,6 +95,13 @@ export async function middleware(request: NextRequest) {
 
   let response = NextResponse.next({ request })
 
+  // Cookie writes from a token refresh are held back and applied only when the refresh
+  // worked. When a page fires several requests at once with an expired access token, each
+  // one tries to refresh with the same refresh token; Supabase lets one win and answers
+  // the rest 409 "conflict". The losers used to clear the auth cookies in their responses,
+  // which signed the user out (then refresh_token_not_found on the next request).
+  let pendingCookies: { name: string; value: string; options?: Parameters<typeof response.cookies.set>[2] }[] = []
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -102,18 +109,43 @@ export async function middleware(request: NextRequest) {
       cookies: {
         getAll() { return request.cookies.getAll() },
         setAll(cookiesToSet) {
+          // Pages and route handlers further down read the refreshed tokens from the request
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          )
+          pendingCookies = cookiesToSet
         },
       },
     }
   )
 
   // getUser() contacts Supabase Auth server to verify the JWT — no warning, fully secure.
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+  if (user && pendingCookies.length) {
+    // Refresh succeeded: send the new tokens to the browser
+    response = NextResponse.next({ request })
+    pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+  }
+
+  // Lost the refresh race (409) or Supabase was briefly unreachable: the session itself is
+  // fine, another request is renewing it right now. Retry instead of signing the user out.
+  const refreshClash = !user && !!authError && (
+    authError.status === 409 || (authError as { code?: string }).code === 'conflict' ||
+    authError.name === 'AuthRetryableFetchError')
+  if (refreshClash && !isPublic(pathname)) {
+    if (pathname.startsWith('/api/')) {
+      return new NextResponse(JSON.stringify({ error: 'Session is refreshing, try again' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '1' },
+      })
+    }
+    // Pages: reload once (by then the winning request has set the new cookies);
+    // the short-lived flag stops a redirect loop if it keeps failing.
+    if (!request.cookies.get('sb-refresh-retry')) {
+      const retry = NextResponse.redirect(request.url, 307)
+      retry.cookies.set('sb-refresh-retry', '1', { maxAge: 10, path: '/', httpOnly: true, sameSite: 'lax' })
+      return retry
+    }
+  }
 
   const role = user?.app_metadata?.role as string | undefined
   const isAdminRole = role === 'admin' || role === 'superadmin'
