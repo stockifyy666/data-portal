@@ -3,6 +3,7 @@ import { redirect }           from 'next/navigation'
 import Link                   from 'next/link'
 import { createServerClient } from '@supabase/ssr'
 import { createServiceClient } from '@/lib/supabase/service'
+import { listAllAuthUsers }    from '@/lib/supabase/allUsers'
 import { getCSAPIUsage }      from '@/lib/utils/rateLimit'
 import { Users, UserPlus, Activity, ShieldCheck, Gauge, ArrowRight, Mail } from 'lucide-react'
 
@@ -48,11 +49,10 @@ export default async function AdminDashboardPage() {
   if (!user || (role !== 'admin' && role !== 'superadmin')) redirect('/dashboard')
 
   const service = createServiceClient()
-  const [{ data: authData }, usage] = await Promise.all([
-    service.auth.admin.listUsers({ perPage: 1000 }),
+  const [allUsers, usage] = await Promise.all([
+    listAllAuthUsers(service),     // every page, not just the first 1000
     getCSAPIUsage(),
   ])
-  const allUsers = authData?.users ?? []
 
   // ── Metrics ────────────────────────────────────────────────────────────────
   const now      = Date.now()

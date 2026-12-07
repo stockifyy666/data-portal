@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Search, Users, UserCheck, ShieldCheck, UserPlus, Mail, Radio } from 'lucide-react'
 import RoleSelect       from './RoleSelect'
 import DeleteUserButton from './DeleteUserButton'
@@ -90,10 +90,10 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
   const [roleF, setRoleF]   = useState<RoleFilter>('all')
   const [onlineOnly, setOnlineOnly] = useState(false)
 
-  // Live presence, refreshed every 30 s
+  // Live presence
   const [seen, setSeen] = useState<Record<string, number>>({})
   const [now,  setNow]  = useState(() => Date.now())
-  // Who's online: every 30 s, paused while the tab is hidden
+  // Who's online: presence API every 2 min, paused while the tab is hidden
   useVisiblePoll(async () => {
     try {
       const r = await fetch('/api/admin/presence', { cache: 'no-store' })
@@ -101,8 +101,14 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
       const j = await r.json()
       setSeen(j.seen ?? {}); setNow(Date.now())
     } catch {}
-  }, 30_000)
-  const pres = (id: string) => presenceOf(seen[id], now)
+  }, 120_000)
+  // Local clock only (no API call): lets "online" turn into "away" between fetches
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setNow(Date.now()) }, 30_000)
+    return () => clearInterval(t)
+  }, [])
+  // The admin looking at this page is online, even before their first heartbeat is stored
+  const pres = (id: string) => id === viewerId ? 'online' : presenceOf(seen[id], now)
   const onlineCount = users.filter(u => pres(u.id) === 'online').length
 
   const stats = useMemo(() => {
