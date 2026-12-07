@@ -5,7 +5,12 @@
 import { Newsreader } from 'next/font/google'
 
 /** Editorial serif: page headlines and figures only, never labels or buttons */
-export const serif = Newsreader({ subsets: ['latin'], weight: ['400', '500'], display: 'swap' })
+// Next has no fallback metrics for Newsreader, so skip the automatic size-adjusted fallback
+// (it only logged "Failed to find font override values") and name the stand-in serif ourselves.
+export const serif = Newsreader({
+  subsets: ['latin'], weight: ['400', '500'], display: 'swap',
+  adjustFontFallback: false, fallback: ['Georgia', 'Times New Roman', 'serif'],
+})
 /** Serif figures with lining, tabular numerals */
 export const FIG = `${serif.className} [font-variant-numeric:lining-nums_tabular-nums]`
 
