@@ -289,7 +289,7 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
       {/* Selection card */}
       <div className={`${PANEL} overflow-visible`}>
         <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--bg-border)]">
-          <SectionHeading>Compare with sector</SectionHeading>
+          <SectionHeading>Compare with Sector</SectionHeading>
           <p className="text-[13px] -mt-2" style={{ color: 'var(--text-secondary)' }}>
             Put {symbol} side by side with up to 3 companies from its sector
           </p>
@@ -857,7 +857,7 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
           <div className="space-y-4">
             {/* Legend */}
             <div className={`${PANEL} px-5 sm:px-6 py-4 flex items-center justify-between flex-wrap gap-3`}>
-              <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Comparison results</h2>
+              <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Comparison Results</h2>
               <div className="flex flex-wrap gap-2">
                 {compareStocks.map(s => (
                   <span key={s.symbol} className="inline-flex items-center gap-2 pl-1 pr-2.5 h-8 rounded-lg border border-[var(--bg-border)]">
@@ -873,7 +873,7 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
             <div className="grid grid-cols-1 gap-4">
               {/* Peer standing: each metric scored 0-100 inside the group (100 = group leader) on a scaled track */}
               <div className={`${PANEL} p-5 sm:p-6 min-w-0`}>
-                <h3 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Peer standing</h3>
+                <h3 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Peer Standing</h3>
                 <p className="text-[13px] mt-1.5" style={{ color:'var(--text-secondary)' }}>
                   Every metric scored 0 to 100 within the group: 100 is the group leader, 0 trails the group.
                 </p>

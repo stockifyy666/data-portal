@@ -26,6 +26,7 @@ const seg = (on: boolean) =>
     on ? `bg-[var(--bg-card)] text-[var(--text-primary)] font-medium ${RAISED}` : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`
 
 const STMT_LABEL = { income: 'Income', balance: 'Balance sheet', cashflow: 'Cash flow' } as const
+const STMT_TITLE = { income: 'Income Statement', balance: 'Balance Sheet Statement', cashflow: 'Cash Flow Statement' } as const
 
 export function StockFinancialsTab({
   stmtData, stmtLoad, stmtType, setStmtType, stmtInt, setStmtInt, stmtPdfs,
@@ -49,7 +50,7 @@ export function StockFinancialsTab({
         {/* Title, basis and units */}
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <SectionHeading>{STMT_LABEL[stmtType]} statement</SectionHeading>
+            <SectionHeading>{STMT_TITLE[stmtType]}</SectionHeading>
             <p className="text-[13px] -mt-2 flex flex-wrap items-center gap-x-2 gap-y-1" style={{ color: 'var(--text-secondary)' }}>
               {stmtData && typeof stmtData.consolidated === 'boolean' && (
                 <>
@@ -113,7 +114,7 @@ export function StockFinancialsTab({
       {/* Filed reports */}
       {pdfList.length > 0 && (
         <div className={`${PANEL} p-5 sm:p-6`}>
-          <SectionHeading>Filed reports</SectionHeading>
+          <SectionHeading>Filed Reports</SectionHeading>
           <ul className="-mt-1">
             {pdfList.map((pdf, idx) => (
               <li key={idx} className="border-b last:border-b-0 border-[var(--bg-border)]">

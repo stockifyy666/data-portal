@@ -15,7 +15,7 @@ interface Props {
 export function StockFundamentalsTab({ symbol, fundData, fundLoad, overview }: Props) {
   return (
     <div className={`${PANEL} p-5 sm:p-6`}>
-      <SectionHeading>Ratios and metrics</SectionHeading>
+      <SectionHeading>Ratios and Metrics</SectionHeading>
       <p className="text-[13px] -mt-2 mb-6" style={{ color: 'var(--text-secondary)' }}>
         Latest twelve months against the last full year. Select a metric to see its history
       </p>

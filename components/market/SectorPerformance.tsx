@@ -281,7 +281,7 @@ export default function SectorPerformance({ indexFilter }: { indexFilter?: strin
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--bg-border)]">
         <div>
-          <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Sector performance</h2>
+          <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>Sector Performance</h2>
           <p className="text-[13px] mt-1 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
             {sectors.length} sectors · {quotes.filter(q => q.price > 0).length} stocks · average change today
           </p>

@@ -13,7 +13,7 @@ interface Props {
 export function StockShareholdersTab({ shData, shLoad }: Props) {
   return (
     <div className={`${PANEL} p-5 sm:p-6`}>
-      <SectionHeading>Shareholding pattern</SectionHeading>
+      <SectionHeading>Shareholding Pattern</SectionHeading>
       {shLoad
         ? <LoadingRows />
         : shData

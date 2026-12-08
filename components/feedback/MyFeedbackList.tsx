@@ -56,7 +56,7 @@ export default function MyFeedbackList({ onNew, onCount }: { onNew: () => void; 
   if (items.length === 0) {
     return (
       <div className={`${PANEL} text-center py-16 px-6`}>
-        <p className={`${serif.className} text-[24px] leading-tight font-normal mb-2`} style={{ color: 'var(--text-primary)' }}>No feedback yet</p>
+        <p className={`${serif.className} text-[24px] leading-tight font-normal mb-2`} style={{ color: 'var(--text-primary)' }}>No Feedback Yet</p>
         <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Messages you send appear here with their status</p>
         <button onClick={onNew}
           className={`inline-flex items-center h-10 px-5 rounded-lg text-sm font-medium bg-[#FEA500] text-[#1f1300] hover:bg-[#f09c00] transition-colors duration-150 ${EASE} ${FOCUS}`}>

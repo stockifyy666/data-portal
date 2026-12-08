@@ -325,7 +325,7 @@ export default function WatchlistPage() {
       ) : items.length === 0 ? (
         <div className={`${PANEL} text-center px-6 py-16`}>
           <BookmarkPlus size={18} strokeWidth={1.5} className="mx-auto mb-4 text-[var(--text-secondary)]" />
-          <p className={`${serif.className} text-[24px] leading-tight text-[var(--text-primary)]`}>Your watchlist is empty</p>
+          <p className={`${serif.className} text-[24px] leading-tight text-[var(--text-primary)]`}>Your Watchlist Is Empty</p>
           <p className="text-sm mt-2 mb-6 text-[var(--text-secondary)]">
             Add stocks here, or use the + button on the Stocks page, to follow their prices
           </p>

@@ -57,7 +57,7 @@ export default function DeleteUserButton({ userId, userEmail, viewerRole, target
             onClick={e => e.stopPropagation()}
             className={`${PANEL} w-full max-w-md p-6 flex flex-col gap-5 text-left`}>
             <div className="flex items-start justify-between gap-3">
-              <h2 id={`del-${userId}`} className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete user</h2>
+              <h2 id={`del-${userId}`} className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete User</h2>
               <button onClick={() => setOpen(false)} aria-label="Close"
                 className={`w-8 h-8 -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
                 <X size={16} strokeWidth={1.5} />

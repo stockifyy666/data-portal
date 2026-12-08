@@ -94,7 +94,7 @@ export default function ResetPasswordPage() {
         {hasSession === false && (
           <div className="a-invalid">
             <div className="a-invalid-icon"><AlertCircle size={40} strokeWidth={1.5} /></div>
-            <h1 className="a-title">Link expired or invalid</h1>
+            <h1 className="a-title">Link Expired or Invalid</h1>
             <p className="a-desc">
               This password reset link has expired or has already been used.
               Please request a new one.
@@ -112,7 +112,7 @@ export default function ResetPasswordPage() {
         {done && (
           <div className="a-success">
             <div className="a-success-icon"><CheckCircle size={40} strokeWidth={1.5} /></div>
-            <h1 className="a-title">Password updated</h1>
+            <h1 className="a-title">Password Updated</h1>
             <p className="a-desc">
               Your password has been changed successfully. Redirecting you to sign in…
             </p>
@@ -125,7 +125,7 @@ export default function ResetPasswordPage() {
         {/* Reset form */}
         {hasSession === true && !done && (
           <>
-            <h1 className="a-title">Set new password</h1>
+            <h1 className="a-title">Set New Password</h1>
             <p className="a-desc">Choose a strong password for your account.</p>
 
             <form onSubmit={handleReset} className="a-form">

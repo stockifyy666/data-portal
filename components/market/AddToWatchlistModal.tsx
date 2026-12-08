@@ -102,7 +102,7 @@ export default function AddToWatchlistModal({ open, onClose, existing, onAdded }
         onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-1">
-          <h2 id="add-wl-title" className={`${serif.className} text-[22px] leading-tight font-normal text-[var(--text-primary)]`}>Add to watchlist</h2>
+          <h2 id="add-wl-title" className={`${serif.className} text-[22px] leading-tight font-normal text-[var(--text-primary)]`}>Add to Watchlist</h2>
           <button onClick={onClose} aria-label="Close"
             className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE} ${FOCUS}`}>
             <X size={16} strokeWidth={1.5} />

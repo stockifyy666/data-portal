@@ -635,7 +635,7 @@ function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
   return (
     <div className={bare ? 'h-full flex flex-col' : `${PANEL} p-5`}>
       <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
-        Today&apos;s summary
+        Today&apos;s Summary
       </h2>
       <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>{label}</p>
 
@@ -984,7 +984,7 @@ export default function IndicesPage() {
             <div className="min-w-0">
             <div className="mb-4">
               <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
-                Sector allocation
+                Sector Allocation
               </h2>
               <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
                 {kse?.label}, weighted by market cap. Hover or click a sector to explore
@@ -1070,7 +1070,7 @@ export default function IndicesPage() {
             <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
               <div>
                 <h2 className={`${serif.className} text-[22px] leading-tight font-normal`} style={{ color: 'var(--text-primary)' }}>
-                  Points contributors
+                  Points Contributors
                 </h2>
                 <p className="text-[13px] mt-1" style={{ color: 'var(--text-secondary)' }}>
                   {kse?.label}: {contribBy === 'stock' ? 'stocks ranked by index points added or taken away' : 'sectors ranked by index points added or taken away'}

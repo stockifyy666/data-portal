@@ -152,7 +152,7 @@ export default function MarketStatusBanner() {
     <div className="flex items-end justify-between gap-x-6 gap-y-4 flex-wrap lg:flex-nowrap pt-2">
       <div className="min-w-0">
         <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-normal truncate text-[var(--text-primary)]`}>
-          Market overview
+          Market Overview
         </h1>
         <p className="mt-2 text-[14px] text-[var(--text-secondary)]">Pakistan Stock Exchange, live prices</p>
       </div>

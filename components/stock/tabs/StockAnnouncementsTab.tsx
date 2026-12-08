@@ -92,7 +92,7 @@ export function StockAnnouncementsTab({ symbol, anns, annLoad, price }: { symbol
         </div>,
         document.body
       )}
-      <SectionHeading>Corporate announcements</SectionHeading>
+      <SectionHeading>Corporate Announcements</SectionHeading>
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 mb-5 rounded-xl bg-[var(--bg-hover)] w-fit max-w-full overflow-x-auto hide-scrollbar" role="tablist">

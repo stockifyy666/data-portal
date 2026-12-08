@@ -88,7 +88,7 @@ export default function CreateUserModal({ viewerRole }: { viewerRole: string }) 
     <>
       <button onClick={() => setOpen(true)}
         className={`inline-flex items-center gap-2 h-10 px-4 rounded-lg text-[14px] font-medium bg-[#FEA500] text-[#1f1300] hover:bg-[#f09c00] transition-colors duration-150 ${FOCUS}`}>
-        <UserPlus size={16} strokeWidth={1.5} /> Create user
+        <UserPlus size={16} strokeWidth={1.5} /> Create User
       </button>
 
       {open && typeof document !== 'undefined' && createPortal(
@@ -100,7 +100,7 @@ export default function CreateUserModal({ viewerRole }: { viewerRole: string }) 
             {/* Header */}
             <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-[var(--bg-border)]">
               <div>
-                <h2 id="create-user-title" className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Create user</h2>
+                <h2 id="create-user-title" className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Create User</h2>
                 <p className="text-[13px] mt-0.5 text-[var(--text-secondary)]">The account can sign in straight away</p>
               </div>
               <button onClick={close} aria-label="Close"

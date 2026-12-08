@@ -347,7 +347,7 @@ export default function AdminFeedbackPage() {
           <div className={`${PANEL} w-full max-w-lg p-6 space-y-4`} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Note to user</h2>
+                <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Note to User</h2>
                 <p className="text-[13px] mt-0.5 text-[var(--text-secondary)]">
                   {noteFor.user_email ?? 'The user'} will see this note on their feedback
                 </p>
@@ -386,7 +386,7 @@ export default function AdminFeedbackPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => !busy && setDelFor(null)}>
           <div className={`${PANEL} w-full max-w-sm p-6`} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete this feedback?</h2>
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Delete This Feedback?</h2>
             <p className="text-[14px] leading-relaxed mt-2 mb-5 text-[var(--text-secondary)]">
               The message{delFor.screenshotUrls.length ? ' and its screenshots' : ''} will be removed for everyone, including the user. <span className="text-[#dc2626]">This cannot be undone.</span>
             </p>

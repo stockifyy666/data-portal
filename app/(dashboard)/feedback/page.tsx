@@ -169,7 +169,7 @@ export default function FeedbackPage() {
           {sent ? (
             <div className={`${PANEL} text-center py-16 px-6 flex-1 flex flex-col items-center justify-center`}>
               <CheckCircle2 size={28} strokeWidth={1.5} className="mb-4" style={{ color: '#16a34a' }} />
-              <p className={`${serif.className} text-[26px] leading-tight font-normal mb-2`} style={{ color: 'var(--text-primary)' }}>Thanks for your feedback</p>
+              <p className={`${serif.className} text-[26px] leading-tight font-normal mb-2`} style={{ color: 'var(--text-primary)' }}>Thanks for Your Feedback</p>
               <p className="text-sm mb-6 max-w-sm mx-auto" style={{ color: 'var(--text-secondary)' }}>
                 Your message has reached the Stockifyy team. We&apos;ll review it shortly.
               </p>
@@ -286,7 +286,7 @@ export default function FeedbackPage() {
         <aside className={`${PANEL} divide-y divide-[var(--bg-border)]`}>
           <section className="p-5">
             <h2 className={`${serif.className} text-[20px] leading-tight font-normal mb-3`} style={{ color: 'var(--text-primary)' }}>
-              Tips for useful feedback
+              Tips for Useful Feedback
             </h2>
             <ul className="space-y-2 text-[13px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {[
@@ -316,7 +316,7 @@ export default function FeedbackPage() {
           {/* What happens next */}
           <section className="p-5">
             <h2 className={`${serif.className} text-[20px] leading-tight font-normal mb-4`} style={{ color: 'var(--text-primary)' }}>
-              What happens next
+              What Happens Next
             </h2>
             <ol className="space-y-3.5">
               {[
@@ -340,7 +340,7 @@ export default function FeedbackPage() {
           {/* Quick help */}
           <section className="p-5">
             <h2 className={`${serif.className} text-[20px] leading-tight font-normal mb-2`} style={{ color: 'var(--text-primary)' }}>
-              Quick help
+              Quick Help
             </h2>
             <div className="divide-y divide-[var(--bg-border)]">
               {[

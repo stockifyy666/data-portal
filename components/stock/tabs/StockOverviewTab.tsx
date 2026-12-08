@@ -50,7 +50,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
   function fmtSnap(key: string, raw: number | null): string {
     if (raw == null || isNaN(raw)) return '-'
     switch (key) {
-      case 'divYield': case 'netMargin': return `${raw.toFixed(2)}%`
+      case 'divYield': case 'netMargin': case 'roe': return `${raw.toFixed(2)}%`
       case 'freeFloatPct': return `${raw.toFixed(2)}%`
       case 'eps': case 'pe': case 'pb': case 'peg': return raw.toFixed(2)
       case 'mktCap': case 'sharesOut': case 'freeFloat': {
@@ -84,6 +84,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
     })(),
     eps:          pick(/\beps\b|latest eps|earnings per share/i),
     netMargin:    pick(/net.*income.*margin|net.*profit.*margin/i),
+    roe:          pick(/return on equity|roe/i),
     pb:           pick(/price.?book|price.*to.*book|p\/b\b/i),
     pe:           pick(/price.?to.?earn|price.?earning|p\/e\b/i),
     peg:          pick(/peg/i),
@@ -120,6 +121,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
     { label: 'Dividend yield',     key: 'divYield',     value: fmtSnap('divYield',     snap.divYield)     },
     { label: 'Earnings per share', key: 'eps',          value: fmtSnap('eps',          snap.eps)          },
     { label: 'Net income margin',  key: 'netMargin',    value: fmtSnap('netMargin',    snap.netMargin)    },
+    { label: 'Return on equity',   key: 'roe',          value: fmtSnap('roe',          snap.roe)          },
     { label: 'Price to book',      key: 'pb',           value: fmtSnap('pb',           snap.pb)           },
     { label: 'Price to earnings',  key: 'pe',           value: fmtSnap('pe',           snap.pe)           },
     { label: 'PEG ratio',          key: 'peg',          value: fmtSnap('peg',          snap.peg)          },
@@ -210,13 +212,18 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
                 )}
               </div>
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+                {/* 8 boxes: 4 per row on wide screens, 2 per row on phones */}
                 {[
+                  { l: 'Prev. close', v: Number(overview.lastClose) > 0 ? formatPrice(Number(overview.lastClose)) : '—', tip: 'Last day closing price' },
                   { l: 'Open',   v: formatPrice(Number(overview.open)) },
+                  { l: 'High',   v: hi > 0 ? formatPrice(hi) : '—' },
+                  { l: 'Low',    v: lo > 0 ? formatPrice(lo) : '—' },
                   { l: 'Volume', v: formatVolume(Number(overview.volume)) },
+                  { l: 'Prev. volume', v: Number(overview.lastDayVol) > 0 ? formatVolume(Number(overview.lastDayVol)) : '—', tip: 'Shares traded on the last trading day' },
                   { l: 'Bid',    v: bid > 0 ? formatPrice(bid) : '—' },
                   { l: 'Ask',    v: ask > 0 ? formatPrice(ask) : '—' },
                 ].map(x => (
-                  <div key={x.l} className="px-3.5 py-3 bg-[var(--bg-card)]">
+                  <div key={x.l} title={x.tip} className="px-3.5 py-3 bg-[var(--bg-card)]">
                     <dt className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{x.l}</dt>
                     <dd className={`${FIG} text-[20px] leading-tight mt-1`} style={{ color: 'var(--text-primary)' }}>{x.v}</dd>
                   </div>
@@ -241,13 +248,13 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
       {/* Company snapshot, grouped */}
       <section className={PANEL}>
         <div className="px-5 sm:px-6 pt-5">
-          <SectionHeading>Company snapshot</SectionHeading>
+          <SectionHeading>Company Snapshot</SectionHeading>
         </div>
         <div className="grid md:grid-cols-3 border-t border-[var(--bg-border)] md:divide-x divide-[var(--bg-border)]">
           {[
             { title: 'Size and float',      keys: ['mktCap', 'sharesOut', 'freeFloat', 'freeFloatPct'] },
             { title: 'Valuation',           keys: ['pe', 'pb', 'peg', 'divYield'] },
-            { title: 'Earnings and activity', keys: ['eps', 'netMargin', 'lastDayVol'] },
+            { title: 'Earnings and activity', keys: ['eps', 'netMargin', 'roe', 'lastDayVol'] },
           ].map((g, gi) => (
             <div key={g.title} className={`px-5 sm:px-6 py-4 ${gi ? 'border-t md:border-t-0 border-[var(--bg-border)]' : ''}`}>
               <p className="text-[13px] font-medium mb-1" style={{ color: 'var(--text-primary)' }}>{g.title}</p>
@@ -271,7 +278,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
 
       {/* About the company */}
       <section className={`${PANEL} p-5 sm:p-6`}>
-        <SectionHeading>About the company</SectionHeading>
+        <SectionHeading>About the Company</SectionHeading>
         {profLoad ? (
           <div className="h-20 rounded" style={{ backgroundColor: 'var(--bg-hover)' }} />
         ) : !description && !auditor && !people.length ? (
@@ -312,7 +319,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
           return (
             <div className="space-y-7">
               {description && (
-                <p className="text-[15px] leading-relaxed max-w-[75ch]" style={{ color: 'var(--text-secondary)' }}>{description}</p>
+                <p className="text-[15px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{description}</p>
               )}
 
               {/* Company details */}

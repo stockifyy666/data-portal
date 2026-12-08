@@ -397,7 +397,7 @@ export default function MacroDashboard() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.01em] font-normal text-[var(--text-primary)]`}>
-            Pakistan macro
+            Pakistan Macro
           </h1>
           <p className="text-sm mt-2 text-[var(--text-secondary)]">
             IMF programme, SBP policy, reserves, the rupee and commodities
@@ -448,7 +448,7 @@ export default function MacroDashboard() {
       <div className="grid grid-cols-1 gap-6">
 
         {/* ── IMF Program Tracker ─────────────────────────────────────────── */}
-        <Section title="IMF programme" subtitle="Extended Fund Facility · $7.0B · Sep 2024 to 2027">
+        <Section title="IMF Programme" subtitle="Extended Fund Facility · $7.0B · Sep 2024 to 2027">
           <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <Stat label="Total programme" value="$7.0B" sub="EFF commitment" />
             <Stat label="Disbursed" value={`~$${IMF_DISBURSED}B`} sub={`${IMF_RECEIVED.length} of ${IMF_TRANCHES.length} tranches`} tone="up" />
@@ -502,7 +502,7 @@ export default function MacroDashboard() {
         </Section>
 
         {/* ── SBP Policy Rate ──────────────────────────────────────────────── */}
-        <Section title="SBP policy rate" subtitle="Monetary Policy Committee · FY27">
+        <Section title="SBP Policy Rate" subtitle="Monetary Policy Committee · FY27">
           <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <Stat label="Current rate" value="12.00%" sub="Effective Oct 27, 2026" />
             <Stat label="Last decision" value="+50bps" sub="Hike · MPC Oct 26, 2026 (9–1 vote)" tone="down" />
@@ -546,7 +546,7 @@ export default function MacroDashboard() {
         </Section>
 
         {/* ── Foreign Reserves ─────────────────────────────────────────────── */}
-        <Section title="Foreign reserves" subtitle="SBP weekly data, USD billions">
+        <Section title="Foreign Reserves" subtitle="SBP weekly data, USD billions">
           {(() => {
             const latest       = RESERVES_DATA[RESERVES_DATA.length - 1]
             const first        = RESERVES_DATA[0]
@@ -640,7 +640,7 @@ export default function MacroDashboard() {
         </Section>
 
         {/* ── Rupee Impact ─────────────────────────────────────────────────── */}
-        <Section title="Rupee impact" subtitle="Who gains and who loses when the rupee weakens">
+        <Section title="Rupee Impact" subtitle="Who gains and who loses when the rupee weakens">
           {(() => {
             const fx = MACRO_DATA.usdPkr
             const Group = ({ type }: { type: 'Exporter' | 'Importer' }) => {
@@ -690,7 +690,7 @@ export default function MacroDashboard() {
         </Section>
 
         {/* ── CPEC ─────────────────────────────────────────────────────────── */}
-        <Section title="CPEC beneficiaries" subtitle="Listed companies linked to China–Pakistan Economic Corridor projects">
+        <Section title="CPEC Beneficiaries" subtitle="Listed companies linked to China–Pakistan Economic Corridor projects">
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3">
             {CPEC_STOCKS.map(x => {
               const q = rupeeQuotes[x.symbol]

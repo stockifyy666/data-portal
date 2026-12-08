@@ -26,7 +26,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       </div>
 
       <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 10px' }}>
-        Something went wrong
+        Something Went Wrong
       </h1>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 360, lineHeight: 1.6, margin: '0 0 36px' }}>
         An unexpected error occurred. Our team has been notified. Please try again or return to the dashboard.

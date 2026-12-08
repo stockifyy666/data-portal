@@ -72,7 +72,7 @@ export default function NotFound() {
         </div>
 
         <h1 className="nf-in" style={{ animationDelay: '.4s', fontSize: 26, fontWeight: 800, color: 'var(--text-primary)', margin: '14px 0 10px' }}>
-          This page went off the board
+          This Page Went Off the Board
         </h1>
         <p className="nf-in" style={{ animationDelay: '.5s', fontSize: 15, color: 'var(--text-secondary)', maxWidth: 400, lineHeight: 1.6, margin: '0 0 32px' }}>
           The page you&apos;re looking for doesn&apos;t exist, has been moved, or isn&apos;t available right now.

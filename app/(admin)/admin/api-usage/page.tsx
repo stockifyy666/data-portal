@@ -139,7 +139,7 @@ export default function APIUsagePage() {
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-tight font-normal text-[var(--text-primary)]`}>API usage</h1>
+          <h1 className={`${serif.className} text-[32px] sm:text-[40px] leading-tight font-normal text-[var(--text-primary)]`}>API Usage</h1>
           <p className="text-[14px] mt-1 text-[var(--text-secondary)]">
             Capital Stake API, 10,000 requests a day, PKR 10 per extra request
           </p>
@@ -175,7 +175,7 @@ export default function APIUsagePage() {
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Daily request budget</h2>
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Daily Request Budget</h2>
             <span className="inline-flex items-center gap-2 text-[13px] text-[var(--text-primary)]">
               <span className="w-2 h-2 rounded-full" style={{ background: statusDot }} aria-hidden />
               {statusLabel}
@@ -202,7 +202,7 @@ export default function APIUsagePage() {
       {grouped.length > 0 && (
         <section className={`${PANEL} p-5 sm:p-6`}>
           <div className="flex items-baseline justify-between gap-3 mb-4">
-            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Calls by category</h2>
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Calls by Category</h2>
             <span className="text-[13px] text-[var(--text-muted)]">Today</span>
           </div>
           <div className="flex h-2.5 rounded-full overflow-hidden gap-px bg-[var(--bg-border)]">
@@ -227,7 +227,7 @@ export default function APIUsagePage() {
       {/* Endpoint breakdown, grouped */}
       <section className={`${PANEL} overflow-hidden`}>
         <div className="px-5 sm:px-6 pt-5 pb-3">
-          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Endpoint breakdown</h2>
+          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Endpoint Breakdown</h2>
           <p className="text-[13px] text-[var(--text-secondary)]">Resets with the daily counter</p>
         </div>
         {grouped.length === 0 ? (
@@ -304,7 +304,7 @@ export default function APIUsagePage() {
 
       {/* How the budget is used */}
       <section className={`${PANEL} p-5 sm:p-6`}>
-        <h2 className={`${serif.className} text-[22px] mb-4 text-[var(--text-primary)]`}>How calls are scheduled</h2>
+        <h2 className={`${serif.className} text-[22px] mb-4 text-[var(--text-primary)]`}>How Calls Are Scheduled</h2>
         <dl className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-3 text-[13px]">
           {SCHEDULE.map(([what, when]) => (
             <div key={what} className="border-t border-[var(--bg-border)] pt-3">

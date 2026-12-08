@@ -20,7 +20,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: 'Data contract limits',
+    title: 'Data Contract Limits',
     rows: [
       { label: 'Daily request limit', value: '10,000 requests / day' },
       { label: 'Overage charge',      value: 'PKR 10 per extra request' },
@@ -30,7 +30,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: 'Refresh schedule',
+    title: 'Refresh Schedule',
     rows: [
       { label: 'Prices, tickers, indices', value: 'Every 1 min while open', hint: 'No calls after close, last prices held' },
       { label: 'General news and announcements', value: 'Every hour' },
@@ -40,7 +40,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: 'Storage and caching',
+    title: 'Storage and Caching',
     rows: [
       { label: 'Live prices',           value: 'Upstash Redis', hint: '60 s while open, until next open after close' },
       { label: 'Financials',            value: 'Supabase, kept 24 h' },
@@ -116,7 +116,7 @@ export default async function AdminSettingsPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         {/* Signed-in admin */}
         <section className={`${PANEL} p-5 sm:p-6 flex flex-col`}>
-          <h2 className={`${serif.className} text-[22px] mb-4 text-[var(--text-primary)]`}>Your account</h2>
+          <h2 className={`${serif.className} text-[22px] mb-4 text-[var(--text-primary)]`}>Your Account</h2>
           <div className="flex items-center gap-3 mb-4">
             <span className="w-12 h-12 rounded-full flex items-center justify-center text-[14px] font-medium shrink-0 bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--bg-border)]">
               {(user.email ?? '?').slice(0, 2).toUpperCase()}
@@ -137,7 +137,7 @@ export default async function AdminSettingsPage() {
         {/* Configuration health */}
         <section className={`${PANEL} p-5 sm:p-6`}>
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Configuration health</h2>
+            <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Configuration Health</h2>
             <span className={`inline-flex items-center gap-2 text-[13px] tabular-nums ${allOk ? 'text-[var(--text-primary)]' : 'text-[#dc2626]'}`}>
               <span className={`w-2 h-2 rounded-full ${allOk ? 'bg-[#16a34a]' : 'bg-[#dc2626]'}`} aria-hidden />
               {envOk} of {env.length} set

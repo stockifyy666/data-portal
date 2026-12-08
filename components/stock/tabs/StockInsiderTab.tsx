@@ -97,7 +97,7 @@ export function StockInsiderTab({ symbol }: { symbol: string }) {
 
   const heading = (
     <>
-      <SectionHeading>Insider transactions</SectionHeading>
+      <SectionHeading>Insider Transactions</SectionHeading>
       <p className="text-[13px] -mt-2 mb-6" style={{ color: 'var(--text-secondary)' }}>
         Filings by directors, executives and major holders. Updated every working day at 5 PM PKT
       </p>

@@ -16,7 +16,7 @@ import { EASE, FOCUS } from '@/lib/ui/editorial'
 const NAV = [
   { href: '/admin',              label: 'Overview',  icon: LayoutDashboard },
   { href: '/admin/users',        label: 'Users',     icon: Users },
-  { href: '/admin/api-usage',    label: 'API usage', icon: Activity },
+  { href: '/admin/api-usage',    label: 'API Usage', icon: Activity },
   { href: '/admin/feedback',     label: 'Feedback',  icon: MessageSquareText },
   { href: '/admin/settings',     label: 'Settings',  icon: Settings },
 ]

@@ -126,7 +126,7 @@ export default async function AdminDashboardPage() {
         <section className={`${PANEL} p-5 sm:p-6`}>
           <div className="flex items-start justify-between gap-3 mb-5">
             <div>
-              <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>New signups</h2>
+              <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>New Signups</h2>
               <p className="text-[13px] text-[var(--text-secondary)]">Last 14 days</p>
             </div>
             <p className={`${FIG} text-[28px] leading-none text-[var(--text-primary)]`}>{signups14}</p>
@@ -170,7 +170,7 @@ export default async function AdminDashboardPage() {
 
         {/* API usage today */}
         <section className={`${PANEL} p-5 sm:p-6 flex flex-col`}>
-          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Capital Stake API today</h2>
+          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Capital Stake API Today</h2>
           <p className="text-[13px] text-[var(--text-secondary)]">Resets in {fmtHours(usage.resetIn)}</p>
 
           <p className="mt-5">
@@ -210,7 +210,7 @@ export default async function AdminDashboardPage() {
       {/* Recent signups */}
       <section className={`${PANEL} overflow-hidden`}>
         <div className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3">
-          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Recent signups</h2>
+          <h2 className={`${serif.className} text-[22px] text-[var(--text-primary)]`}>Recent Signups</h2>
           <Link href="/admin/users" className={LINK}>
             Manage users <ArrowRight size={16} strokeWidth={1.5} />
           </Link>
