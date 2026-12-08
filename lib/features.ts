@@ -11,7 +11,6 @@ export const SHOW_FACEBOOK_LOGIN = false
 // for now; everyone sees the table. Flip to true to show the switch.
 export const SHOW_STATEMENT_CHART = true
 
-// Portfolio tracker: on for local development (`next dev`) only, so it can be tested
-// before launch. Production still shows 404 for /portfolio and its API.
-// Set to true to launch it everywhere.
-export const SHOW_PORTFOLIO = process.env.NODE_ENV === 'development'
+// Portfolio tracker (demo cash, kept in each browser). On everywhere: localhost, Vercel
+// previews and production once merged. Set to false to hide /portfolio and its sidebar link.
+export const SHOW_PORTFOLIO = true
