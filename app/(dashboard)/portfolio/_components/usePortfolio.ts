@@ -1,16 +1,17 @@
 'use client'
 
-// All portfolio data and actions: loading, buy, sell, split, dividend, remove.
-// While DEMO is on (see demoStore.ts) everything is kept in this browser only.
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+// All portfolio data and actions: loading, buy, sell, split, dividend, cash, edit, delete.
+// Saved per user in Supabase (db.ts). While DEMO is on (demoStore.ts) it is kept in this browser only.
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import toast from 'react-hot-toast'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import type { StockQuote } from '@/types/market'
 import type { Holding, EnrichedHolding, Transaction, PortfolioEvent, PortfolioTab, CashEntry, CashKind } from './types'
 import { fmtPKR, fmtCash, dateISO } from './format'
 import { DEMO, demoRead, demoReadSeeded, demoWrite, cashBalance, addCash } from './demoStore'
+import { loadAll, rpc } from './db'
 
-export function usePortfolio(activeTab: PortfolioTab) {
+export function usePortfolio(_activeTab?: PortfolioTab) {
   const [holdings,      setHoldings]      = useState<EnrichedHolding[]>([])
   const [transactions,  setTransactions]  = useState<Transaction[]>([])
   const [events,        setEvents]        = useState<PortfolioEvent[]>([])
@@ -18,10 +19,9 @@ export function usePortfolio(activeTab: PortfolioTab) {
   const [quotes,        setQuotes]        = useState<StockQuote[]>([])
   const [kse100Chg,     setKse100Chg]     = useState<number | null>(null)
   const [loading,       setLoading]       = useState(true)
-  const [histLoading,   setHistLoading]   = useState(false)
+  const [histLoading]                     = useState(false)
   const [error,         setError]         = useState('')
   const [deleting,      setDeleting]      = useState<string | null>(null)
-  const portfolioIdRef = useRef<string | null>(null)
 
   const enrich = useCallback((raw: Holding[], qs: StockQuote[]): EnrichedHolding[] => {
     const map = Object.fromEntries(qs.map(q => [q.symbol, q]))
@@ -36,74 +36,41 @@ export function usePortfolio(activeTab: PortfolioTab) {
     }))
   }, [])
 
-  async function loadData() {
-    setLoading(true); setError('')
+  // quiet = refresh after an action without showing the loading skeleton again
+  async function loadData(quiet = false) {
+    if (!quiet) setLoading(true)
+    setError('')
     try {
-      const [portRes, quotesJson, indicesJson] = await Promise.all([
-        DEMO ? Promise.resolve(null as unknown as Response) : fetch('/api/portfolio'),
+      const [saved, quotesJson, indicesJson] = await Promise.all([
+        DEMO ? Promise.resolve(demoReadSeeded()) : loadAll(),
         cachedFetch<{ quotes: StockQuote[] }>('/api/market/quotes', 5 * 60_000),
         cachedFetch<{ indices: { id: string; changePct: number }[] }>('/api/market/indices', 5 * 60_000).catch(() => ({ indices: [] })),
       ])
       const kse100 = indicesJson.indices?.find((i: any) => i.key === 'KSE100')
       if (kse100) setKse100Chg(kse100.changePct)
-      if (DEMO) {
-        const qs: StockQuote[] = quotesJson.quotes ?? []
-        const d = demoReadSeeded()
-        setQuotes(qs)
-        setHoldings(enrich(d.holdings, qs))
-        setTransactions(d.transactions ?? [])
-        setEvents(d.events ?? [])
-        setCashLog(d.cash ?? [])
-        return
-      }
-      if (!portRes.ok) throw new Error('Failed to load portfolio')
-      const portJson = await portRes.json()
-      const rawHoldings: Holding[]  = portJson.data?.holdings ?? []
-      const allQuotes: StockQuote[] = quotesJson.quotes ?? []
-
-      // Stash portfolio_id for sell flow
-      if (portJson.data?.portfolios?.[0]?.id) {
-        portfolioIdRef.current = portJson.data.portfolios[0].id
-      }
-
-      // Also attach portfolio_id to each holding
-      const enrichedRaw = rawHoldings.map(h => ({
-        ...h,
-        portfolio_id: portJson.data?.portfolios?.find(
-          (p: any) => p.portfolio_holdings?.some((ph: any) => ph.id === h.id)
-        )?.id ?? portfolioIdRef.current ?? '',
-      }))
-
-      setQuotes(allQuotes)
-      setHoldings(enrich(enrichedRaw, allQuotes))
+      const qs: StockQuote[] = quotesJson.quotes ?? []
+      setQuotes(qs)
+      setHoldings(enrich(saved.holdings, qs))
+      setTransactions(saved.transactions ?? [])
+      setEvents(saved.events ?? [])
+      setCashLog(saved.cash ?? [])
     } catch (e: any) {
       setError(e.message ?? 'Something went wrong')
     } finally {
       setLoading(false)
     }
   }
-
-  async function loadHistory() {
-    if (DEMO) { setTransactions(demoRead().transactions); return }
-    setHistLoading(true)
-    try {
-      const res = await fetch('/api/portfolio/history')
-      if (!res.ok) return
-      const json = await res.json()
-      setTransactions(json.transactions ?? [])
-    } finally {
-      setHistLoading(false)
-    }
-  }
+  const refresh = () => loadData(true)
 
   useEffect(() => { loadData() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (activeTab === 'history' && transactions.length === 0) loadHistory()
-  }, [activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleAdd(symbol: string, qty: number, price: number, commission: number, date: string) {
+    if (!DEMO) {
+      await rpc('pf_buy', { p_symbol: symbol, p_qty: qty, p_price: price, p_commission: commission, p_date: dateISO(date) })
+      toast.success(`${symbol} added to portfolio`); await refresh(); return
+    }
     const effectivePrice = commission > 0 ? (qty * price + commission) / qty : price
-    if (DEMO) {
+    {
       const d = demoRead()
       const total = qty * price + commission, have = cashBalance(d)
       if (total > have + 0.005) {
@@ -121,61 +88,35 @@ export function usePortfolio(activeTab: PortfolioTab) {
         d.holdings.push({ id: `demo-${Date.now()}`, symbol, quantity: qty, avg_buy_price: effectivePrice, updated_at: dateISO(date) })
       }
       d.events = [{ id: `demo-ev-${Date.now()}`, type: 'BUY' as const, symbol, date: dateISO(date), quantity: qty, price, commission }, ...(d.events ?? [])]
-      demoWrite(d); toast.success(`${symbol} added to portfolio`); await loadData(); return
+      demoWrite(d); toast.success(`${symbol} added to portfolio`); await refresh(); return
     }
-    const res = await fetch('/api/portfolio', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ symbol, quantity: qty, averagePrice: effectivePrice }),
-    })
-    if (!res.ok) {
-      const j = await res.json()
-      toast.error(j.error ?? 'Failed to add holding')
-      throw new Error(j.error ?? 'Failed to add holding')
-    }
-    toast.success(`${symbol} added to portfolio`)
-    await loadData()
   }
 
   async function handleSell(holdingId: string, qty: number, sellPrice: number, commission: number, date: string) {
     const holding = holdings.find(h => h.id === holdingId)
     if (!holding) throw new Error('Holding not found')
-    const portfolioId = holding.portfolio_id || portfolioIdRef.current || ''
-    if (DEMO) {
+    if (!DEMO) {
+      await rpc('pf_sell', { p_holding_id: holdingId, p_qty: qty, p_price: sellPrice, p_commission: commission, p_date: dateISO(date) })
+      toast.success(`${holding.symbol} sale recorded`); await refresh(); return
+    }
+    {
       const d = demoRead()
       const txId = `demo-tx-${Date.now()}`
       d.transactions.unshift({ id: txId, symbol: holding.symbol, quantity: qty, buy_price: holding.average_price, sell_price: sellPrice, commission, sold_at: dateISO(date) })
       addCash(d, { type: 'SELL', amount: qty * sellPrice - commission, date: dateISO(date), symbol: holding.symbol, ref: txId })
       d.holdings = d.holdings.flatMap(h => h.id !== holdingId ? [h] : h.quantity - qty > 0 ? [{ ...h, quantity: h.quantity - qty }] : [])
-      demoWrite(d); toast.success(`${holding.symbol} sale recorded`); await loadData(); return
+      demoWrite(d); toast.success(`${holding.symbol} sale recorded`); await refresh(); return
     }
-    const res = await fetch('/api/portfolio/history', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        holdingId,
-        symbol:      holding.symbol,
-        quantity:    qty,
-        buyPrice:    holding.average_price,
-        sellPrice,
-        commission,
-        portfolioId,
-      }),
-    })
-    if (!res.ok) {
-      const j = await res.json()
-      toast.error(j.error ?? 'Failed to record sale')
-      throw new Error(j.error ?? 'Failed to record sale')
-    }
-    toast.success(`${holding.symbol} sale recorded`)
-    await loadData()
-    setTransactions([])
   }
 
   // Split: more (or fewer) shares at a proportionally lower (or higher) average; total cost unchanged.
   // For a stock you don't hold (holdingId null) only the record is kept.
   async function handleSplit(symbol: string, holdingId: string | null, oldShares: number, newShares: number, sharesHeld: number | null, date: string) {
-    if (!DEMO) throw new Error('Splits will be saved once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_split', { p_symbol: symbol, p_ratio_old: oldShares, p_ratio_new: newShares, p_shares_held: holdingId ? null : sharesHeld, p_date: dateISO(date) })
+      toast.success(holdingId ? `${symbol} split ${oldShares}:${newShares} applied` : `${symbol} split ${oldShares}:${newShares} recorded`)
+      await refresh(); return
+    }
     const holding = holdingId ? holdings.find(h => h.id === holdingId) : undefined
     if (holdingId && !holding) throw new Error('Holding not found')
     const f = newShares / oldShares
@@ -193,12 +134,16 @@ export function usePortfolio(activeTab: PortfolioTab) {
     }, ...(d.events ?? [])]
     demoWrite(d)
     toast.success(holding ? `${symbol} split ${oldShares}:${newShares} applied` : `${symbol} split ${oldShares}:${newShares} recorded`)
-    await loadData()
+    await refresh()
   }
 
   // Dividend: cash received; holdings are unchanged (works for stocks you don't hold too)
   async function handleDividend(symbol: string, holdingId: string | null, perShare: number, shares: number, taxPct: number, date: string) {
-    if (!DEMO) throw new Error('Dividends will be saved once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_dividend', { p_symbol: symbol, p_per_share: perShare, p_shares: shares, p_tax_pct: taxPct, p_date: dateISO(date) })
+      toast.success(`${symbol} dividend of ${fmtPKR(perShare * shares * (1 - taxPct / 100))} added`)
+      await refresh(); return
+    }
     const gross = perShare * shares, net = gross * (1 - taxPct / 100)
     const d = demoRead()
     const evId = `demo-ev-${Date.now()}`
@@ -210,7 +155,10 @@ export function usePortfolio(activeTab: PortfolioTab) {
   // Edit a holding's quantity, average price or date. If it was bought with demo cash,
   // the difference in cost is taken from (or paid back to) the cash balance.
   async function handleEditHolding(holdingId: string, qty: number, avgPrice: number, date: string) {
-    if (!DEMO) throw new Error('Holdings can be edited once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_edit_holding', { p_holding_id: holdingId, p_qty: qty, p_avg_price: avgPrice, p_date: dateISO(date) })
+      toast.success('Holding updated'); await refresh(); return
+    }
     if (!(qty > 0))      throw new Error('Enter a valid quantity')
     if (!(avgPrice > 0)) throw new Error('Enter a valid average price')
     const d = demoRead()
@@ -226,12 +174,15 @@ export function usePortfolio(activeTab: PortfolioTab) {
     h.quantity = qty; h.avg_buy_price = avgPrice; h.updated_at = dateISO(date)
     demoWrite(d)
     toast.success(`${h.symbol} updated`)
-    await loadData()
+    await refresh()
   }
 
   // Delete a sale = undo it: the shares go back into your holdings and the sale's cash is taken back
   async function handleDeleteSale(txId: string) {
-    if (!DEMO) throw new Error('Sales can be deleted once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_delete_sale', { p_tx_id: txId })
+      toast.success('Sale deleted, shares back in holdings'); await refresh(); return
+    }
     const d = demoRead()
     const t = d.transactions.find(x => x.id === txId)
     if (!t) throw new Error('Sale not found')
@@ -256,12 +207,15 @@ export function usePortfolio(activeTab: PortfolioTab) {
     d.transactions = d.transactions.filter(x => x.id !== txId)
     demoWrite(d)
     toast.success(`${t.symbol} sale deleted, ${t.quantity.toLocaleString()} shares back in holdings`)
-    await loadData()
+    await refresh()
   }
 
   // Delete a split = undo it on your holding (if you still hold the stock), then drop the record
   async function handleDeleteSplit(eventId: string) {
-    if (!DEMO) throw new Error('Splits can be deleted once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_delete_split', { p_event_id: eventId })
+      toast.success('Split deleted'); await refresh(); return
+    }
     const d = demoRead()
     const e = (d.events ?? []).find(x => x.id === eventId)
     if (!e) throw new Error('Split not found')
@@ -274,12 +228,15 @@ export function usePortfolio(activeTab: PortfolioTab) {
     d.events = (d.events ?? []).filter(x => x.id !== eventId)
     demoWrite(d)
     toast.success(held ? `${e.symbol} split undone, holding restored` : `${e.symbol} split deleted`)
-    await loadData()
+    await refresh()
   }
 
   // Delete a dividend: drop the record and take its cash back out of the balance
   async function handleDeleteDividend(eventId: string) {
-    if (!DEMO) throw new Error('Dividends can be deleted once the portfolio database is switched on')
+    if (!DEMO) {
+      await rpc('pf_delete_dividend', { p_event_id: eventId })
+      toast.success('Dividend deleted'); await refresh(); return
+    }
     const d = demoRead()
     const e = (d.events ?? []).find(x => x.id === eventId)
     if (!e) throw new Error('Dividend not found')
@@ -299,8 +256,12 @@ export function usePortfolio(activeTab: PortfolioTab) {
 
   // Deposit or withdraw demo cash
   async function handleCash(kind: CashKind, amount: number) {
-    if (!DEMO) throw new Error('Cash will be saved once the portfolio database is switched on')
     if (!(amount > 0)) throw new Error('Enter an amount above zero')
+    if (!DEMO) {
+      await rpc(kind === 'deposit' ? 'pf_deposit' : 'pf_withdraw', { p_amount: amount })
+      toast.success(kind === 'deposit' ? `${fmtCash(amount)} deposited` : `${fmtCash(amount)} withdrawn`)
+      await refresh(); return
+    }
     const d = demoRead(), have = cashBalance(d)
     if (kind === 'withdraw' && amount > have + 0.005) throw new Error(`You can withdraw up to ${fmtCash(have)}`)
     addCash(d, { type: kind === 'deposit' ? 'DEPOSIT' : 'WITHDRAW', amount: kind === 'deposit' ? amount : -amount, date: new Date().toISOString() })
@@ -315,15 +276,11 @@ export function usePortfolio(activeTab: PortfolioTab) {
     }
     setDeleting(holdingId)
     try {
-      const res = await fetch('/api/portfolio', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ holdingId }),
-      })
-      if (!res.ok) { toast.error('Failed to remove holding'); return }
+      await rpc('pf_delete_holding', { p_holding_id: holdingId })
       setHoldings(prev => prev.filter(h => h.id !== holdingId))
       toast.success('Holding removed')
-    } finally { setDeleting(null) }
+    } catch (e: any) { toast.error(e.message ?? 'Failed to remove holding') }
+    finally { setDeleting(null) }
   }
 
   const byDate = (a: PortfolioEvent, b: PortfolioEvent) => b.date.localeCompare(a.date)

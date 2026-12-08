@@ -1,9 +1,9 @@
-// Layout-test mode. While DEMO is true the page never calls /api/portfolio: holdings,
-// sales and events are kept in this browser's localStorage only. Set to false once
-// the Supabase tables (migration 016) exist.
+// Browser-only test mode. DEMO = true keeps holdings, sales, events and cash in this
+// browser's localStorage. DEMO = false (normal) saves everything per user in Supabase:
+// see db.ts and supabase/migrations/017_portfolio_cash_and_events.sql
 import type { Holding, Transaction, PortfolioEvent, CashEntry } from './types'
 
-export const DEMO = true
+export const DEMO = false
 const DEMO_KEY = 'pf-demo-v1'
 
 export type DemoStore = { holdings: Holding[]; transactions: Transaction[]; events?: PortfolioEvent[]; cash?: CashEntry[]; buysSeeded?: boolean }
