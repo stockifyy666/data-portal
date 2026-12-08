@@ -191,7 +191,7 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
             {/* Price + change */}
             <div className="p-5 sm:p-6 flex flex-col justify-between gap-6">
               <div>
-                <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Last price</p>
+                <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Current price</p>
                 <p className={`${FIG} text-[44px] sm:text-[56px] leading-none mt-2 tracking-[-0.01em]`} style={{ color: 'var(--text-primary)' }}>
                   {formatPrice(price)}
                 </p>

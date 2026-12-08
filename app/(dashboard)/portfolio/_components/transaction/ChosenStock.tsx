@@ -27,7 +27,7 @@ export default function ChosenStock({ pick, onChange }: { pick: Picked; onChange
         )}
       </div>
       <div className="text-right shrink-0">
-        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Last price</p>
+        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Current price</p>
         <p className={`${FIG} text-[18px] leading-tight`} style={{ color: 'var(--text-primary)' }}>{pick.price > 0 ? formatPrice(pick.price) : '—'}</p>
       </div>
       <button type="button" onClick={onChange}
