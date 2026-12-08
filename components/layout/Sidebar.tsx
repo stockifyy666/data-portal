@@ -17,15 +17,15 @@ import { SHOW_USER_SETTINGS, SHOW_PORTFOLIO } from '@/lib/features'
 import Image from 'next/image'
 import { EASE, FOCUS } from '@/lib/ui/editorial'
 
-type NavItem = { icon: React.ElementType; label: string; href: string; children?: { label: string; href: string; icon: React.ElementType; match?: string[] }[] }
+type NavItem = { icon: React.ElementType; label: string; href: string; badge?: string; children?: { label: string; href: string; icon: React.ElementType; match?: string[] }[] }
 
 const NAV_ITEMS: NavItem[] = [
   { icon: LayoutDashboard,   label: 'Dashboard',       href: '/dashboard'  },
   { icon: Globe,             label: 'Macro',            href: '/macro'      },
   { icon: TrendingUp,        label: 'Stocks',           href: '/stocks'     },
   { icon: BookMarked,        label: 'Watchlist',        href: '/watchlist'  },
-  // Portfolio: localhost only until launch (SHOW_PORTFOLIO in lib/features.ts)
-  ...(SHOW_PORTFOLIO ? [{ icon: Briefcase, label: 'Portfolio', href: '/portfolio' }] : []),
+  // Portfolio: switch in lib/features.ts (SHOW_PORTFOLIO). Remove the badge once it's not new any more.
+  ...(SHOW_PORTFOLIO ? [{ icon: Briefcase, label: 'Portfolio', href: '/portfolio', badge: 'New' }] : []),
   { icon: Activity,          label: 'Indices',           href: '/indices'    },
   { icon: Grid2x2,           label: 'Heatmap',          href: '/heatmap'    },
   { icon: SlidersHorizontal, label: 'Screener',         href: '/screener'   },
@@ -138,12 +138,23 @@ export default function Sidebar({ onClose, noHeader, collapsed = false }: { onCl
               key={item.href}
               href={item.href}
               onClick={onClose}
-              title={collapsed ? item.label : undefined}
+              title={collapsed ? (item.badge ? `${item.label} (${item.badge})` : item.label) : undefined}
               aria-current={isActive ? 'page' : undefined}
               className={`${ROW} ${collapsed ? 'gap-0' : 'gap-3'} ${isActive ? ON : IDLE}`}
             >
-              <item.icon size={18} strokeWidth={1.5} className={ICON(isActive)} />
-              <span className={LABEL}>{item.label}</span>
+              <span className="relative shrink-0 flex">
+                <item.icon size={18} strokeWidth={1.5} className={ICON(isActive)} />
+                {/* Collapsed rail: a small gold dot stands in for the badge */}
+                {item.badge && collapsed && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#FEA500]" aria-hidden="true" />}
+              </span>
+              <span className={`${LABEL} ${item.badge ? 'flex-1 flex items-center gap-2' : ''}`}>
+                {item.label}
+                {item.badge && (
+                  <span className="ml-auto h-[18px] px-1.5 inline-flex items-center rounded-md text-[11px] font-medium leading-none text-[#986300] dark:text-[#FEA500] bg-[rgba(254,165,0,0.12)]">
+                    {item.badge}
+                  </span>
+                )}
+              </span>
             </Link>
           )
         })}

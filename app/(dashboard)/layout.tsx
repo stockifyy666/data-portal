@@ -9,7 +9,6 @@ import Sidebar       from '@/components/layout/Sidebar'
 import StockSearch   from '@/components/market/StockSearchModal'
 import StockTicker   from '@/components/layout/StockTicker'
 import PresencePing  from '@/components/layout/PresencePing'
-import WhatsNewToast from '@/components/layout/WhatsNewToast'
 import { EASE, FOCUS } from '@/lib/ui/editorial'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -126,7 +125,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Page content */}
           <div className="flex-1 w-full px-4 py-4">
             <PresencePing />
-            <WhatsNewToast />
             {children}
           </div>
 
