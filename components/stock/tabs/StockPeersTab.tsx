@@ -166,7 +166,9 @@ export function StockPeersTab({ symbol, overview, snapFunds, peers, peersLoad }:
   const selfDivY = liveDividendYield(headlineDps(snapFunds?.fields.find(f => !f.is_heading && /dividend per share/i.test(f.label))?.values), selfPrice) ?? pickSelf(/dividend yield/i)
   const selfPe   = selfEps != null && selfEps > 0 ? selfPrice / selfEps : null
   const selfRoe  = pickSelf(/return on equity|roe\b/i) ?? ownRoe
-  const selfDe   = pickSelf(/debt.?to.?equity|debt.?equity|de ratio/i)
+  // Capital Stake reports long-term D/E as a percentage (91.55 = 0.92x); show times
+  const selfDeRaw = pickSelf(/debt.?to.?equity|debt.?equity|de ratio/i)
+  const selfDe   = selfDeRaw != null ? selfDeRaw / 100 : null
   const selfPb   = pickSelf(/price.?book|p\/b\b/i)
   const selfMc   = overview?.marketCap ?? 0
   const selfChgPct = overview?.changePct ?? 0

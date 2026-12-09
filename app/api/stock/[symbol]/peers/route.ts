@@ -50,6 +50,8 @@ type RawSingleQuote = {
 }
 
 // Extract a value from fundamentals fields by regex
+const pctToTimes = (v: number | null) => (v != null ? v / 100 : null)
+
 function pickFund(
   fields: Array<{ name: string; values: (number | null)[] }>,
   pattern: RegExp
@@ -145,7 +147,8 @@ async function fetchFundamentals(symbol: string, allowApi = false): Promise<{
                 ?? (pe.pat != null && pe.equity != null && pe.equity > 0 ? (pe.pat / pe.equity) * 100 : null),
     pat:      pe.pat,
     equity:   pe.equity,
-    de:       pickFund(fields, /debt.?to.?equity|debt.?equity|de ratio/i),
+    // Capital Stake reports long-term D/E as a percentage (91.55 = 0.92x); return times
+    de:       pctToTimes(pickFund(fields, /debt.?to.?equity|debt.?equity|de ratio/i)),
     pb:       pickFund(fields, /price.?book|p\/b\b/i),
   }
 }

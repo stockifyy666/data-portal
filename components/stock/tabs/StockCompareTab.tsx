@@ -215,7 +215,8 @@ export function StockCompareTab({ symbol, overview, snapFunds, peers, peersLoad 
     const divY    = isSelf ? (pickSelf(/dividend yield/i)              ?? 0)     : (peer?.divYield ?? 0)
     const roe     = isSelf ? (pickSelf(/return on equity|roe\b/i)      ?? 0)     : (peer?.roe     ?? 0)
     const pb      = isSelf ? (pickSelf(/price.?book|p\/b\b/i)          ?? 0)     : (peer?.pb      ?? 0)
-    const de      = isSelf ? (pickSelf(/debt.?to.?equity|de ratio/i)   ?? 0)     : (peer?.de      ?? 0)
+    // Capital Stake's long-term D/E is a percentage (91.55 = 0.92x); peers API already returns times
+    const de      = isSelf ? ((pickSelf(/debt.?to.?equity|de ratio/i) ?? 0) / 100) : (peer?.de ?? 0)
     const L = live[sym]
     const epsN = L?.eps ?? eps
     const pe   = L?.pe ?? (epsN > 0 && price > 0 ? price / epsN : 0)
