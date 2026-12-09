@@ -54,8 +54,8 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome to Stockifyy's Data Portal"
-      subtitle="Sign in to continue to your market dashboard."
+      title="Sign in to Stockifyy"
+      subtitle="Pick up where you left off with your watchlists and portfolio"
       footer={
         <p className="a-switch">
           New to Stockifyy?{' '}
@@ -98,7 +98,7 @@ export default function LoginPage() {
 
       <div className="a-divider">
         <span className="a-divider-line" />
-        <span className="a-divider-text">or continue with</span>
+        <span className="a-divider-text">or</span>
         <span className="a-divider-line" />
       </div>
 

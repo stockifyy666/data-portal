@@ -71,13 +71,13 @@ export default function RegisterPage() {
     : /[A-Z]/.test(password) && /[0-9]/.test(password) ? 4 : 3
 
   const strengthLabel = ['', 'Weak', 'Fair', 'Good', 'Strong']
-  const strengthColor = ['', '#ef4444', '#f59e0b', '#22c55e', '#16a34a']
+  const strengthColor = ['', '#dc2626', '#b45309', '#16a34a', '#16a34a']
 
   return (
     sentTo ? (
       <AuthShell
         title="Check your email"
-        subtitle="One last step to activate your Stockifyy account."
+        subtitle="One last step to activate your Stockifyy account"
         footer={
           <p className="a-switch">
             Already confirmed?{' '}
@@ -85,9 +85,9 @@ export default function RegisterPage() {
           </p>
         }>
         <div className="flex flex-col items-center text-center gap-3 py-4">
-          <span className="w-14 h-14 rounded-full flex items-center justify-center"
-            style={{ background: 'rgba(254,165,0,0.12)', color: '#c27c00' }}>
-            <Mail size={26} />
+          <span className="w-12 h-12 rounded-full flex items-center justify-center"
+            style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}>
+            <Mail size={20} strokeWidth={1.5} />
           </span>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             We sent a confirmation link to <strong style={{ color: 'var(--text-primary)' }}>{sentTo}</strong>.
@@ -101,8 +101,8 @@ export default function RegisterPage() {
       </AuthShell>
     ) :
     <AuthShell
-      title="Welcome to Stockifyy's Data Portal"
-      subtitle="Create your free account for PSX prices, analytics and company research."
+      title="Create your Stockifyy account"
+      subtitle="Free access to PSX prices, analytics and company research"
       footer={
         <p className="a-switch">
           Already have an account?{' '}
@@ -131,7 +131,7 @@ export default function RegisterPage() {
 
       <div className="a-divider">
         <span className="a-divider-line" />
-        <span className="a-divider-text">or sign up with email</span>
+        <span className="a-divider-text">or with email</span>
         <span className="a-divider-line" />
       </div>
 
@@ -174,7 +174,7 @@ export default function RegisterPage() {
                     style={{ background: i <= strength ? strengthColor[strength] : 'var(--bg-border)' }} />
                 ))}
               </div>
-              <span className="text-[11px] font-semibold" style={{ color: strengthColor[strength] }}>
+              <span className="text-[12px]" style={{ color: strengthColor[strength] }}>
                 {strengthLabel[strength]} password
               </span>
             </div>
@@ -189,8 +189,8 @@ export default function RegisterPage() {
 
         <p className="a-tos">
           By creating an account you agree to our{' '}
-          <span style={{ color: 'var(--brand)' }}>Terms of Service</span> and{' '}
-          <span style={{ color: 'var(--brand)' }}>Privacy Policy</span>.
+          <span style={{ color: 'var(--text-secondary)' }}>Terms of Service</span> and{' '}
+          <span style={{ color: 'var(--text-secondary)' }}>Privacy Policy</span>
         </p>
       </form>
     </AuthShell>

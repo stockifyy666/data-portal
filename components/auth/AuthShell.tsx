@@ -2,11 +2,13 @@
 
 // Shared layout for login / register: a market-terminal brand panel (always
 // dark, like a trading screen) beside a theme-aware form panel.
+// Design pass: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 // The fundamentals snapshot on the left is decorative, with illustrative figures.
 
 import Image from 'next/image'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import SymbolLogo from '@/components/ui/SymbolLogo'
+import { serif, FIG } from '@/lib/ui/editorial'
 import { Activity, LayoutGrid, FileText, Star, ShieldCheck } from 'lucide-react'
 
 const FEATURES = [
@@ -113,24 +115,23 @@ function FundamentalsCard() {
   const c = snaps[idx]
 
   return (
-    <div className="auth-glass-wrap mt-5" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <span className="auth-orb o1" aria-hidden /><span className="auth-orb o2" aria-hidden />
-      <div className="auth-glass-card rounded-2xl overflow-hidden">
+    <div className="mt-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="auth-card rounded-2xl overflow-hidden">
         {/* Header: company identity + period */}
         <div key={`h-${c.sym}`} className="auth-swap flex items-center justify-between gap-3 px-5 pt-4 pb-3.5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <span className="flex items-center gap-2.5 min-w-0">
             <SymbolLogo symbol={c.sym} size={36} />
             <span className="min-w-0">
               <span className="flex items-center gap-1.5">
-                <span className="text-[13px] font-extrabold text-white">{c.sym}</span>
-                <span className="text-[9px] font-bold px-1.5 py-[1px] rounded" style={{ background: 'rgba(148,163,184,0.15)', color: '#a3b0c2' }}>KSE-100</span>
+                <span className="text-[13px] font-semibold text-white">{c.sym}</span>
+                <span className="text-[10px] font-medium px-1.5 py-[1px] rounded" style={{ background: 'rgba(148,163,184,0.12)', color: '#a3b0c2' }}>KSE-100</span>
               </span>
-              <span className="block text-[10.5px] truncate" style={{ color: '#8b98ab' }}>{c.name} · {c.sector}</span>
+              <span className="block text-[11px] truncate" style={{ color: '#8b98ab' }}>{c.name} · {c.sector}</span>
             </span>
           </span>
           <span className="text-right shrink-0">
-            <span className="block text-[12px] font-extrabold text-white">Annual</span>
-            <span className="block text-[10.5px] font-semibold" style={{ color: '#a3b0c2' }}>TTM · {c.fyCur}</span>
+            <span className="block text-[12px] font-medium text-white">Annual</span>
+            <span className="block text-[11px]" style={{ color: '#8b98ab' }}>TTM · {c.fyCur}</span>
           </span>
         </div>
 
@@ -138,10 +139,11 @@ function FundamentalsCard() {
         <div className="flex items-center gap-1.5 px-5 pt-3">
           {snaps.map((s, i) => (
             <button key={s.sym} type="button" onClick={() => setIdx(i)}
-              className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[10.5px] font-bold transition-colors"
+              aria-pressed={i === idx}
+              className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-medium transition-colors"
               style={i === idx
-                ? { background: 'rgba(254,165,0,0.16)', color: '#FEA500', border: '1px solid rgba(254,165,0,0.45)' }
-                : { background: 'rgba(255,255,255,0.04)', color: '#a3b0c2', border: '1px solid rgba(255,255,255,0.08)' }}>
+                ? { background: 'rgba(255,255,255,0.08)', color: '#FEA500', border: '1px solid rgba(254,165,0,0.35)' }
+                : { background: 'transparent', color: '#a3b0c2', border: '1px solid rgba(255,255,255,0.08)' }}>
               <SymbolLogo symbol={s.sym} size={18} />{s.sym}
             </button>
           ))}
@@ -150,19 +152,19 @@ function FundamentalsCard() {
         <div key={`b-${c.sym}`} className="auth-swap px-5 pt-3 pb-4">
           {/* Ratio tiles */}
           <div className="grid grid-cols-3 gap-2">
-            {c.ratios.map((r, i) => (
-              <div key={r.k} className="auth-tile rounded-lg px-3 py-2.5" style={{ animationDelay: `${i * 0.5}s` }}>
-                <p className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: '#7b8aa0' }}>{r.k}</p>
-                <p className="text-[14.5px] font-extrabold text-white tabular-nums leading-tight mt-0.5">{r.v}</p>
-                <p className="text-[9.5px] font-medium mt-0.5" style={{ color: r.good ? '#4ade80' : '#94a3b8' }}>{r.s}</p>
+            {c.ratios.map(r => (
+              <div key={r.k} className="auth-tile rounded-lg px-3 py-2.5">
+                <p className="text-[11px]" style={{ color: '#8b98ab' }}>{r.k}</p>
+                <p className={`${FIG} text-[17px] text-white leading-tight mt-0.5`}>{r.v}</p>
+                <p className="text-[11px] mt-0.5" style={{ color: r.good ? '#4ade80' : '#8b98ab' }}>{r.s}</p>
               </div>
             ))}
           </div>
 
           {/* Mini income statement: previous vs current fiscal year */}
           <div className="mt-4 rounded-lg overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
-            <div className="grid grid-cols-[1.4fr_1fr_1fr_0.8fr] gap-2 px-3 py-1.5 text-[9.5px] font-bold uppercase tracking-wider"
-              style={{ color: '#7b8aa0', background: 'rgba(255,255,255,0.03)' }}>
+            <div className="grid grid-cols-[1.4fr_1fr_1fr_0.8fr] gap-2 px-3 py-1.5 text-[11px]"
+              style={{ color: '#8b98ab', background: 'rgba(255,255,255,0.03)' }}>
               <span>PKR Mn</span><span className="text-right">{c.fyPrev}</span><span className="text-right" style={{ color: '#FEA500' }}>{c.fyCur}</span><span className="text-right">YoY</span>
             </div>
             {c.rows.map(r => (
@@ -170,13 +172,13 @@ function FundamentalsCard() {
                 style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 <span style={{ color: '#cbd5e1' }}>{r.k}</span>
                 <span className="text-right" style={{ color: '#8b98ab' }}>{r.a}</span>
-                <span className="text-right font-semibold text-white">{r.b}</span>
-                <span className="text-right font-bold" style={{ color: r.up ? '#4ade80' : '#f87171' }}>{r.g}</span>
+                <span className="text-right font-medium text-white">{r.b}</span>
+                <span className="text-right font-medium" style={{ color: r.up ? '#4ade80' : '#f87171' }}>{r.g}</span>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-between mt-2.5 text-[9.5px]" style={{ color: '#a3b0c2' }}>
+          <div className="flex items-center justify-between mt-3 text-[11px]" style={{ color: '#8b98ab' }}>
             <span>Annual accounts · PKR Mn</span>
             <span>Source: company filings</span>
           </div>
@@ -231,44 +233,39 @@ export function AuthShell({ title, subtitle, children, footer }: {
     <div className="auth-root">
       {/* ── Brand / terminal panel ───────────────────────────────── */}
       <aside ref={brandRef} className="auth-brand" aria-hidden={false}>
-        <div className="auth-glow" aria-hidden />
-
         <div ref={brandInner} className="relative z-10 flex flex-col h-full w-full max-w-[560px] mx-auto">
           <Image src="/images/logo.svg" alt="Stockifyy" width={150} height={42} style={{ height: 'auto', objectFit: 'contain', objectPosition: 'left' }} priority />
 
           <div className="my-auto py-2">
-            <p className="text-xs font-semibold" style={{ color: '#94a3b8' }}>
+            <p className="text-[12px]" style={{ color: '#8b98ab' }}>
               Pakistan Stock Exchange · KSE-100 · KMI-30
             </p>
-            <h2 className="mt-3 text-[30px] xl:text-[34px] font-extrabold leading-[1.12] tracking-tight text-white">
-              Discover. Decode.{' '}
-              <span style={{ background: 'linear-gradient(90deg,#FEA500,#ffd27a)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                Decide.
-              </span>
+            <h2 className={`${serif.className} mt-3 text-[36px] xl:text-[40px] font-normal leading-[1.1] text-white`}>
+              Discover. Decode. <span style={{ color: '#FEA500' }}>Decide.</span>
             </h2>
-            <p className="mt-3 text-[13.5px] leading-relaxed" style={{ color: '#a3b0c2' }}>
-              Everything you need to navigate Pakistan&apos;s stock market. All in one place.
+            <p className="mt-3 text-[14px] leading-relaxed max-w-[440px]" style={{ color: '#a3b0c2' }}>
+              Prices, fundamentals and filings for every company on the PSX, in one place
             </p>
 
             {/* Fundamentals snapshot (illustrative) */}
             <FundamentalsCard />
 
-            {/* Features: plain two-column list */}
-            <ul className="mt-4 grid grid-cols-2 gap-2.5">
+            {/* Features: plain two-column list on hairlines */}
+            <ul className="mt-6 grid grid-cols-2 gap-x-6">
               {FEATURES.map(f => (
-                <li key={f.title} className="auth-feature flex gap-3 px-4 py-3 rounded-xl">
-                  <f.icon size={18} strokeWidth={2} className="shrink-0 mt-0.5" style={{ color: '#FEA500' }} />
+                <li key={f.title} className="auth-feature flex gap-3 py-3">
+                  <f.icon size={16} strokeWidth={1.5} className="shrink-0 mt-0.5" style={{ color: '#8b98ab' }} />
                   <span>
-                    <span className="block text-[13px] font-semibold text-white">{f.title}</span>
-                    <span className="block text-[11px] leading-relaxed mt-0.5" style={{ color: '#8b98ab' }}>{f.text}</span>
+                    <span className="block text-[13px] font-medium text-white">{f.title}</span>
+                    <span className="block text-[12px] leading-relaxed mt-0.5" style={{ color: '#8b98ab' }}>{f.text}</span>
                   </span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <p className="text-[11px]" style={{ color: '#64748b' }}>
-            Market data provided by Capital Stake. For information only — not investment advice.
+          <p className="text-[11px]" style={{ color: '#6b7684' }}>
+            Market data provided by Capital Stake. For information only, not investment advice
           </p>
         </div>
       </aside>
@@ -283,15 +280,15 @@ export function AuthShell({ title, subtitle, children, footer }: {
 
         <div className="flex-1 flex items-center w-full">
           <div ref={formCard} className="w-full max-w-[420px] mx-auto py-8">
-            <h1 className="text-[26px] font-black leading-snug" style={{ letterSpacing: '0.01em', wordSpacing: '0.08em', color: 'var(--text-primary)' }}>{title}</h1>
-            <p className="mt-1.5 mb-7 text-sm" style={{ color: 'var(--text-secondary)' }}>{subtitle}</p>
+            <h1 className={`${serif.className} text-[32px] font-normal leading-tight`} style={{ color: 'var(--text-primary)' }}>{title}</h1>
+            <p className="mt-2 mb-8 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{subtitle}</p>
             {children}
             {footer}
           </div>
         </div>
 
         <p className="w-full max-w-[420px] mx-auto flex items-center justify-center gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          <ShieldCheck size={12} /> Secure sign-in · Your data is protected and private
+          <ShieldCheck size={12} strokeWidth={1.5} /> Secure sign-in · Your data stays private
         </p>
       </main>
 
@@ -312,110 +309,65 @@ const AUTH_CSS = `
   .auth-root > .auth-form-side { height: 100vh; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .auth-root > .auth-brand::-webkit-scrollbar, .auth-root > .auth-form-side::-webkit-scrollbar { display: none; } }
 
-.auth-brand { display: none; position: relative; overflow: hidden; padding: 22px 56px 16px;
-  background: radial-gradient(1200px 600px at 10% -10%, #1b2a44 0%, transparent 60%), linear-gradient(160deg, #0b1220 0%, #0f1a2e 55%, #0a101c 100%);
-  border-right: 1px solid rgba(148,163,184,0.12); }
+/* Brand panel: a flat graphite trading screen, depth from surface steps and hairlines */
+.auth-brand { display: none; position: relative; overflow: hidden; padding: 24px 56px 16px;
+  background: #111316; border-right: 1px solid rgba(255,255,255,0.06); }
 @media (min-width: 1024px) { .auth-brand { display: block; } }
-.auth-glow { position: absolute; width: 520px; height: 520px; right: -160px; bottom: -180px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(254,165,0,0.10), transparent 65%); filter: blur(40px); }
-.auth-glass-wrap { position: relative; }
-.auth-orb { position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; animation: authOrb 10s ease-in-out infinite alternate; }
-.auth-orb.o1 { width: 220px; height: 220px; left: -40px; top: -30px; background: rgba(254,165,0,0.18); }
-.auth-orb.o2 { width: 200px; height: 200px; right: -30px; bottom: -40px; background: rgba(100,116,139,0.18); animation-delay: -5s; }
-@keyframes authOrb { from { transform: translate(0,0); } to { transform: translate(30px,20px); } }
-.auth-glass-card { position: relative; background: linear-gradient(150deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03));
-  border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
-  box-shadow: 0 24px 50px -20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.05); }
-@media (prefers-reduced-motion: reduce) { .auth-orb { animation: none; } }
-.auth-swap { animation: authSwap .45s ease both; }
-@keyframes authSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.auth-card { background: #181b1f; border: 1px solid rgba(255,255,255,0.08); }
+.auth-swap { animation: authSwap .4s cubic-bezier(0.22,1,0.36,1) both; }
+@keyframes authSwap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .auth-swap { animation: none; } }
-.auth-tile { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: authTile 4s ease-in-out infinite; }
-@keyframes authTile { 0%,100% { border-color: rgba(148,163,184,0.12); } 40% { border-color: rgba(254,165,0,0.45); box-shadow: 0 0 14px rgba(254,165,0,0.15); } }
-@media (prefers-reduced-motion: reduce) { .auth-tile { animation: none; } }
-.auth-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
+.auth-tile { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+.auth-feature { border-top: 1px solid rgba(255,255,255,0.08); }
 
 .auth-form-side { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 24px 20px; min-height: 100vh; background: var(--bg-card); }
 .auth-form-side > * { position: relative; z-index: 1; }
-.auth-form-glass { position: relative; padding: 32px 30px; border-radius: 22px; overflow: hidden;
-  background: linear-gradient(145deg, rgba(255,255,255,0.62) 0%, rgba(248,248,248,0.42) 45%, rgba(255,246,228,0.55) 100%);
-  border: 1px solid rgba(255,255,255,0.9);
-  backdrop-filter: blur(40px) saturate(190%); -webkit-backdrop-filter: blur(40px) saturate(190%);
-  box-shadow:
-    0 0 0 1px rgba(15,23,42,0.06),
-    0 2px 6px rgba(15,23,42,0.04),
-    0 24px 60px -20px rgba(15,23,42,0.22),
-    0 40px 80px -40px rgba(254,165,0,0.25),
-    inset 0 1px 0 rgba(255,255,255,1), inset 1px 0 0 rgba(255,255,255,0.7), inset 0 0 30px rgba(255,255,255,0.35),
-    inset 0 0 0 1px rgba(255,255,255,0.6),
-    inset 0 -20px 40px -30px rgba(254,165,0,0.12); }
-/* frosted blur: soft colour blobs inside the card, heavily blurred, plus a top sheen */
-.auth-form-glass::before { content: ''; position: absolute; inset: -30%; pointer-events: none; z-index: 0;
-  background:
-    radial-gradient(38% 32% at 18% 20%, rgba(254,165,0,0.42), transparent 70%),
-    radial-gradient(34% 30% at 85% 80%, rgba(255,214,140,0.30), transparent 70%),
-    radial-gradient(30% 26% at 75% 15%, rgba(255,207,107,0.35), transparent 70%),
-    radial-gradient(60% 40% at 50% 0%, rgba(255,255,255,0.95), transparent 70%);
-  filter: blur(38px); animation: authFrost 14s ease-in-out infinite alternate; }
-@keyframes authFrost { from { transform: translate(0,0) rotate(0deg); } to { transform: translate(4%,3%) rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .auth-form-glass::before { animation: none; } }
-/* thin gold edge highlight */
-.auth-form-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(254,165,0,0.55) 20%, rgba(255,255,255,0.15) 45%, rgba(255,255,255,0.15) 60%, rgba(254,165,0,0.35) 85%, rgba(255,255,255,0.9));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.auth-form-glass > * { position: relative; z-index: 1; }
-.auth-form-glass .a-input { background: rgba(255,255,255,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: rgba(15,23,42,0.08); box-shadow: inset 0 1px 2px rgba(15,23,42,0.04); }
-.auth-form-glass .a-input-icon, .auth-form-glass .a-eye { z-index: 2; }
-.auth-form-glass .a-input:focus { background: rgba(255,255,255,0.95); }
-.auth-form-glass .a-google { background: rgba(255,255,255,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: rgba(15,23,42,0.08); box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
-.auth-feature { background: linear-gradient(150deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.12);
-  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: 0 14px 30px -18px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12); transition: border-color .2s, transform .2s; }
-.auth-feature:hover { border-color: rgba(254,165,0,0.4); transform: translateY(-1px); }
 @media (min-width: 640px) { .auth-form-side { padding: 32px 40px; } }
-
-.auth-theme { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px;
-  border-radius: 999px; border: 1px solid var(--bg-border); background: var(--bg-hover); color: var(--text-secondary); cursor: pointer; }
-.auth-theme:hover { color: var(--text-primary); border-color: var(--brand); }
 
 /* Form controls */
 .a-form { display: flex; flex-direction: column; gap: 16px; }
 .a-field { display: flex; flex-direction: column; gap: 6px; }
-.a-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.a-label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
 .a-input-wrap { position: relative; }
-.a-input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; display: flex; }
-.a-input { width: 100%; height: 46px; padding: 0 14px 0 40px; border-radius: 12px; background: var(--bg-page);
+.a-input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; display: flex; }
+.a-input { width: 100%; height: 44px; padding: 0 14px 0 40px; border-radius: 10px; background: var(--bg-page);
   border: 1px solid var(--bg-border); color: var(--text-primary); font-size: 14px; outline: none; font-family: inherit;
   box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
-.a-input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(254,165,0,0.14); }
+.a-input:focus { border-color: #FEA500; box-shadow: 0 0 0 3px rgba(254,165,0,0.16); }
 .a-input::placeholder { color: var(--text-muted); }
-.a-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none;
-  cursor: pointer; color: var(--text-muted); display: flex; padding: 4px; }
+.a-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; border-radius: 6px;
+  cursor: pointer; color: var(--text-muted); display: flex; padding: 6px; }
 .a-eye:hover { color: var(--text-primary); }
-.a-forgot { font-size: 12px; color: var(--brand); text-decoration: none; font-weight: 600; }
+.a-eye:focus-visible { outline: 2px solid #FEA500; outline-offset: 0; }
+.a-forgot { font-size: 12px; color: #986300; text-decoration: none; font-weight: 500; }
+.dark .a-forgot { color: #FEA500; }
 .a-forgot:hover { text-decoration: underline; }
 
-.a-google { width: 100%; height: 46px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--bg-border);
-  color: var(--text-primary); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center;
-  justify-content: center; gap: 10px; transition: border-color .15s, background .15s; font-family: inherit; }
-.a-google:hover:not(:disabled) { border-color: var(--brand); background: var(--bg-hover); }
+.a-google { width: 100%; height: 44px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--bg-border);
+  color: var(--text-primary); font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; gap: 10px; transition: background .15s, border-color .15s; font-family: inherit; }
+.a-google:hover:not(:disabled) { background: var(--bg-hover); }
+.a-google:focus-visible { outline: 2px solid #FEA500; outline-offset: 2px; }
 .a-google:disabled { opacity: .6; cursor: not-allowed; }
 
-.a-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; }
+.a-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0; }
 .a-divider-line { flex: 1; height: 1px; background: var(--bg-border); }
-.a-divider-text { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); white-space: nowrap; }
+.a-divider-text { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 
 .a-error { padding: 10px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; line-height: 1.5; }
-.dark .a-error { background: rgba(127,29,29,0.25); border-color: #7f1d1d; color: #fca5a5; }
+.dark .a-error { background: rgba(127,29,29,0.2); border-color: rgba(248,113,113,0.25); color: #fca5a5; }
 
-.a-submit { width: 100%; height: 48px; margin-top: 4px; border-radius: 12px; border: none; cursor: pointer;
-  background: linear-gradient(135deg, #FEA500 0%, #986300 100%); color: #ffffff; text-shadow: 0 1px 1px rgba(0,0,0,0.25); font-size: 15px; font-weight: 800;
-  letter-spacing: .01em; font-family: inherit; box-shadow: 0 8px 22px rgba(152,99,0,0.35); transition: transform .15s, box-shadow .15s, opacity .15s; }
-.a-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(152,99,0,0.45); }
-.a-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+/* Primary action: flat brand gold with dark text (passes 4.5:1), no glow */
+.a-submit { width: 100%; height: 44px; margin-top: 4px; border-radius: 10px; border: none; cursor: pointer;
+  background: #FEA500; color: #1f1300; font-size: 14px; font-weight: 600; font-family: inherit;
+  transition: background .15s, opacity .15s; }
+.a-submit:hover:not(:disabled) { background: #f09a00; }
+.a-submit:focus-visible { outline: 2px solid #FEA500; outline-offset: 2px; }
+.a-submit:disabled { opacity: .6; cursor: not-allowed; }
 
-.a-switch { text-align: center; font-size: 13px; color: var(--text-secondary); margin-top: 22px; }
-.a-link { color: var(--brand); font-weight: 700; text-decoration: none; }
+.a-switch { text-align: center; font-size: 13px; color: var(--text-secondary); margin-top: 24px; }
+.a-link { color: #986300; font-weight: 500; text-decoration: none; background: none; border: none; cursor: pointer; font-family: inherit; }
+.dark .a-link { color: #FEA500; }
 .a-link:hover { text-decoration: underline; }
-.a-tos { font-size: 11px; color: var(--text-muted); text-align: center; line-height: 1.6; margin: 0; }
+.a-tos { font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.6; margin: 0; }
 `
