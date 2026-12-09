@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import { cachedFetch } from '@/lib/utils/clientCache'
 import type { StockQuote } from '@/types/market'
 import type { Holding, EnrichedHolding, Transaction, PortfolioEvent, PortfolioTab, CashEntry, CashKind } from './types'
-import { fmtPKR, fmtCash, dateISO } from './format'
+import { fmtPKR, fmtCash, dateISO, todayStr } from './format'
 import { DEMO, demoRead, demoReadSeeded, demoWrite, cashBalance, addCash } from './demoStore'
 import { loadAll, rpc } from './db'
 
@@ -23,9 +23,21 @@ export function usePortfolio(_activeTab?: PortfolioTab) {
   const [error,         setError]         = useState('')
   const [deleting,      setDeleting]      = useState<string | null>(null)
 
-  const enrich = useCallback((raw: Holding[], qs: StockQuote[]): EnrichedHolding[] => {
+  const enrich = useCallback((raw: Holding[], qs: StockQuote[], evs: PortfolioEvent[] = []): EnrichedHolding[] => {
     const map = Object.fromEntries(qs.map(q => [q.symbol, q]))
-    return raw.map(h => ({
+    // Today's buys per stock (quantity and cost incl. commission)
+    const today = todayStr(), bought = new Map<string, { qty: number; cost: number }>()
+    for (const e of evs) {
+      if (e.type !== 'BUY' || e.opening || !e.quantity || !e.price) continue
+      if (new Date(e.date).toLocaleDateString('en-CA') !== today) continue
+      const b = bought.get(e.symbol) ?? { qty: 0, cost: 0 }
+      b.qty += e.quantity; b.cost += e.quantity * e.price + (e.commission ?? 0)
+      bought.set(e.symbol, b)
+    }
+    return raw.map(h => {
+      const b = bought.get(h.symbol)
+      return ({
+      ...(b ? { todayQty: Math.min(b.qty, h.quantity), todayAvg: b.cost / b.qty } : {}),
       ...h,
       name:          map[h.symbol]?.name      ?? h.symbol,
       ltp:           map[h.symbol]?.price     ?? 0,
@@ -33,7 +45,8 @@ export function usePortfolio(_activeTab?: PortfolioTab) {
       average_price: h.avg_buy_price,
       indexKeys:     map[h.symbol]?.indexKeys,
       sector:        map[h.symbol]?.sector,
-    }))
+    })
+    })
   }, [])
 
   // quiet = refresh after an action without showing the loading skeleton again
@@ -50,7 +63,7 @@ export function usePortfolio(_activeTab?: PortfolioTab) {
       if (kse100) setKse100Chg(kse100.changePct)
       const qs: StockQuote[] = quotesJson.quotes ?? []
       setQuotes(qs)
-      setHoldings(enrich(saved.holdings, qs))
+      setHoldings(enrich(saved.holdings, qs, saved.events ?? []))
       setTransactions(saved.transactions ?? [])
       setEvents(saved.events ?? [])
       setCashLog(saved.cash ?? [])

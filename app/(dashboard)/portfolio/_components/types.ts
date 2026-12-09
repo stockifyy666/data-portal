@@ -16,6 +16,9 @@ export interface EnrichedHolding extends Holding {
   average_price: number
   indexKeys?: string[]
   sector?: string
+  /** Shares bought today and their average cost incl. commission: their "Today" P&L counts from that cost, not yesterday's close */
+  todayQty?: number
+  todayAvg?: number
 }
 
 /** A sale (shown on the Sell tab) */

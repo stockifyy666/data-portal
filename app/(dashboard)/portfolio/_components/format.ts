@@ -30,13 +30,16 @@ export function dateISO(d: string) {
   return d === todayStr() ? new Date().toISOString() : new Date(`${d}T12:00:00`).toISOString()
 }
 
-/** Cost, value and P&L for one holding at the latest price */
-export function holdingMetrics(h: { quantity: number; average_price: number; ltp: number; prevClose: number }) {
+/** Cost, value and P&L for one holding at the latest price.
+ *  Today's P&L: shares held before today move from yesterday's close; shares bought today
+ *  move from what you paid for them (you didn't own them at yesterday's close). */
+export function holdingMetrics(h: { quantity: number; average_price: number; ltp: number; prevClose: number; todayQty?: number; todayAvg?: number }) {
   const cost     = h.quantity * h.average_price
   const mktVal   = h.quantity * h.ltp
   const pnl      = mktVal - cost
   const pnlPct   = cost > 0 ? (pnl / cost) * 100 : 0
-  const todayPnl = h.quantity * (h.ltp - h.prevClose)
+  const newQty   = Math.min(h.todayQty ?? 0, h.quantity)
+  const todayPnl = (h.quantity - newQty) * (h.ltp - h.prevClose) + (newQty > 0 ? newQty * (h.ltp - (h.todayAvg ?? h.average_price)) : 0)
   return { cost, mktVal, pnl, pnlPct, todayPnl, up: pnl >= 0, todayUp: todayPnl >= 0 }
 }
 
