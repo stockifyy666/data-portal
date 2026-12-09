@@ -11,9 +11,9 @@ import type { EnrichedHolding } from '../types'
 import { fmtPKR, fmtDate, holdingMetrics } from '../format'
 import { QUIET_BTN, UP, DOWN } from '../styles'
 
-export const HOLDING_COLUMNS = ['#', 'Symbol', 'Company', 'Qty', 'Avg price', 'Invested', 'Current price', 'Market value', 'P&L', 'Today', 'Return', 'vs KSE-100', 'Added', 'Action']
-/** Columns 3–11 are figures, right-aligned, and so is Action (13) */
-export const isRightCol = (i: number) => (i >= 3 && i <= 11) || i === 13
+export const HOLDING_COLUMNS = ['#', 'Symbol', 'Company', 'Qty', 'Avg price', 'Invested', 'Current price', 'Market value', 'P&L', 'Today', 'Return', 'Added', 'Action']
+/** Columns 3–10 are figures, right-aligned, and so is Action (12) */
+export const isRightCol = (i: number) => (i >= 3 && i <= 10) || i === 12
 
 export default function HoldingRow({ h, index, kse100Chg, deleting, onSell, onEdit, onDelete }: {
   h: EnrichedHolding; index: number; kse100Chg: number | null; deleting: boolean; onSell: () => void; onEdit: () => void; onDelete: () => void
@@ -23,10 +23,6 @@ export default function HoldingRow({ h, index, kse100Chg, deleting, onSell, onEd
   const muted = 'var(--text-muted)'
   const num = 'py-2.5 px-3 text-right tabular-nums whitespace-nowrap'
 
-  // How the stock moved today compared with the KSE-100
-  const vsIndex = hasToday && kse100Chg !== null
-    ? ((h.ltp - h.prevClose) / h.prevClose) * 100 - kse100Chg
-    : null
 
   return (
     <tr className={`group border-b border-[var(--bg-border)] last:border-b-0 hover:bg-[var(--bg-hover)] transition-colors duration-150 ${EASE}`}>
@@ -47,11 +43,6 @@ export default function HoldingRow({ h, index, kse100Chg, deleting, onSell, onEd
       <td className={num} style={{ color: live ? (up ? UP : DOWN) : muted }}>{live ? `${up ? '+' : ''}${fmtPKR(pnl)}` : '—'}</td>
       <td className={num} style={{ color: hasToday ? (todayUp ? UP : DOWN) : muted }}>{hasToday ? `${todayUp ? '+' : ''}${fmtPKR(todayPnl)}` : '—'}</td>
       <td className={num} style={{ color: live ? (up ? UP : DOWN) : muted }}>{live ? `${up ? '+' : ''}${pnlPct.toFixed(2)}%` : '—'}</td>
-      <td className={num}>
-        {vsIndex !== null
-          ? <span style={{ color: vsIndex >= 0 ? UP : DOWN }}>{vsIndex >= 0 ? '+' : ''}{vsIndex.toFixed(2)}%</span>
-          : <span style={{ color: muted }}>—</span>}
-      </td>
       <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-[var(--text-secondary)]">{fmtDate(h.updated_at)}</td>
       <td className="py-2.5 px-3">
         <div className="flex items-center justify-end gap-1">
