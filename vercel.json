@@ -6,6 +6,7 @@
     { "path": "/api/sync/live-content", "schedule": "30 * * * *" },
     { "path": "/api/sync/announcements-live", "schedule": "*/15 4-13 * * 1-5" },
     { "path": "/api/sync/sector-news",  "schedule": "0 */2 * * *" },
-    { "path": "/api/sync/insider",      "schedule": "0 12 * * 1-5" }
+    { "path": "/api/sync/insider",      "schedule": "0 12 * * 1-5" },
+    { "path": "/api/sync/price-history", "schedule": "15 12 * * 1-5" }
   ]
 }

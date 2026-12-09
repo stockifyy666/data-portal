@@ -17,6 +17,8 @@ export const CS_ENDPOINTS = {
   CHART_15MIN: (symbol: string) => `${UAT_BASE}/3.0/market/intraday/15m?symbol=${symbol}`,
   CHART_30MIN: (symbol: string) => `${UAT_BASE}/3.0/market/intraday/30m?symbol=${symbol}`,
   CHART_1H:    (symbol: string) => `${UAT_BASE}/3.0/market/intraday/1h?symbol=${symbol}`,
+  // Daily candles, full history, newest first (works for stocks and index codes like KSE100)
+  CHART_EOD:   (symbol: string) => `${UAT_BASE}/3.0/market/eod?symbol=${symbol}`,
 
   // ── COMPANY PROFILE ──────────────────────────────────────────────────────────
   COMPANY_PROFILE_OVERVIEW: (symbol: string) => `${UAT_BASE}/3.0/company/profile/overview?symbol=${symbol}`,

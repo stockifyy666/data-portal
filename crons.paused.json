@@ -35,6 +35,11 @@
       "path": "/api/sync/insider",
       "schedule": "0 12 * * 1-5",
       "_pkt": "Mon-Fri 5:00 PM — insider transactions"
+    },
+    {
+      "path": "/api/sync/price-history",
+      "schedule": "15 12 * * 1-5",
+      "_pkt": "Mon-Fri 5:15 PM — merge today's close into price_history (0-2 CS calls)"
     }
   ]
 }

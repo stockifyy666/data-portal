@@ -3,6 +3,7 @@
 import { Building2, Users, CalendarDays, BadgeDollarSign, Layers,
   ShieldCheck, FileText, MapPin, Globe, Package, Gauge, Factory } from 'lucide-react'
 import { SectionHeading } from '../stock-detail-helpers'
+import { StockVsIndex } from '../StockVsIndex'
 import { formatPrice, formatChange, formatPercent, formatVolume } from '@/lib/utils/format'
 import { headlineDps } from '@/lib/fundamentals/derived'
 import type { Overview, StatementData, ProfileData } from '../stock-detail-types'
@@ -275,6 +276,9 @@ export function StockOverviewTab({ symbol, overview, overviewLoad, snapFunds, sn
           ))}
         </div>
       </section>
+
+      {/* Stock vs benchmark index, both rebased to 0% */}
+      <StockVsIndex symbol={symbol} />
 
       {/* About the company */}
       <section className={`${PANEL} p-5 sm:p-6`}>
