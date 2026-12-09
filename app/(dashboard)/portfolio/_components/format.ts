@@ -39,7 +39,11 @@ export function holdingMetrics(h: { quantity: number; average_price: number; ltp
   const pnl      = mktVal - cost
   const pnlPct   = cost > 0 ? (pnl / cost) * 100 : 0
   const newQty   = Math.min(h.todayQty ?? 0, h.quantity)
-  const todayPnl = (h.quantity - newQty) * (h.ltp - h.prevClose) + (newQty > 0 ? newQty * (h.ltp - (h.todayAvg ?? h.average_price)) : 0)
+  // Whole holding bought today: Today = P&L (uses the holding's own average, which also
+  // reflects any sells, edits or undone sales made today)
+  const todayPnl = newQty >= h.quantity
+    ? h.quantity * (h.ltp - h.average_price)
+    : (h.quantity - newQty) * (h.ltp - h.prevClose) + (newQty > 0 ? newQty * (h.ltp - (h.todayAvg ?? h.average_price)) : 0)
   return { cost, mktVal, pnl, pnlPct, todayPnl, up: pnl >= 0, todayUp: todayPnl >= 0 }
 }
 
