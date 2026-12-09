@@ -1,7 +1,7 @@
 'use client'
 
 // Admin shell: same quiet sidebar as the portal (36px rows, surface-step active state with a
-// gold icon), with "Admin" as plain text under the logo. Design pass: unslop by @heydamir, CC BY 4.0.
+// gold icon), with a small gold "Admin" tag beside the logo. Design pass: unslop by @heydamir, CC BY 4.0.
 
 import Link            from 'next/link'
 import Image           from 'next/image'
@@ -51,9 +51,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <aside className="w-60 shrink-0 h-full flex flex-col border-r border-[var(--bg-border)] bg-[var(--bg-sidebar)]">
       {/* Logo */}
       <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--bg-border)]">
-        <Link href="/admin" className={`rounded ${FOCUS}`}>
+        <Link href="/admin" aria-label="Stockifyy admin" className={`flex items-center gap-2.5 rounded ${FOCUS}`}>
           <Image src="/images/logo.svg" alt="Stockifyy" width={110} height={30} style={{ height: 'auto', objectFit: 'contain' }} />
-          <span className="block mt-1.5 text-[12px] text-[var(--text-secondary)]">Admin</span>
+          <span className="h-5 px-2 inline-flex items-center rounded-md text-[11px] font-medium leading-none text-[#986300] dark:text-[#FEA500] bg-[rgba(254,165,0,0.12)]">Admin</span>
         </Link>
         <button onClick={() => setOpen(false)} aria-label="Close menu"
           className={`md:hidden w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
@@ -99,9 +99,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           className={`w-10 h-10 inline-flex items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>
           <Menu size={20} strokeWidth={1.5} />
         </button>
-        <Link href="/admin" className={`flex items-baseline gap-2 rounded ${FOCUS}`}>
+        <Link href="/admin" aria-label="Stockifyy admin" className={`flex items-center gap-2 rounded ${FOCUS}`}>
           <Image src="/images/logo.svg" alt="Stockifyy" width={100} height={26} style={{ height: 'auto', objectFit: 'contain' }} />
-          <span className="text-[12px] text-[var(--text-secondary)]">Admin</span>
+          <span className="h-5 px-2 inline-flex items-center rounded-md text-[11px] font-medium leading-none text-[#986300] dark:text-[#FEA500] bg-[rgba(254,165,0,0.12)]">Admin</span>
         </Link>
         <button onClick={toggle} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           className={`w-10 h-10 inline-flex items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-hover)] ${FOCUS}`}>

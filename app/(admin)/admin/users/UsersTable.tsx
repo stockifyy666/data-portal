@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import Link from 'next/link'
+import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react'
 import { FIG, PANEL, FOCUS, ACCENT, RAISED, EASE } from '@/lib/ui/editorial'
 import RoleSelect       from './RoleSelect'
 import DeleteUserButton from './DeleteUserButton'
@@ -47,6 +48,8 @@ const PRESENCE_UI: Record<Presence, { label: string; dot: string; color: string 
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })
 
+const PAGE_SIZE = 100
+
 const SEG_WRAP = 'inline-flex gap-1 p-1 rounded-xl bg-[var(--bg-hover)]'
 const seg = (on: boolean) =>
   `inline-flex items-center gap-2 h-8 px-3 rounded-lg text-[13px] transition-colors duration-150 ${EASE} ${FOCUS} ${
@@ -58,6 +61,9 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
   const [q, setQ]           = useState('')
   const [roleF, setRoleF]   = useState<RoleFilter>('all')
   const [onlineOnly, setOnlineOnly] = useState(false)
+  const [page, setPage]     = useState(1)
+  // Any filter change goes back to page 1
+  useEffect(() => { setPage(1) }, [q, roleF, onlineOnly])
 
   // Live presence
   const [seen, setSeen] = useState<Record<string, number>>({})
@@ -105,6 +111,14 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
       (!s || u.full_name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s)))
   }, [users, q, roleF, onlineOnly, seen, now])
   const rowsShown = onlineOnly ? [...shown].sort((a, b) => (seen[b.id] ?? 0) - (seen[a.id] ?? 0)) : shown
+  const pages    = Math.max(1, Math.ceil(rowsShown.length / PAGE_SIZE))
+  const pageNow  = Math.min(page, pages)
+  const pageRows = rowsShown.slice((pageNow - 1) * PAGE_SIZE, pageNow * PAGE_SIZE)
+  const first    = rowsShown.length ? (pageNow - 1) * PAGE_SIZE + 1 : 0
+  const last     = Math.min(pageNow * PAGE_SIZE, rowsShown.length)
+  // Page buttons: first, last, and two either side of the current page
+  const pageNums = Array.from({ length: pages }, (_, i) => i + 1)
+    .filter(n => n === 1 || n === pages || Math.abs(n - pageNow) <= 2)
   const activeCount = users.filter(u => pres(u.id) !== 'offline').length  // eslint-disable-line react-hooks/exhaustive-deps
 
   const summary = [
@@ -171,7 +185,7 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
               </tr>
             </thead>
             <tbody>
-              {rowsShown.map(u => {
+              {pageRows.map(u => {
                 const isYou = u.id === viewerId
                 const p     = pres(u.id)
                 const t     = seen[u.id]
@@ -225,8 +239,14 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
                     {/* Joined */}
                     <td className="px-3 py-3 whitespace-nowrap text-[13px] tabular-nums text-[var(--text-secondary)]">{fmtDate(u.created_at)}</td>
                     {/* Actions */}
-                    <td className="px-3 py-3 text-right">
+                    <td className="px-3 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                      <Link href={`/admin/users/${u.id}`} title="View user details"
+                        className={`h-8 px-3 inline-flex items-center gap-1.5 rounded-lg text-[13px] border border-[var(--bg-border)] text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors duration-150 ${FOCUS}`}>
+                        <Eye size={16} strokeWidth={1.5} /> View
+                      </Link>
                       <DeleteUserButton userId={u.id} userEmail={u.email} viewerRole={viewerRole} targetRole={u.role} viewerId={viewerId} />
+                      </div>
                     </td>
                   </tr>
                 )
@@ -240,9 +260,35 @@ export default function UsersTable({ users, viewerRole, viewerId }: {
           </table>
         </div>
 
-        <p className="px-4 sm:px-5 py-3 text-[12px] tabular-nums text-[var(--text-muted)]">
-          Showing {shown.length.toLocaleString()} of {users.length.toLocaleString()} users
-        </p>
+        {/* Footer: count + pages (100 users per page) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-[var(--bg-border)]">
+          <p className="text-[12px] tabular-nums text-[var(--text-muted)]">
+            Showing {first.toLocaleString()}–{last.toLocaleString()} of {rowsShown.length.toLocaleString()}
+            {rowsShown.length !== users.length && <> (filtered from {users.length.toLocaleString()})</>} users
+          </p>
+          {pages > 1 && (
+            <nav className="flex items-center gap-1" aria-label="Pages">
+              <button onClick={() => setPage(pageNow - 1)} disabled={pageNow === 1} aria-label="Previous page"
+                className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:pointer-events-none ${FOCUS}`}>
+                <ChevronLeft size={16} strokeWidth={1.5} />
+              </button>
+              {pageNums.map((n, i) => (
+                <span key={n} className="flex items-center gap-1">
+                  {i > 0 && n - pageNums[i - 1] > 1 && <span className="px-1 text-[12px] text-[var(--text-muted)]">…</span>}
+                  <button onClick={() => setPage(n)} aria-current={n === pageNow ? 'page' : undefined}
+                    className={`min-w-[32px] h-8 px-2 rounded-lg text-[13px] tabular-nums transition-colors duration-150 ${FOCUS} ${
+                      n === pageNow ? `bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium shadow-[inset_0_0_0_1px_var(--bg-border)]` : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}`}>
+                    {n}
+                  </button>
+                </span>
+              ))}
+              <button onClick={() => setPage(pageNow + 1)} disabled={pageNow === pages} aria-label="Next page"
+                className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:pointer-events-none ${FOCUS}`}>
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </button>
+            </nav>
+          )}
+        </div>
       </section>
     </div>
   )
