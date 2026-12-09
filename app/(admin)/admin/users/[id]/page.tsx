@@ -4,8 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
 import { ArrowLeft }          from 'lucide-react'
 import { createServiceClient } from '@/lib/supabase/service'
-import { cacheGet, CACHE_KEYS } from '@/lib/redis/cache'
-import type { RawQuote }       from '@/types/capitalstake'
+import { getAllQuotes }      from '@/lib/market/quotes'
 import { serif, FIG, PANEL, FOCUS } from '@/lib/ui/editorial'
 
 // One user, everything we hold about them: account, portfolio (holdings, cash, sales,
@@ -14,6 +13,36 @@ export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const UP = '#16a34a', DOWN = '#dc2626'
+
+// Short figure: Rs 24.51K · Rs 10.00B
+function short(n: number) {
+  const a = Math.abs(n)
+  for (const [v, u] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) if (a >= v) return `${(n / v).toFixed(2)}${u}`
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+const rsShort  = (n: number) => `Rs ${short(n)}`
+const sgnShort = (n: number) => `${n >= 0 ? '+' : '−'} ${rsShort(Math.abs(n))}`
+
+/** Short figure; hovering (or keyboard focus) shows the full amount in a small card */
+function Amount({ short: s, full, label, right }: { short: string; full: string; label: string; right?: boolean }) {
+  if (s === full) return <>{s}</>
+  return (
+    <span tabIndex={0} aria-label={`${label}: ${full}`}
+      className="relative inline-block max-w-full cursor-default rounded outline-none group/amt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FEA500]">
+      {s}
+      <span role="tooltip"
+        className={`pointer-events-none absolute ${right ? 'right-0' : 'left-0'} top-full mt-2 z-30 whitespace-nowrap rounded-lg px-3 py-2 text-left
+          border border-[var(--bg-border)] bg-[var(--bg-card)] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.25)]
+          opacity-0 -translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]
+          group-hover/amt:opacity-100 group-hover/amt:translate-y-0 group-focus-visible/amt:opacity-100 group-focus-visible/amt:translate-y-0`}>
+        <span className="block text-[12px] font-normal text-[var(--text-secondary)]">{label}</span>
+        <span className="block text-[14px] font-medium tabular-nums text-[var(--text-primary)] mt-0.5">{full}</span>
+      </span>
+    </span>
+  )
+}
+const amt  = (n: number, label: string, right?: boolean) => <Amount short={rsShort(n)} full={rs(n)} label={label} right={right} />
+const samt = (n: number, label: string, right?: boolean) => <Amount short={sgnShort(n)} full={sgn(n)} label={label} right={right} />
 
 const rs   = (n: number) => `Rs ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const sgn  = (n: number) => `${n >= 0 ? '+' : '−'} ${rs(Math.abs(n))}`
@@ -27,7 +56,7 @@ const CASH_LABEL: Record<string, string> = {
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section className={`${PANEL} overflow-hidden`}>
+    <section className={PANEL}>
       <header className="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--bg-border)]">
         <h2 className={`${serif.className} text-[22px] leading-tight font-normal text-[var(--text-primary)]`}>{title}</h2>
         {sub && <p className="text-[13px] mt-1 text-[var(--text-secondary)]">{sub}</p>}
@@ -44,7 +73,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 /** Simple table: first column left, the rest right-aligned unless listed in `left` */
 function Table({ head, rows, left = [0] }: { head: string[]; rows: React.ReactNode[][]; left?: number[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto lg:overflow-visible">
       <table className="w-full min-w-[640px] text-[13px] border-collapse">
         <thead>
           <tr className="bg-[var(--bg-hover)] text-[12px] text-[var(--text-secondary)]">
@@ -92,8 +121,8 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
     service.from('portfolios').select('id, name, created_at').eq('user_id', id),
     service.from('watchlists').select('id, name, is_default, created_at, watchlist_items(symbol, added_at)').eq('user_id', id),
     service.from('feedback').select('id, category, status, created_at', { count: 'exact' }).eq('user_id', id).order('created_at', { ascending: false }).limit(5),
-    // Latest prices from the cache only (no Capital Stake call); empty if the cache is cold
-    cacheGet<RawQuote[]>(CACHE_KEYS.allQuotesUAT()).catch(() => null),
+    // Latest prices from the shared cache (the same one every market page uses)
+    getAllQuotes().catch(() => null),
   ])
   const profile = profileRes.data as any
   const pfIds = ((portfoliosRes.data ?? []) as { id: string }[]).map(p => p.id)
@@ -136,13 +165,13 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const active   = profile?.is_active ?? true
   const provider = (u.app_metadata?.provider as string) ?? 'email'
 
-  const stats: { label: string; value: string; sub: string; color?: string }[] = [
-    { label: 'Cash balance',  value: rs(balance),  sub: `${cash.length} cash record${cash.length === 1 ? '' : 's'}` },
-    { label: 'Invested',      value: rs(invested), sub: `${holdings.length} holding${holdings.length === 1 ? '' : 's'}` },
-    { label: 'Market value',  value: holdings.length && priced ? rs(mktValue) : '—', sub: holdings.length && priced ? 'At the latest cached prices' : 'Prices not available' },
-    { label: 'Unrealised P&L', value: holdings.length && priced ? sgn(mktValue - invested) : '—', sub: 'Open holdings', color: holdings.length && priced ? (mktValue >= invested ? UP : DOWN) : undefined },
-    { label: 'Realised P&L',  value: sales.length ? sgn(realized) : '—', sub: `${sales.length} sale${sales.length === 1 ? '' : 's'}`, color: sales.length ? (realized >= 0 ? UP : DOWN) : undefined },
-    { label: 'Deposited',     value: rs(sum('DEPOSIT')), sub: `Withdrawn ${rs(Math.abs(sum('WITHDRAW')))}` },
+  const stats: { label: string; value: React.ReactNode; sub: React.ReactNode; color?: string }[] = [
+    { label: 'Cash balance',  value: amt(balance, 'Cash balance'),  sub: `${cash.length} cash record${cash.length === 1 ? '' : 's'}` },
+    { label: 'Invested',      value: amt(invested, 'Invested'), sub: `${holdings.length} holding${holdings.length === 1 ? '' : 's'}` },
+    { label: 'Market value',  value: holdings.length && priced ? amt(mktValue, 'Market value') : '—', sub: holdings.length && priced ? 'At the latest cached prices' : 'Prices not available' },
+    { label: 'Unrealised P&L', value: holdings.length && priced ? samt(mktValue - invested, 'Unrealised P&L') : '—', sub: 'Open holdings', color: holdings.length && priced ? (mktValue >= invested ? UP : DOWN) : undefined },
+    { label: 'Realised P&L',  value: sales.length ? samt(realized, 'Realised P&L') : '—', sub: `${sales.length} sale${sales.length === 1 ? '' : 's'}`, color: sales.length ? (realized >= 0 ? UP : DOWN) : undefined },
+    { label: 'Deposited',     value: amt(sum('DEPOSIT'), 'Deposited'), sub: <>Withdrawn {amt(Math.abs(sum('WITHDRAW')), 'Withdrawn')}</> },
   ]
 
   const account: [string, React.ReactNode][] = [
@@ -179,12 +208,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       </header>
 
       {/* Figures */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-px rounded-2xl overflow-hidden border border-[var(--bg-border)] bg-[var(--bg-border)]">
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-px rounded-2xl border border-[var(--bg-border)] bg-[var(--bg-border)] [&>*:first-child]:rounded-tl-2xl [&>*:last-child]:rounded-br-2xl">
         {stats.map(s => (
           <div key={s.label} className="bg-[var(--bg-card)] p-5 min-w-0">
             <p className="text-[13px] text-[var(--text-secondary)]">{s.label}</p>
-            <p className={`${FIG} text-[24px] leading-tight mt-1 truncate`} style={{ color: s.color ?? 'var(--text-primary)' }}>{s.value}</p>
-            <p className="text-[12px] mt-1.5 truncate text-[var(--text-muted)]">{s.sub}</p>
+            <p className={`${FIG} text-[24px] leading-tight mt-1 whitespace-nowrap`} style={{ color: s.color ?? 'var(--text-primary)' }}>{s.value}</p>
+            <p className="text-[12px] mt-1.5 text-[var(--text-muted)]">{s.sub}</p>
           </div>
         ))}
       </div>
@@ -204,13 +233,13 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
         {/* Holdings */}
         <div className="xl:col-span-2">
-          <Section title="Holdings" sub={holdings.length ? `${holdings.length} stock${holdings.length === 1 ? '' : 's'} · invested ${rs(invested)}` : 'Portfolio'}>
+          <Section title="Holdings" sub={holdings.length ? `${holdings.length} stock${holdings.length === 1 ? '' : 's'} · invested ${rsShort(invested)}` : 'Portfolio'}>
             {holdings.length === 0 ? <Empty>{pfIds.length ? 'No holdings right now' : 'This user has not used Portfolio yet'}</Empty> : (
               <Table head={['Symbol', 'Qty', 'Avg price', 'Invested', 'Price', 'Market value', 'P&L', 'Added']} left={[0, 7]}
                 rows={holdings.map(h => [
-                  <span key="s" className="font-medium">{h.symbol}</span>, qty(h.q), h.avg.toFixed(2), rs(h.cost),
-                  h.ltp > 0 ? h.ltp.toFixed(2) : '—', h.value != null ? rs(h.value) : '—',
-                  h.pnl != null ? <span key="p" style={{ color: h.pnl >= 0 ? UP : DOWN }}>{sgn(h.pnl)}</span> : '—',
+                  <span key="s" className="font-medium">{h.symbol}</span>, qty(h.q), h.avg.toFixed(2), amt(h.cost, 'Invested', true),
+                  h.ltp > 0 ? h.ltp.toFixed(2) : '—', h.value != null ? amt(h.value, 'Market value', true) : '—',
+                  h.pnl != null ? <span key="p" style={{ color: h.pnl >= 0 ? UP : DOWN }}>{samt(h.pnl, 'P&L', true)}</span> : '—',
                   day(h.updated_at),
                 ])} />
             )}
@@ -219,27 +248,27 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       {/* Cash: deposits, withdrawals and every other cash move */}
-      <Section title="Cash Activity" sub={`Deposits and withdrawals, plus buys, sales and dividends · balance ${rs(balance)}`}>
+      <Section title="Cash Activity" sub={`Deposits and withdrawals, plus buys, sales and dividends · balance ${rsShort(balance)}`}>
         {cash.length === 0 ? <Empty>No cash activity</Empty> : (
           <Table head={['Date', 'Type', 'Stock', 'Amount', 'Balance after']} left={[0, 1, 2]}
             rows={cash.map(c => [
               when(c.entry_date), CASH_LABEL[c.type] ?? c.type, c.symbol ?? '—',
-              <span key="a" style={{ color: c.amount >= 0 ? UP : DOWN }}>{sgn(c.amount)}</span>,
-              rs(balAfter.get(c.id) ?? 0),
+              <span key="a" style={{ color: c.amount >= 0 ? UP : DOWN }}>{samt(c.amount, CASH_LABEL[c.type] ?? 'Amount', true)}</span>,
+              amt(balAfter.get(c.id) ?? 0, 'Balance after', true),
             ])} />
         )}
       </Section>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
         {/* Sales */}
-        <Section title="Sales" sub={sales.length ? `Realised P&L ${sgn(realized)}` : undefined}>
+        <Section title="Sales" sub={sales.length ? `Realised P&L ${sgnShort(realized)}` : undefined}>
           {sales.length === 0 ? <Empty>No sales</Empty> : (
             <Table head={['Date', 'Symbol', 'Qty', 'Buy', 'Sell', 'P&L']} left={[0, 1]}
               rows={sales.map((t: any) => {
                 const p = Number(t.quantity) * (Number(t.price) - Number(t.buy_price ?? t.price)) - Number(t.commission ?? 0)
                 return [day(t.transaction_date), <span key="s" className="font-medium text-[var(--text-primary)]">{t.symbol}</span>, qty(Number(t.quantity)),
                   Number(t.buy_price ?? 0).toFixed(2), Number(t.price).toFixed(2),
-                  <span key="p" style={{ color: p >= 0 ? UP : DOWN }}>{sgn(p)}</span>]
+                  <span key="p" style={{ color: p >= 0 ? UP : DOWN }}>{samt(p, 'Realised P&L', true)}</span>]
               })} />
           )}
         </Section>
@@ -251,7 +280,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
               rows={events.map((e: any) => [
                 day(e.event_date), e.type === 'SPLIT' ? 'Split' : 'Dividend',
                 <span key="s" className="font-medium text-[var(--text-primary)]">{e.symbol}{e.external ? <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">not held</span> : null}</span>,
-                e.type === 'SPLIT' ? `${Number(e.ratio_old)} : ${Number(e.ratio_new)}` : `Rs ${Number(e.per_share).toFixed(2)} × ${qty(Number(e.shares))} · net ${rs(Number(e.net))}`,
+                e.type === 'SPLIT' ? `${Number(e.ratio_old)} : ${Number(e.ratio_new)}` : `Rs ${Number(e.per_share).toFixed(2)} × ${qty(Number(e.shares))} · net ${rsShort(Number(e.net))}`,
               ])} />
           )}
         </Section>

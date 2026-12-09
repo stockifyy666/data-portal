@@ -3,8 +3,8 @@ import { cacheGet, cacheSet, CACHE_KEYS, TTL_SECONDS, activeStocksOnly }  from '
 import { csUatGet }                                      from '@/lib/capitalstake/client'
 import { CS_ENDPOINTS }                                  from '@/lib/capitalstake/endpoints'
 import { trackChartAPICall }                             from '@/lib/utils/rateLimit'
-import { PSX_TTL }                                       from '@/lib/utils/marketHours'
 import type { RawStock, RawQuote }                       from '@/types/capitalstake'
+import { getAllQuotes as getQuotes }                     from '@/lib/market/quotes'
 import type { StockQuote }                               from '@/types/market'
 
 // Live / per-user data: always run on request, never prerender at build time
@@ -17,16 +17,6 @@ async function getStocks(): Promise<RawStock[]> {
   const res = await csUatGet<{ status: string; data: RawStock[] }>(CS_ENDPOINTS.STOCKS_LIST)
   const data = activeStocksOnly(res.data ?? [])
   if (data.length > 0) await cacheSet(CACHE_KEYS.allStocks(), data, TTL_SECONDS.STOCKS_LIST)
-  return data
-}
-
-async function getQuotes(): Promise<RawQuote[]> {
-  const cached = await cacheGet<RawQuote[]>(CACHE_KEYS.allQuotesUAT())
-  if (cached) return cached
-  await trackChartAPICall('GET /3.0/market/quotes')
-  const res = await csUatGet<{ status: string; data: RawQuote[] }>(CS_ENDPOINTS.QUOTES_LIST)
-  const data = res.data ?? []
-  if (data.length > 0) await cacheSet(CACHE_KEYS.allQuotesUAT(), data, PSX_TTL.QUOTES())
   return data
 }
 
