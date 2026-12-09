@@ -122,8 +122,8 @@ export async function exportSalesPdf(rows: SaleRow[]) {
   drawHeader(doc, logo, 'Portfolio History', W, M)
   drawStats(doc, [
     ['Trades',              String(rows.length),                DARK],
-    ['Net proceeds',        rs(proceeds),                       DARK],
-    ['Cost of shares sold', rs(cost),                           DARK],
+    ['Total sold for',      rs(proceeds),                       DARK],
+    ['Invested in sold shares', rs(cost),                           DARK],
     ['Commission paid',     rs(comm),                           RED],
     ['Realized P&L',        `${pnl >= 0 ? '+' : ''}${rs(pnl)}`, pnl >= 0 ? GREEN : RED],
     ['Win rate',            rows.length ? `${Math.round((wins / rows.length) * 100)}%  (${wins}/${rows.length})` : '-', DARK],
