@@ -12,7 +12,7 @@ import { saveContent }               from '@/lib/supabase/content'
 import { trackChartAPICall }         from '@/lib/utils/rateLimit'
 import { cronUnauthorized }          from '@/lib/utils/cronAuth'
 import { syncAllAnnouncements }      from '@/lib/announcements/sync'
-import { archiveNews, purgeOldNews } from '@/lib/news/archive'
+import { archiveNews } from '@/lib/news/archive'
 
 // Live / per-user data: always run on request, never prerender at build time
 export const dynamic = 'force-dynamic'
@@ -47,13 +47,6 @@ export async function GET(req: NextRequest) {
     out.marketNews = items.length
   } catch (err) {
     out.marketNewsError = err instanceof Error ? err.message : String(err)
-  }
-
-  // Retention: drop stored news older than 14 days
-  try {
-    out.newsPurged = await purgeOldNews()
-  } catch (err) {
-    out.newsPurgeError = err instanceof Error ? err.message : String(err)
   }
 
   try {

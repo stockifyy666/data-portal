@@ -102,6 +102,7 @@ export type OHLCVCandle = {
 // =============================================================================
 export type StockQuote = {
   symbol:     string
+  status?:    number   // 1 active · 2 suspended (from /3.0/market/stocks)
   name:       string
   price:      number
   open:       number

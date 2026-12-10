@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link                             from 'next/link'
-import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Plus, Loader2 } from 'lucide-react'
+import { Search, X, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Plus, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { formatPrice, formatVolume }    from '@/lib/utils/format'
 import { cachedFetch }                  from '@/lib/utils/clientCache'
@@ -142,7 +142,30 @@ function formatMcap(v: number) {
   return `₨${v.toLocaleString()}`
 }
 
-const NUM_COLS = new Set(['Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap'])
+const NUM_COLS = new Set(['Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap', 'Lower cap'])
+
+// Sortable columns: what each header sorts by. Missing values (no trade yet) always go last.
+type SortVal = string | number | null | undefined
+const SORT_BY: Record<string, (s: UATStock) => SortVal> = {
+  'Symbol':       s => s.symbol,
+  'Company':      s => s.name,
+  'Price':        s => s.price ?? s.ldcp,
+  'Change':       s => s.change,
+  '% change':     s => s.change_percent,
+  'Volume':       s => s.volume ?? s.ldcv,
+  // 0 here means "no data" (e.g. newly listed), so it sorts with the missing values
+  '52-week high': s => s.high52 || null,
+  '52-week low':  s => s.low52 || null,
+  'Upper cap':    s => s.ucap || null,
+  'Lower cap':    s => s.lcap || null,
+}
+
+// Fixed column widths so sorting (a different set of rows) never shifts the columns.
+// Company has no width: it takes the remaining space and truncates.
+const COL_WIDTH: Record<string, number | undefined> = {
+  'Symbol': 176, 'Company': undefined, 'Price': 120, 'Change': 112, '% change': 120, 'Volume': 120,
+  '52-week high': 136, '52-week low': 128, 'Upper cap': 124, 'Lower cap': 124, 'Watchlist': 104,
+}
 
 export default function StockBrowser() {
   const [stocks,     setStocks]     = useState<UATStock[]>([])
@@ -182,6 +205,9 @@ export default function StockBrowser() {
   const [sectorCode, setSectorCode] = useState('')
   const [search,     setSearch]     = useState('')
   const [page,        setPage]        = useState(1)
+  // Default order: symbol A to Z. Text columns start A to Z, number columns start high to low.
+  const [sortCol, setSortCol] = useState('Symbol')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [searchFocus, setSearchFocus] = useState(false)
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -251,8 +277,23 @@ export default function StockBrowser() {
       list = list.filter(s => s.status !== 2 && s.type !== 5)
     }
 
-    return list.sort((a, b) => a.symbol.localeCompare(b.symbol))
-  }, [stocks, indexKey, sectorCode, search])
+    const get = SORT_BY[sortCol] ?? SORT_BY.Symbol
+    const dir = sortDir === 'asc' ? 1 : -1
+    return [...list].sort((a, b) => {
+      const av = get(a), bv = get(b)
+      const aMissing = av == null || (typeof av === 'number' && !Number.isFinite(av))
+      const bMissing = bv == null || (typeof bv === 'number' && !Number.isFinite(bv))
+      if (aMissing || bMissing) return aMissing === bMissing ? a.symbol.localeCompare(b.symbol) : aMissing ? 1 : -1
+      const c = typeof av === 'string' && typeof bv === 'string' ? av.localeCompare(bv) : (av as number) - (bv as number)
+      return c !== 0 ? c * dir : a.symbol.localeCompare(b.symbol)
+    })
+  }, [stocks, indexKey, sectorCode, search, sortCol, sortDir])
+
+  function sortBy(col: string) {
+    if (col === sortCol) setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))
+    else { setSortCol(col); setSortDir(NUM_COLS.has(col) ? 'desc' : 'asc') }
+    setPage(1)
+  }
 
   // Reset page when filters/search change
   useEffect(() => { setPage(1) }, [indexKey, sectorCode, search])
@@ -267,7 +308,7 @@ export default function StockBrowser() {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const pageItems  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap', 'Watchlist']
+  const COLS = ['Symbol', 'Company', 'Price', 'Change', '% change', 'Volume', '52-week high', '52-week low', 'Upper cap', 'Lower cap', 'Watchlist']
 
   return (
     <div className={`${PANEL} p-4 sm:p-6`}>
@@ -392,14 +433,27 @@ export default function StockBrowser() {
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
+        <table className="w-full min-w-[1440px] table-fixed text-[13px]">
+          <colgroup>
+            {COLS.map(col => <col key={col} style={COL_WIDTH[col] ? { width: COL_WIDTH[col] } : undefined} />)}
+          </colgroup>
           <thead>
             <tr className="bg-[var(--bg-hover)]">
               {COLS.map(col => (
                 <th key={col}
                     className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${NUM_COLS.has(col) ? 'text-right' : 'text-left'} ${col === 'Watchlist' ? 'sticky right-0 z-[1] md:static bg-[var(--bg-hover)] text-center' : ''}`}
-                    >
-                  {col === 'Watchlist' ? <><span className="md:hidden">+</span><span className="hidden md:inline">Watchlist</span></> : col}
+                    aria-sort={SORT_BY[col] ? (sortCol === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}>
+                  {col === 'Watchlist' ? <><span className="md:hidden">+</span><span className="hidden md:inline">Watchlist</span></> : (() => {
+                    const active = sortCol === col
+                    const Icon = active ? (sortDir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+                    return (
+                      <button type="button" onClick={() => sortBy(col)} title={`Sort by ${col.toLowerCase()}`}
+                        className={`inline-flex items-center gap-1 rounded hover:text-[var(--text-primary)] transition-colors duration-150 ${FOCUS} ${active ? 'text-[var(--text-primary)]' : ''} ${NUM_COLS.has(col) ? 'flex-row-reverse' : ''}`}>
+                        {col}
+                        <Icon size={12} strokeWidth={1.5} className={active ? '' : 'opacity-50'} />
+                      </button>
+                    )
+                  })()}
                 </th>
               ))}
             </tr>
@@ -444,7 +498,7 @@ export default function StockBrowser() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3 max-w-[220px] truncate">
+                  <td className="py-2.5 px-3 truncate">
                     <Link href={`/stocks/${s.symbol}`} prefetch={false} tabIndex={-1} className="hover:text-[var(--text-primary)] transition-colors duration-150"
                           style={{ color: 'var(--text-secondary)' }}>
                       {s.name}
@@ -485,6 +539,10 @@ export default function StockBrowser() {
                   <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--text-secondary)' }}>
                     {formatPrice(s.ucap)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"
+                      style={{ color: 'var(--text-secondary)' }}>
+                    {formatPrice(s.lcap)}
                   </td>
                   <td className="py-2.5 px-3 text-center sticky right-0 z-[1] md:static bg-[var(--bg-card)] group-hover:bg-[var(--bg-hover)] md:bg-transparent">
                     {inWl.has(s.symbol) ? (

@@ -1,7 +1,9 @@
 // Rolling news archive (Supabase `news_items`, migration 006).
 //   archiveNews()  — store articles once (keyed by link)
-//   getArchived()  — read stored articles for "today" (PKT), the last 7 days, or everything kept ("all")
-//   purgeOldNews() — delete anything published more than 14 days ago
+//   getArchived()       — read stored articles for "today" (PKT), the last 7 days, or the newest "all"
+//   getArchivedBefore() — older pages for "All time" (Load older stories)
+// Stories are kept indefinitely (no automatic deletion). If the Capital Stake licence ever
+// ends, all stored news must be purged within 14 days: truncate public.news_items.
 
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -10,13 +12,12 @@ export type ArchivedNews = {
   title: string; description: string; link: string; image: string; source: string; date: string
 }
 
-const KEEP_DAYS = 14
+export const NEWS_PAGE = 200   // stories per "All time" page
 const PKT_MS    = 5 * 3600e3
 
 type RawNews = { title?: string; description?: string; link?: string; image?: string; source?: string; date?: string }
 
 export async function archiveNews(scope: NewsScope, items: RawNews[]): Promise<void> {
-  const cutoff = Date.now() - KEEP_DAYS * 86_400e3
   const rows = items
     .map(i => ({
       link:         (i.link ?? '').trim(),
@@ -27,8 +28,8 @@ export async function archiveNews(scope: NewsScope, items: RawNews[]): Promise<v
       source:       i.source ?? '',
       published_at: i.date ? new Date(i.date).toISOString() : '',
     }))
-    // valid link + title + date, and not already past the retention window
-    .filter(r => r.link && r.title && r.published_at && Date.parse(r.published_at) >= cutoff)
+    // valid link + title + date
+    .filter(r => r.link && r.title && r.published_at && !Number.isNaN(Date.parse(r.published_at)))
   if (!rows.length) return
   try {
     // Keyed by (link, scope): the same article can live in both the market and general feeds (migration 009)
@@ -46,25 +47,32 @@ function startOfTodayPKT(): string {
 }
 
 export async function getArchived(scope: NewsScope, range: 'today' | 'week' | 'all'): Promise<ArchivedNews[]> {
-  const since = range === 'today' ? startOfTodayPKT()
-    : new Date(Date.now() - (range === 'week' ? 7 : KEEP_DAYS) * 86_400e3).toISOString()
-  const { data, error } = await createServiceClient()
+  let q = createServiceClient()
     .from('news_items')
     .select('title, description, link, image, source, published_at')
     .eq('scope', scope)
-    .gte('published_at', since)
-    .order('published_at', { ascending: false })
-    .limit(range === 'all' ? 1000 : 300)
+  if (range === 'today') q = q.gte('published_at', startOfTodayPKT())
+  if (range === 'week')  q = q.gte('published_at', new Date(Date.now() - 7 * 86_400e3).toISOString())
+  // "all" = the newest page; older pages come from getArchivedBefore()
+  const { data, error } = await q.order('published_at', { ascending: false }).limit(range === 'all' ? NEWS_PAGE : 300)
   if (error) throw new Error(error.message)
   return (data ?? []).map(r => ({
     title: r.title, description: r.description, link: r.link, image: r.image, source: r.source, date: r.published_at,
   }))
 }
 
-export async function purgeOldNews(): Promise<number> {
-  const cutoff = new Date(Date.now() - KEEP_DAYS * 86_400e3).toISOString()
-  const { count, error } = await createServiceClient()
-    .from('news_items').delete({ count: 'exact' }).lt('published_at', cutoff)
+/** One page of stored stories published before `before` (ISO), newest first. */
+export async function getArchivedBefore(scope: NewsScope, before: string, limit = NEWS_PAGE): Promise<ArchivedNews[]> {
+  const { data, error } = await createServiceClient()
+    .from('news_items')
+    .select('title, description, link, image, source, published_at')
+    .eq('scope', scope)
+    // lte, not lt: stories sharing the boundary timestamp aren't skipped (the page drops repeats by link)
+    .lte('published_at', before)
+    .order('published_at', { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 500))
   if (error) throw new Error(error.message)
-  return count ?? 0
+  return (data ?? []).map(r => ({
+    title: r.title, description: r.description, link: r.link, image: r.image, source: r.source, date: r.published_at,
+  }))
 }

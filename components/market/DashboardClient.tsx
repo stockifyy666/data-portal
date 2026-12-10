@@ -260,7 +260,10 @@ export default function DashboardClient() {
       q.indexKeys?.includes(activeIndex.key) &&
       // Right shares are never index members, but keep the guard on the NAME only:
       // the symbol check (ends in R) wrongly hid real members like HCAR and POWER.
-      !/\(R\d*\)|\bRight\b/i.test(q.name))
+      // "Right" is matched case-sensitively so it also catches "LimitedRight" (BAPLR1) but not "Bright".
+      !/\(R\d*\)/i.test(q.name) && !/Right\b/.test(q.name) &&
+      // Suspended stocks (status 2) stay out of every tab; their detail page still opens.
+      q.status !== 2)
     .map(q => q.price > 0 ? q : { ...q, price: q.lastClose, change: 0, changePct: 0 })
   , [quotes, activeIndex.key])
 

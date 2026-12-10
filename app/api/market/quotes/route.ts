@@ -31,6 +31,7 @@ export async function GET() {
       const q = qMap.get(s.symbol)
       return {
         symbol:    s.symbol,
+        status:    s.status     ?? 1,
         name:      s.name       ?? s.symbol,
         price:     q?.close     ?? 0,
         open:      q?.open      ?? 0,

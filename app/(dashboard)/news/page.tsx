@@ -161,10 +161,13 @@ export default function NewsPage() {
   const [genLoading,  setGenLoading]  = useState(false)
   const [query,       setQuery]       = useState('')
   const [filter,      setFilter]      = useState<'all' | 'today' | 'week'>('today')
+  // "All time" paging: older stories come from our stored archive, a page at a time
+  const [hasOlder,    setHasOlder]    = useState(true)
+  const [olderBusy,   setOlderBusy]   = useState(false)
 
   // Each range is fetched from the server:
-  //   today / week → stored archive (Supabase news_items, kept 14 days)
-  //   all          → live feed straight from the API
+  //   today / week → stored archive (Supabase news_items, kept indefinitely)
+  //   all          → live feed + newest stored stories; "Load older stories" pages further back
   const loadMarket = useCallback((range: string) => {
     setLoading(true)
     fetch(`/api/market/news?range=${range}`, { signal: AbortSignal.timeout(20_000) })
@@ -188,13 +191,40 @@ export default function NewsPage() {
 
   // (Re)load whenever the tab or the time range changes
   useEffect(() => {
+    setHasOlder(true)
     if (tab === 'market') loadMarket(filter)
     else loadGeneral(filter)
   }, [tab, filter, loadMarket, loadGeneral])
 
   function refresh() {
+    setHasOlder(true)
     if (tab === 'market') loadMarket(filter)
     else loadGeneral(filter)
+  }
+
+  // Append the next page of stories older than the oldest one shown
+  async function loadOlder() {
+    const list = tab === 'market' ? marketNews : generalNews
+    const times = list.map(n => Date.parse(n.date)).filter(t => !Number.isNaN(t))
+    if (!times.length) { setHasOlder(false); return }
+    setOlderBusy(true)
+    try {
+      const before = new Date(Math.min(...times)).toISOString()
+      const r = await fetch(`/api/market/news/older?scope=${tab}&before=${encodeURIComponent(before)}`, { signal: AbortSignal.timeout(20_000) })
+      const j = await r.json()
+      let page: NewsItem[] = Array.isArray(j.data) ? j.data : []
+      if (tab === 'market') page = page.filter(isMarketNews)
+      const seen  = new Set(list.map(n => n.link))
+      const fresh = page.filter(n => !seen.has(n.link))
+      const add = (prev: NewsItem[]) => {
+        const have = new Set(prev.map(n => n.link))
+        return [...prev, ...fresh.filter(n => !have.has(n.link))]
+      }
+      if (tab === 'market') setMarketNews(add); else setGeneralNews(add)
+      // Stop when the archive runs out (or a page brought nothing new)
+      setHasOlder(Boolean(j.more) && fresh.length > 0)
+    } catch { /* keep the button so the user can try again */ }
+    finally { setOlderBusy(false) }
   }
 
   const source = tab === 'market' ? marketNews : generalNews
@@ -293,6 +323,15 @@ export default function NewsPage() {
           <div className="grid grid-cols-1 xl:grid-cols-2 -mb-px">
             <LeadStory item={lead} />
             {rest.map((item, i) => <NewsRow key={item.link + i} item={item} i={i} />)}
+          </div>
+        )}
+
+        {/* All time: page back through the stored archive */}
+        {!isLoading && filter === 'all' && filtered.length > 0 && hasOlder && (
+          <div className="flex justify-center px-4 py-5 border-t border-[var(--bg-border)]">
+            <button onClick={loadOlder} disabled={olderBusy} className={QUIET}>
+              {olderBusy ? 'Loading' : 'Load older stories'}
+            </button>
           </div>
         )}
       </section>
