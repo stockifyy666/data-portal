@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/AuthShell'
-import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/auth/Turnstile'
+import { Turnstile, TURNSTILE_SITE_KEY, BOT_CHECK_ERROR, type TurnstileHandle } from '@/components/auth/Turnstile'
 import { createClient } from '@/lib/supabase/client'
 import { SHOW_FACEBOOK_LOGIN } from '@/lib/features'
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react'
@@ -189,8 +189,10 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Turnstile ref={capRef} onToken={setCaptcha}
-          onError={() => setError('Could not load the bot check. Refresh the page and try again.')} />
+        {/* Turnstile retries on its own: once a token arrives, drop the earlier load error */}
+        <Turnstile ref={capRef}
+          onToken={t => { setCaptcha(t); if (t) setError(e => (e === BOT_CHECK_ERROR ? null : e)) }}
+          onError={() => setError(BOT_CHECK_ERROR)} />
 
         {error && <div className="a-error" role="alert">{error}</div>}
 

@@ -9,6 +9,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
+export const BOT_CHECK_ERROR = 'Could not load the bot check. Refresh the page and try again.'
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string
