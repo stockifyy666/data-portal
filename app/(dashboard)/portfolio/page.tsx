@@ -9,12 +9,13 @@
 //   transaction/           "Add transaction" popup, one form per kind
 //   charts/                P&L bars, sector wheel, record table
 import { useState, useMemo } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { serif } from '@/lib/ui/editorial'
 import type { EnrichedHolding, PortfolioTab, TxKind, CashKind } from './_components/types'
 import { usePortfolio } from './_components/usePortfolio'
-import { PRIMARY } from './_components/styles'
+import { PRIMARY, QUIET_BTN } from './_components/styles'
+import ResetPortfolioDialog from '@/components/portfolio/ResetPortfolioDialog'
 import SummaryCards from './_components/SummaryCards'
 import PortfolioTabs from './_components/PortfolioTabs'
 import BuyTab from './_components/buy/BuyTab'
@@ -34,6 +35,7 @@ export default function PortfolioPage() {
   const [txModal, setTxModal] = useState<{ kind: TxKind; holding?: EnrichedHolding } | null>(null)
   const [editing,   setEditing]   = useState<EnrichedHolding | null>(null)
   const [cashModal, setCashModal] = useState<CashKind | null>(null)
+  const [resetOpen, setResetOpen] = useState(false)
   const pf = usePortfolio(activeTab)
   const holdingsValue = useMemo(() => pf.holdings.reduce((a, h) => a + holdingMetrics(h).mktVal, 0), [pf.holdings])
   // Delete a sale; errors (e.g. not enough cash to take back) show as a toast
@@ -68,11 +70,23 @@ export default function PortfolioPage() {
           </h1>
           <p className="text-sm mt-2 text-[var(--text-secondary)]">Your PSX holdings, cost and profit &amp; loss at live prices</p>
         </div>
-        <button onClick={startBuy}
-          className={`w-full min-[480px]:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-sm font-medium transition-colors duration-150 ${PRIMARY}`}>
-          <Plus size={16} strokeWidth={1.5} /> Add transaction
-        </button>
+        <div className="flex w-full min-[480px]:w-auto gap-2">
+          {/* Only when there is something to wipe */}
+          {(pf.holdings.length > 0 || pf.transactions.length > 0 || pf.cashLog.length > 0 || pf.splitEvents.length > 0 || pf.divEvents.length > 0) && (
+            <button onClick={() => setResetOpen(true)}
+              className={`h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-sm ${QUIET_BTN}`}>
+              <RotateCcw size={16} strokeWidth={1.5} /> Reset
+            </button>
+          )}
+          <button onClick={startBuy}
+            className={`flex-1 min-[480px]:flex-none h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-sm font-medium transition-colors duration-150 ${PRIMARY}`}>
+            <Plus size={16} strokeWidth={1.5} /> Add transaction
+          </button>
+        </div>
       </div>
+
+      <ResetPortfolioDialog open={resetOpen} onClose={() => setResetOpen(false)}
+        onConfirm={async () => { await pf.handleResetPortfolio(); setResetOpen(false) }} />
 
       {pf.error && (
         <div className="rounded-xl px-4 py-3 text-sm text-[#dc2626]" role="alert"

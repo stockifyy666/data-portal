@@ -6,6 +6,7 @@ import { ArrowLeft }          from 'lucide-react'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAllQuotes }      from '@/lib/market/quotes'
 import { serif, FIG, PANEL, FOCUS } from '@/lib/ui/editorial'
+import ResetPortfolioButton from '../ResetPortfolioButton'
 
 // One user, everything we hold about them: account, portfolio (holdings, cash, sales,
 // splits, dividends), watchlists and feedback. Admin only; read with the service role.
@@ -205,6 +206,10 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             <span style={{ color: active ? 'var(--text-primary)' : DOWN }}>{active ? 'Active' : 'Disabled'}</span>
           </p>
         </div>
+        {/* Only when there is a portfolio; admins can't wipe a superadmin's */}
+        {pfIds.length > 0 && (role !== 'superadmin' || viewerRole === 'superadmin' || viewer.id === u.id) && (
+          <div className="ml-auto"><ResetPortfolioButton userId={u.id} userEmail={u.email ?? name} /></div>
+        )}
       </header>
 
       {/* Figures */}

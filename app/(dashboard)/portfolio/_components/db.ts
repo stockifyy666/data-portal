@@ -56,3 +56,13 @@ export async function rpc(fn: string, args: Record<string, unknown> = {}) {
   if (error) throw new Error(error.message)
   return data
 }
+
+/** Wipe the signed-in user's whole portfolio. Deleting the portfolio row removes its holdings,
+ *  sales, events and cash (on delete cascade); a fresh empty one is made on the next action. */
+export async function resetPortfolio() {
+  const s = db()
+  const { data: { user } } = await s.auth.getUser()
+  if (!user) throw new Error('Please sign in again')
+  const { error } = await s.from('portfolios').delete().eq('user_id', user.id)
+  if (error) throw new Error(error.message)
+}

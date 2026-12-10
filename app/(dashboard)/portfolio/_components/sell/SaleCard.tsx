@@ -8,6 +8,7 @@ import type { Transaction } from '../types'
 import { fmtPKR, fmtDate, saleMetrics } from '../format'
 import { UP, DOWN } from '../styles'
 import DeleteButton from '../DeleteButton'
+import { SHOW_SALE_DELETE } from './SaleRow'
 
 export default function SaleCard({ t, index, onDelete }: { t: Transaction; index: number; onDelete: () => Promise<void> }) {
   const { realized, returnPct, isProfit } = saleMetrics(t)
@@ -28,7 +29,7 @@ export default function SaleCard({ t, index, onDelete }: { t: Transaction; index
             <div className="tabular-nums font-medium text-sm">{isProfit ? '+' : ''}{fmtPKR(realized)}</div>
             <div className="tabular-nums text-[10px]">{isProfit ? '+' : ''}{returnPct.toFixed(2)}%</div>
           </div>
-          <DeleteButton symbol={t.symbol} what="sell" hint="Shares go back into holdings and the cash is taken back" onDelete={onDelete} />
+          {SHOW_SALE_DELETE && <DeleteButton symbol={t.symbol} what="sell" hint="Shares go back into holdings and the cash is taken back" onDelete={onDelete} />}
         </div>
       </div>
       <div className="grid grid-cols-2 min-[400px]:grid-cols-4 gap-2 text-[11px]">

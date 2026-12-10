@@ -9,7 +9,7 @@ import type { StockQuote } from '@/types/market'
 import type { Holding, EnrichedHolding, Transaction, PortfolioEvent, PortfolioTab, CashEntry, CashKind } from './types'
 import { fmtPKR, fmtCash, dateISO, todayStr } from './format'
 import { DEMO, demoRead, demoReadSeeded, demoWrite, cashBalance, addCash } from './demoStore'
-import { loadAll, rpc } from './db'
+import { loadAll, rpc, resetPortfolio } from './db'
 
 export function usePortfolio(_activeTab?: PortfolioTab) {
   const [holdings,      setHoldings]      = useState<EnrichedHolding[]>([])
@@ -301,9 +301,17 @@ export function usePortfolio(_activeTab?: PortfolioTab) {
   const divEvents   = useMemo(() => events.filter(e => e.type === 'DIVIDEND').sort(byDate), [events])
   const cash        = useMemo(() => Math.round(cashLog.reduce((a, c) => a + c.amount, 0) * 100) / 100, [cashLog])
 
+  // Reset = start over: everything (holdings, records, cash) is deleted
+  async function handleResetPortfolio() {
+    if (DEMO) demoWrite({ holdings: [], transactions: [], events: [], cash: [] } as any)
+    else await resetPortfolio()
+    toast.success('Portfolio reset')
+    await refresh()
+  }
+
   return {
     holdings, transactions, splitEvents, divEvents, quotes, kse100Chg, cash, cashLog,
     loading, histLoading, error, deleting,
-    handleAdd, handleSell, handleSplit, handleDividend, handleDelete, handleCash, handleEditHolding, handleDeleteSale, handleDeleteSplit, handleDeleteDividend,
+    handleAdd, handleSell, handleSplit, handleDividend, handleDelete, handleCash, handleEditHolding, handleDeleteSale, handleDeleteSplit, handleDeleteDividend, handleResetPortfolio,
   }
 }

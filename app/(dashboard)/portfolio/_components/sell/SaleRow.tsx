@@ -10,7 +10,10 @@ import { fmtPKR, fmtDate, saleMetrics } from '../format'
 import { UP, DOWN } from '../styles'
 import DeleteButton from '../DeleteButton'
 
-export const SALE_COLUMNS = ['#', 'Symbol', 'Qty sold', 'Buy price', 'Sell price', 'Commission', 'Realized P&L', 'Return', 'Sold on', 'Action']
+// Deleting a sale is switched off for now (users reset the whole portfolio instead). Set true to bring it back.
+export const SHOW_SALE_DELETE = false
+
+export const SALE_COLUMNS = ['#', 'Symbol', 'Qty sold', 'Buy price', 'Sell price', 'Commission', 'Realized P&L', 'Return', 'Sold on', ...(SHOW_SALE_DELETE ? ['Action'] : [])]
 /** Columns 2–7 are figures, right-aligned, and so is Action (9) */
 export const isRightCol = (i: number) => (i >= 2 && i <= 7) || i === 9
 
@@ -34,7 +37,7 @@ export default function SaleRow({ t, index, onDelete }: { t: Transaction; index:
       <td className={`${num} whitespace-nowrap`} style={{ color }}>{isProfit ? '+' : ''}{fmtPKR(realized)}</td>
       <td className={num} style={{ color }}>{isProfit ? '+' : ''}{returnPct.toFixed(2)}%</td>
       <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-[var(--text-secondary)]">{fmtDate(t.sold_at)}</td>
-      <td className="py-2.5 px-3 text-right"><DeleteButton symbol={t.symbol} what="sell" hint="Shares go back into holdings and the cash is taken back" onDelete={onDelete} /></td>
+      {SHOW_SALE_DELETE && <td className="py-2.5 px-3 text-right"><DeleteButton symbol={t.symbol} what="sell" hint="Shares go back into holdings and the cash is taken back" onDelete={onDelete} /></td>}
     </tr>
   )
 }
