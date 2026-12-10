@@ -323,6 +323,7 @@ type Cat = { key: string; label: string; color: string }
 const CATS: (Cat & { re: RegExp })[] = [
   { key: 'prices',   label: 'Prices and market',   color: '#FEA500', re: /market\/(tickers|quotes|stocks|quote)/ },
   { key: 'charts',   label: 'Charts',              color: '#5b7fa6', re: /intraday|chart/ },
+  { key: 'history',  label: 'Price history',       color: '#7d8f5c', re: /market\/eod/ },   // EOD: one-time back-fill + top-ups (lib/market/priceHistory.ts)
   { key: 'fin',      label: 'Financials',          color: '#4c9a8f', re: /financials|fundamentals/ },
   { key: 'profile',  label: 'Profiles',            color: '#9a7fb0', re: /profile|shareholders/ },
   { key: 'news',     label: 'News and filings',    color: '#8fb3d1', re: /news|announcement/ },
