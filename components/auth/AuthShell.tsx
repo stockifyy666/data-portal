@@ -355,6 +355,8 @@ const AUTH_CSS = `
 .a-divider-text { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 
 .a-error { padding: 10px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; line-height: 1.5; }
+.a-captcha { display: flex; justify-content: center; }
+.a-captcha:empty { display: none; }
 .dark .a-error { background: rgba(127,29,29,0.2); border-color: rgba(248,113,113,0.25); color: #fca5a5; }
 
 /* Primary action: flat brand gold with dark text (passes 4.5:1), no glow */

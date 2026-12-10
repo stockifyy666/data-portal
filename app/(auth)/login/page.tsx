@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { safeNextPath } from '@/lib/utils/safeRedirect'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/auth/Turnstile'
 import { createClient } from '@/lib/supabase/client'
 import { SHOW_FACEBOOK_LOGIN } from '@/lib/features'
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react'
@@ -17,6 +18,8 @@ export default function LoginPage() {
   const [gLoading, setGLoading] = useState(false)
   const [fLoading, setFLoading] = useState(false)
   const [error,    setError]    = useState<string | null>(null)
+  const [captcha,  setCaptcha]  = useState<string | null>(null)   // Turnstile token, one use
+  const capRef = useRef<TurnstileHandle>(null)
 
   function safeRedirect(fallback = '/dashboard') {
     // Only allow internal paths — block open redirects
@@ -27,8 +30,14 @@ export default function LoginPage() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true); setError(null)
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError('Checking your browser, try again in a moment.')
+      setLoading(false); return
+    }
     try {
-      const { data: { session }, error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      const { data: { session }, error: authError } = await supabase.auth.signInWithPassword({
+        email, password, options: { captchaToken: captcha ?? undefined },
+      })
       if (authError) { setError(authError.message); return }
       const role = session?.user?.app_metadata?.role
       if (role === 'admin' || role === 'superadmin') {
@@ -38,7 +47,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
-    } finally { setLoading(false) }
+    } finally { setLoading(false); capRef.current?.reset() }
   }
 
   async function handleOAuth(provider: 'google' | 'facebook') {
@@ -88,6 +97,9 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
+
+        <Turnstile ref={capRef} onToken={setCaptcha}
+          onError={() => setError('Could not load the bot check. Refresh the page and try again.')} />
 
         {error && <div className="a-error" role="alert">{error}</div>}
 

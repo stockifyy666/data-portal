@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/auth/Turnstile'
 import { createClient } from '@/lib/supabase/client'
 import { SHOW_FACEBOOK_LOGIN } from '@/lib/features'
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react'
@@ -18,6 +19,8 @@ export default function RegisterPage() {
   const [fLoading, setFLoading] = useState(false)
   const [error,    setError]    = useState<string | null>(null)
   const [sentTo,   setSentTo]   = useState<string | null>(null)   // confirmation email sent
+  const [captcha,  setCaptcha]  = useState<string | null>(null)   // Turnstile token, one use
+  const capRef = useRef<TurnstileHandle>(null)
 
   function safeRedirect(fallback = '/dashboard') {
     const next = new URLSearchParams(window.location.search).get('next') ?? ''
@@ -32,6 +35,10 @@ export default function RegisterPage() {
       setError('Password must be at least 8 characters.')
       setLoading(false); return
     }
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError('Checking your browser, try again in a moment.')
+      setLoading(false); return
+    }
     try {
       // The confirmation email link comes back to our own callback (not the Supabase URL),
       // which exchanges the code for a session and sends the user into the portal.
@@ -41,6 +48,7 @@ export default function RegisterPage() {
         email, password,
         options: {
           data: { full_name: fullName },
+          captchaToken: captcha ?? undefined,
           emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(destination)}`,
         },
       })
@@ -50,7 +58,7 @@ export default function RegisterPage() {
       safeRedirect()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
-    } finally { setLoading(false) }
+    } finally { setLoading(false); capRef.current?.reset() }
   }
 
   async function handleOAuth(provider: 'google' | 'facebook') {
@@ -180,6 +188,9 @@ export default function RegisterPage() {
             </div>
           )}
         </div>
+
+        <Turnstile ref={capRef} onToken={setCaptcha}
+          onError={() => setError('Could not load the bot check. Refresh the page and try again.')} />
 
         {error && <div className="a-error" role="alert">{error}</div>}
 

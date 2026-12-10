@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/auth/Turnstile'
 import { createClient } from '@/lib/supabase/client'
 import { ArrowLeft, Mail, CheckCircle, Clock, Inbox } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -13,20 +14,28 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
   const [sent,    setSent]    = useState(false)
+  const [captcha, setCaptcha] = useState<string | null>(null)   // Turnstile token, one use
+  const capRef = useRef<TurnstileHandle>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true); setError(null)
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError('Checking your browser, try again in a moment.')
+      setLoading(false); return
+    }
     try {
       const redirectTo = `${window.location.origin}/api/auth/callback?next=/reset-password`
-      const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+      const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo, captchaToken: captcha ?? undefined,
+      })
       if (authError) { setError(authError.message); return }
       setSent(true)
       toast.success('Reset link sent — check your inbox')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
-      setLoading(false)
+      setLoading(false); capRef.current?.reset()
     }
   }
 
@@ -86,6 +95,9 @@ export default function ForgotPasswordPage() {
               required autoFocus autoComplete="email" placeholder="you@example.com" className="a-input" />
           </div>
         </div>
+
+        <Turnstile ref={capRef} onToken={setCaptcha}
+          onError={() => setError('Could not load the bot check. Refresh the page and try again.')} />
 
         {error && <div className="a-error" role="alert">{error}</div>}
 
