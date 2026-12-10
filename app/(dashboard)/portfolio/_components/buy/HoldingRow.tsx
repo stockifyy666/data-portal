@@ -11,6 +11,9 @@ import type { EnrichedHolding } from '../types'
 import { fmtPKR, fmtDate, holdingMetrics } from '../format'
 import { QUIET_BTN, UP, DOWN } from '../styles'
 
+// Edit and delete on holdings are switched off for now (Sell stays). Set true to bring them back.
+export const SHOW_HOLDING_EDIT_DELETE = false
+
 export const HOLDING_COLUMNS = ['#', 'Symbol', 'Company', 'Qty', 'Avg price', 'Invested', 'Current price', 'Market value', 'P&L', 'Today', 'Return', 'Added', 'Action']
 /** Columns 3–10 are figures, right-aligned, and so is Action (12) */
 export const isRightCol = (i: number) => (i >= 3 && i <= 10) || i === 12
@@ -47,6 +50,7 @@ export default function HoldingRow({ h, index, kse100Chg, deleting, onSell, onEd
       <td className="py-2.5 px-3">
         <div className="flex items-center justify-end gap-1">
           <button onClick={onSell} title="Sell" className={`h-8 px-3 rounded-lg text-[13px] transition-colors duration-150 ${QUIET_BTN}`}>Sell</button>
+          {SHOW_HOLDING_EDIT_DELETE && (<>
           <button onClick={onEdit} aria-label={`Edit ${h.symbol}`} title="Edit holding"
             className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors duration-150 ${FOCUS}`}>
             <Pencil size={16} strokeWidth={1.5} />
@@ -55,6 +59,7 @@ export default function HoldingRow({ h, index, kse100Chg, deleting, onSell, onEd
             className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[#dc2626] hover:bg-[var(--bg-card)] transition-colors duration-150 ${FOCUS} disabled:opacity-40`}>
             {deleting ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Trash2 size={16} strokeWidth={1.5} />}
           </button>
+          </>)}
         </div>
       </td>
     </tr>

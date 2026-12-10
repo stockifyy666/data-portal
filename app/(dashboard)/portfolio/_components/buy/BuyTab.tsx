@@ -10,11 +10,31 @@ import PnlBars from '../charts/PnlBars'
 import SectorAllocation from '../charts/SectorAllocation'
 import HoldingCard from './HoldingCard'
 import HoldingRow, { HOLDING_COLUMNS, isRightCol } from './HoldingRow'
+import { holdingMetrics } from '../format'
+import { useSortedRows, SortLabel, type SortGetters } from '../sortable'
+
+// What each holdings column sorts by (no live price yet = missing, sorts last)
+const live = (h: EnrichedHolding) => h.ltp > 0
+const HOLDING_SORT: SortGetters<EnrichedHolding> = {
+  'Symbol':        h => h.symbol,
+  'Company':       h => h.name,
+  'Qty':           h => h.quantity,
+  'Avg price':     h => h.average_price,
+  'Invested':      h => holdingMetrics(h).cost,
+  'Current price': h => (live(h) ? h.ltp : null),
+  'Market value':  h => (live(h) ? holdingMetrics(h).mktVal : null),
+  'P&L':           h => (live(h) ? holdingMetrics(h).pnl : null),
+  'Today':         h => (live(h) && h.prevClose > 0 ? holdingMetrics(h).todayPnl : null),
+  'Return':        h => (live(h) ? holdingMetrics(h).pnlPct : null),
+  'Added':         h => h.updated_at,
+}
+const HOLDING_TEXT = ['Symbol', 'Company']
 
 export default function BuyTab({ holdings, loading, deleting, kse100Chg, cash, onAdd, onSell, onEdit, onDelete }: {
   holdings: EnrichedHolding[]; loading: boolean; deleting: string | null; kse100Chg: number | null; cash: number
   onAdd: () => void; onSell: (h: EnrichedHolding) => void; onEdit: (h: EnrichedHolding) => void; onDelete: (id: string) => void
 }) {
+  const { sorted, col: sortCol, dir: sortDir, toggle, sortable } = useSortedRows(holdings, HOLDING_SORT, HOLDING_TEXT)
   return (
     <>
       <div className={`${PANEL} p-4 sm:p-5 overflow-x-auto`}>
@@ -40,7 +60,7 @@ export default function BuyTab({ holdings, loading, deleting, kse100Chg, cash, o
           <>
             {/* Phones and tablets */}
             <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2">
-              {holdings.map((h, i) => (
+              {sorted.map((h, i) => (
                 <HoldingCard key={h.id} h={h} index={i} deleting={deleting === h.id}
                   onSell={() => onSell(h)} onEdit={() => onEdit(h)} onDelete={() => onDelete(h.id)} />
               ))}
@@ -52,12 +72,17 @@ export default function BuyTab({ holdings, loading, deleting, kse100Chg, cash, o
                 <tr className="bg-[var(--bg-hover)]">
                   {HOLDING_COLUMNS.map((col, ci) => (
                     <th key={col + ci}
-                      className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${isRightCol(ci) ? 'text-right' : 'text-left'}`}>{col}</th>
+                      aria-sort={sortable(col) ? (sortCol === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+                      className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${isRightCol(ci) ? 'text-right' : 'text-left'}`}>
+                      {sortable(col)
+                        ? <SortLabel label={col} active={sortCol === col} dir={sortDir} right={isRightCol(ci)} onClick={() => toggle(col)} />
+                        : col}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h, i) => (
+                {sorted.map((h, i) => (
                   <HoldingRow key={h.id} h={h} index={i} kse100Chg={kse100Chg} deleting={deleting === h.id}
                     onSell={() => onSell(h)} onEdit={() => onEdit(h)} onDelete={() => onDelete(h.id)} />
                 ))}

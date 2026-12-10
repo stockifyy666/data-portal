@@ -13,11 +13,27 @@ import { ChartCard } from '../ui'
 import SectorAllocation from '../charts/SectorAllocation'
 import SaleCard from './SaleCard'
 import SaleRow, { SALE_COLUMNS, isRightCol } from './SaleRow'
+import { saleMetrics } from '../format'
+import { useSortedRows, SortLabel, type SortGetters } from '../sortable'
+
+// What each sales column sorts by
+const SALE_SORT: SortGetters<Transaction> = {
+  'Symbol':       t => t.symbol,
+  'Qty sold':     t => t.quantity,
+  'Buy price':    t => t.buy_price,
+  'Sell price':   t => t.sell_price,
+  'Commission':   t => t.commission,
+  'Realized P&L': t => saleMetrics(t).realized,
+  'Return':       t => saleMetrics(t).returnPct,
+  'Sold on':      t => t.sold_at,
+}
+const SALE_TEXT = ['Symbol']
 
 export default function SellTab({ transactions, quotes, loading, onDelete }: {
   transactions: Transaction[]; quotes: StockQuote[]; loading: boolean; onDelete: (id: string) => Promise<void>
 }) {
   const [pdfBusy, setPdfBusy] = useState(false)
+  const { sorted, col: sortCol, dir: sortDir, toggle, sortable } = useSortedRows(transactions, SALE_SORT, SALE_TEXT)
 
   // Each sold stock as a holding-shaped row for the chart (value = net proceeds, P&L = realized)
   const soldAsHoldings = useMemo<EnrichedHolding[]>(() => {
@@ -77,7 +93,7 @@ export default function SellTab({ transactions, quotes, loading, onDelete }: {
 
             {/* Phones and tablets */}
             <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-2">
-              {transactions.map((t, i) => <SaleCard key={t.id} t={t} index={i} onDelete={() => onDelete(t.id)} />)}
+              {sorted.map((t, i) => <SaleCard key={t.id} t={t} index={i} onDelete={() => onDelete(t.id)} />)}
             </div>
 
             {/* Desktop */}
@@ -86,12 +102,17 @@ export default function SellTab({ transactions, quotes, loading, onDelete }: {
                 <tr className="bg-[var(--bg-hover)]">
                   {SALE_COLUMNS.map((col, ci) => (
                     <th key={col}
-                      className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${isRightCol(ci) ? 'text-right' : 'text-left'}`}>{col}</th>
+                      aria-sort={sortable(col) ? (sortCol === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+                      className={`py-2.5 px-3 text-[12px] font-normal whitespace-nowrap text-[var(--text-secondary)] first:rounded-l-lg last:rounded-r-lg ${isRightCol(ci) ? 'text-right' : 'text-left'}`}>
+                      {sortable(col)
+                        ? <SortLabel label={col} active={sortCol === col} dir={sortDir} right={isRightCol(ci)} onClick={() => toggle(col)} />
+                        : col}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((t, i) => <SaleRow key={t.id} t={t} index={i} onDelete={() => onDelete(t.id)} />)}
+                {sorted.map((t, i) => <SaleRow key={t.id} t={t} index={i} onDelete={() => onDelete(t.id)} />)}
               </tbody>
             </table>
           </>

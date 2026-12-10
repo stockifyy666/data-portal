@@ -3,6 +3,7 @@
 // One holding on phones and tablets
 import Link from 'next/link'
 import { Loader2, Trash2, Pencil } from 'lucide-react'
+import { SHOW_HOLDING_EDIT_DELETE } from './HoldingRow'
 import KMIBadge, { isKMI } from '@/components/ui/KMIBadge'
 import { formatPrice } from '@/lib/utils/format'
 import { FOCUS } from '@/lib/ui/editorial'
@@ -39,6 +40,7 @@ export default function HoldingCard({ h, index, deleting, onSell, onEdit, onDele
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <button onClick={onSell} className={`h-8 px-3 rounded-lg text-[13px] transition-colors duration-150 ${QUIET_BTN}`}>Sell</button>
+          {SHOW_HOLDING_EDIT_DELETE && (<>
           <button onClick={onEdit} aria-label={`Edit ${h.symbol}`} title="Edit holding"
             className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS}`}>
             <Pencil size={16} strokeWidth={1.5} />
@@ -47,6 +49,7 @@ export default function HoldingCard({ h, index, deleting, onSell, onEdit, onDele
             className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[#dc2626] hover:bg-[var(--bg-hover)] transition-colors duration-150 ${FOCUS} disabled:opacity-40`}>
             {deleting ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Trash2 size={16} strokeWidth={1.5} />}
           </button>
+          </>)}
         </div>
       </div>
 
