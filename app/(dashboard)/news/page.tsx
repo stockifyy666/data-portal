@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Newspaper, ExternalLink, RefreshCw, Search, X } from 'lucide-react'
 import { serif, PANEL, RAISED, EASE, FOCUS, ACCENT_HOVER } from '@/lib/ui/editorial'
 
@@ -164,6 +164,8 @@ export default function NewsPage() {
   // "All time" paging: older stories come from our stored archive, a page at a time
   const [hasOlder,    setHasOlder]    = useState(true)
   const [olderBusy,   setOlderBusy]   = useState(false)
+  // Set when "Today" came back empty and we switched to "This week" for the user
+  const [quietToday,  setQuietToday]  = useState(false)
 
   // Each range is fetched from the server:
   //   today / week → stored archive (Supabase news_items, kept indefinitely)
@@ -230,6 +232,17 @@ export default function NewsPage() {
   const source = tab === 'market' ? marketNews : generalNews
   const isLoading = tab === 'market' ? loading : genLoading
 
+  // No stories today (the provider's feed can go quiet for a day or two): show this week instead
+  // of an empty page, with a note saying so. Only on the automatic path, not when the user picks Today.
+  const autoSwitched = useRef(false)
+  useEffect(() => {
+    if (isLoading || filter !== 'today' || source.length > 0 || autoSwitched.current) return
+    autoSwitched.current = true
+    setQuietToday(true)
+    setFilter('week')
+  }, [isLoading, filter, source.length])
+  const latestDate = source.reduce((m, n) => (n.date > m ? n.date : m), '')
+
   const filtered = source.filter(item => {
     const q = query.trim().toLowerCase()
     return !q || item.title.toLowerCase().includes(q) || item.source.toLowerCase().includes(q)
@@ -266,7 +279,7 @@ export default function NewsPage() {
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3">
         <Segmented label="Section" items={TABS} value={tab} onChange={setTab} />
-        <Segmented label="Time range" items={RANGES} value={filter} onChange={setFilter} />
+        <Segmented label="Time range" items={RANGES} value={filter} onChange={f => { setQuietToday(false); setFilter(f) }} />
         <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px] sm:max-w-xs sm:ml-auto">
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             style={{ color: 'var(--text-secondary)' }} />
@@ -291,7 +304,12 @@ export default function NewsPage() {
       <section className={`${PANEL} overflow-hidden`}>
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[var(--bg-border)] text-[12px] tabular-nums"
              style={{ color: 'var(--text-secondary)' }}>
-          <span>{RANGES.find(r => r.id === filter)?.label}</span>
+          <span>
+            {RANGES.find(r => r.id === filter)?.label}
+            {quietToday && filter === 'week' && !isLoading && latestDate && (
+              <> · No new stories today. Latest {new Date(latestDate).toLocaleString('en-PK', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</>
+            )}
+          </span>
           <span>{isLoading ? 'Loading' : `${filtered.length} ${filtered.length === 1 ? 'story' : 'stories'}`}</span>
         </div>
 
