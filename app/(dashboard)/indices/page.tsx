@@ -898,7 +898,10 @@ export default function IndicesPage() {
     const losers     = indexStocks.filter(q => (q.changePct ?? 0) < 0).length
     const unchanged  = indexStocks.length - gainers - losers
     const label      = INDEX_OPTIONS.find(o => o.value === indexKey)?.label ?? indexKey
-    return { totalPts, totalVol, gainers, losers, unchanged, label, count: indexStocks.length }
+    // % change vs the index's previous close (only when the API gave us that close)
+    const prevClose  = indexLevels[indexKey]?.prevClose ?? 0
+    const totalPct   = prevClose > 0 && indexLevels[indexKey]?.change != null ? (totalPts / prevClose) * 100 : null
+    return { totalPts, totalPct, totalVol, gainers, losers, unchanged, label, count: indexStocks.length }
   }, [indexStocks, indexKey, indexLevels])
 
   // Sector drill-down
@@ -960,16 +963,16 @@ export default function IndicesPage() {
           {kse && (
             <dl className={`${PANEL} overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-px bg-[var(--bg-border)]`}>
               {[
-                { label: `${kse.label} change`, value: `${kse.totalPts >= 0 ? '+' : ''}${kse.totalPts.toFixed(2)}`, sub: 'points vs previous close', color: up ? '#16a34a' : '#dc2626' },
+                { label: `${kse.label} change`, value: `${kse.totalPts >= 0 ? '+' : ''}${kse.totalPts.toFixed(2)}`, extra: kse.totalPct != null ? `(${kse.totalPct >= 0 ? '+' : ''}${kse.totalPct.toFixed(2)}%)` : undefined, sub: 'points vs previous close', color: up ? '#16a34a' : '#dc2626' },
                 { label: 'Components', value: kse.count.toLocaleString(), sub: `across ${sectors.size} sectors`, color: undefined },
                 { label: 'Gainers', value: String(kse.gainers), sub: kse.count ? `${Math.round((kse.gainers / kse.count) * 100)}% of stocks` : '', color: '#16a34a' },
                 { label: 'Losers', value: String(kse.losers), sub: kse.count ? `${Math.round((kse.losers / kse.count) * 100)}% of stocks` : '', color: '#dc2626' },
                 { label: 'Unchanged', value: String(kse.unchanged), sub: kse.count ? `${Math.round((kse.unchanged / kse.count) * 100)}% of stocks` : '', color: undefined },
                 { label: 'Volume', value: formatVolume(kse.totalVol), sub: 'shares traded', color: undefined },
-              ].map(({ label, value, sub, color }) => (
+              ].map(({ label, value, sub, color, extra }: { label: string; value: string; sub: string; color?: string; extra?: string }) => (
                 <div key={label} className="px-5 py-4 sm:px-6 sm:py-5 min-w-0 bg-[var(--bg-card)]">
                   <dt className="truncate text-[13px] text-[var(--text-secondary)]" title={label}>{label}</dt>
-                  <dd className={`${FIG} truncate mt-1 text-[28px] leading-[1.15] ${color ? '' : 'text-[var(--text-primary)]'}`} style={color ? { color } : undefined}>{value}</dd>
+                  <dd className={`${FIG} truncate mt-1 text-[28px] leading-[1.15] ${color ? '' : 'text-[var(--text-primary)]'}`} style={color ? { color } : undefined}>{value}{extra && <span className="ml-2 text-[18px]">{extra}</span>}</dd>
                   {sub && <p className="truncate text-[12px] mt-1 text-[var(--text-secondary)]">{sub}</p>}
                 </div>
               ))}

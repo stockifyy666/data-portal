@@ -88,7 +88,7 @@ function PremiumCard({ label, entries, getValue, fmt, lowerBetter = false }: {
           return (
             <div key={e.symbol} className="relative flex items-center gap-2 px-3"
               style={{
-                height: e.isSelf ? 38 : 32,
+                height: e.isSelf ? 42 : 34,
                 borderBottom: i < sorted.length - 1 ? '1px solid var(--bg-border)' : 'none',
                 background: rowBg,
                 boxShadow: e.isSelf ? 'inset 0 0 0 1px rgba(254,165,0,0.7)' : 'none',
@@ -97,16 +97,16 @@ function PremiumCard({ label, entries, getValue, fmt, lowerBetter = false }: {
               <div style={{ position: 'absolute', inset: 0, width: `${pct}%`, background: fillColor, pointerEvents: 'none' }} />
               <div style={{ width: 20, flexShrink: 0, textAlign: 'center', position: 'relative', zIndex: 1 }}>
                 {i < 3
-                  ? <span style={{ fontSize: 11 }}>{MEDALS[i]}</span>
-                  : <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
+                  ? <span style={{ fontSize: 12 }}>{MEDALS[i]}</span>
+                  : <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
                 }
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, width: 84, flexShrink: 0, position: 'relative', zIndex: 1 }}>
-                <SymbolLogo symbol={e.symbol} size={e.isSelf ? 24 : 20} isSelf={e.isSelf} />
-                <span style={{ fontSize: e.isSelf ? 13 : 10, fontWeight: e.isSelf ? 700 : 500, color: e.isSelf ? 'color-mix(in srgb, var(--text-primary) 82%, transparent)' : 'var(--text-secondary)' }}>{e.symbol}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 104, flexShrink: 0, position: 'relative', zIndex: 1 }}>
+                <SymbolLogo symbol={e.symbol} size={e.isSelf ? 26 : 22} isSelf={e.isSelf} />
+                <span style={{ fontSize: e.isSelf ? 15 : 12, fontWeight: e.isSelf ? 700 : 500, color: e.isSelf ? 'color-mix(in srgb, var(--text-primary) 82%, transparent)' : 'var(--text-secondary)' }}>{e.symbol}</span>
               </div>
               <div style={{ flex: 1 }} />
-              <span style={{ fontSize: e.isSelf ? 14 : 11, fontWeight: e.isSelf ? 700 : 400, fontVariantNumeric: 'tabular-nums', color: textColor, position: 'relative', zIndex: 1 }}>{fmt(e.v)}</span>
+              <span style={{ fontSize: e.isSelf ? 16 : 13, fontWeight: e.isSelf ? 700 : 400, fontVariantNumeric: 'tabular-nums', color: textColor, position: 'relative', zIndex: 1 }}>{fmt(e.v)}</span>
             </div>
           )
         })}
