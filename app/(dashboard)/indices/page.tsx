@@ -575,8 +575,8 @@ function ContribHistogram({ bars, isSector = false }: { bars: ContribBar[]; isSe
 
 
 /* ── Today's Summary card (index level, change, volume, value, OHLC) ───────────
-   Index level/change: /api/market/indices. Open/high/low/volume: the index's own
-   1-minute candles (/api/stock/{index}/intraday, cached 5 min and shared with the
+   Index level/change: /api/market/indices. Volume: Σ member-stock volume (live, same as the
+   Volume card). Open/high/low: the index's own 1-minute candles (/api/stock/{index}/intraday, cached 5 min and shared with the
    dashboard chart). Value traded: Σ price × volume of the index's member stocks. */
 type SumCandle = { open: number; high: number; low: number; close: number; volume: number }
 function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
@@ -604,7 +604,10 @@ function TodaySummary({ indexKey, label, level, stocks, bare = false }: {
   const high    = valid.length ? Math.max(...valid.map(c => c.high)) : null
   const low     = valid.length ? Math.min(...valid.map(c => c.low))  : null
   const idxVol  = valid.reduce((s, c) => s + (c.volume || 0), 0)
-  const volume  = idxVol > 0 ? idxVol : stocks.reduce((s, q) => s + (q.volume || 0), 0)
+  // Same live figure as the Volume card above (Σ member-stock volume); candles only as a fallback,
+  // since they are cached and lag the live quotes
+  const liveVol = stocks.reduce((s, q) => s + (q.volume || 0), 0)
+  const volume  = liveVol > 0 ? liveVol : idxVol
   const value   = stocks.reduce((s, q) => s + (q.price || 0) * (q.volume || 0), 0) / 1000   // in 000's
 
   const n2  = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
