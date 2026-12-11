@@ -1,8 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Barlow, Montserrat, Noto_Nastaliq_Urdu } from 'next/font/google'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { Toaster } from 'react-hot-toast'
 import { Analytics } from '@vercel/analytics/react'
+import RegisterServiceWorker from '@/components/pwa/RegisterServiceWorker'
 import './globals.css'
 
 const inter = Inter({
@@ -50,8 +51,18 @@ export const metadata: Metadata = {
   icons: {
     icon:     [{ url: '/images/google-oauth-logo.ico?v=3', sizes: '32x32', type: 'image/x-icon' }],
     shortcut: '/images/google-oauth-logo.ico?v=3',
-    apple:    '/images/google-oauth-logo.ico?v=3',
+    apple:    '/icons/apple-touch-icon.png',
   },
+  // Installed app on iPhone (Share → Add to Home Screen): full screen, named Stockifyy
+  appleWebApp: { capable: true, title: 'Stockifyy', statusBarStyle: 'black' },
+}
+
+// Browser bar and installed-app title bar colour, matching the theme
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)',  color: '#0b1220' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+  ],
 }
 
 export default function RootLayout({
@@ -84,6 +95,7 @@ export default function RootLayout({
         </ThemeProvider>
         {/* Vercel Web Analytics — page views only, no cookies or personal data */}
         <Analytics />
+        <RegisterServiceWorker />
       </body>
     </html>
   )
